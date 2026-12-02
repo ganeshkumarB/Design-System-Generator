@@ -33,7 +33,7 @@ const RULES: Record<string, Rule[]> = {
     { kind: 'keyword', re: /@[a-zA-Z-]+/ },
     { kind: 'number', re: /#[0-9a-fA-F]{3,8}\b|-?\b\d*\.?\d+(?:px|rem|em|%|ms|s|deg|vh|vw)?\b/ },
     { kind: 'property', re: /\b[a-z-]+(?=\s*:)/ },
-    { kind: 'selector', re: /^[ \t]*[.#:a-zA-Z\[][^{};]*(?=\s*\{)/m },
+    { kind: 'selector', re: /^[ \t]*[.#:a-zA-Z[][^{};]*(?=\s*\{)/m },
     { kind: 'punct', re: /[{}();:,]/ },
   ],
   json: [
