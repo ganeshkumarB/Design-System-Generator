@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignSystem } from '../../types/designSystem'
-import { EXPORTS, slugFilename } from '../../engine/exporters'
+import { artifact, slugFilename } from '../../engine/exporters'
+import { effectiveGuidelines } from '../../engine/guidelines'
 import { Card, CodeBlock, CopyButton, DownloadButton, Tabs } from '../../components/common'
 import { Markdown } from '../../utils/markdown'
 import { ExportLayout } from './ExportLayout'
 
-const art = EXPORTS.find((a) => a.id === 'markdown')!
+const art = artifact('markdown')
 
 type View = 'preview' | 'source'
 
@@ -28,7 +29,7 @@ function DocsContent({ ds }: { ds: DesignSystem }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={view} onChange={setView} ariaLabel="Documentation view" variant="pills" items={[{ id: 'preview', label: 'Rendered preview' }, { id: 'source', label: 'Markdown source' }]} />
-        <span className="text-[12px] tabular text-ink-3">{words.toLocaleString()} words · {ds.guidelines.length} guideline sections</span>
+        <span className="text-[12px] tabular text-ink-3">{words.toLocaleString()} words · {effectiveGuidelines(ds).length} sections</span>
       </div>
 
       {view === 'preview' ? (

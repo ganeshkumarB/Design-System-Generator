@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Blocks, BookOpen, Braces, FileCode2, FileJson2, FlaskConical, LayoutDashboard, Palette, Ruler, Sparkles, SunMoon, Type, Wand2 } from 'lucide-react'
+import { Accessibility, Blocks, BookOpen, Braces, Brain, Code2, Database, FileCode2, FileJson2, FlaskConical, LayoutDashboard, Package, Palette, Ruler, Sparkles, SunMoon, Type, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem { id: RouteId; label: string; icon: LucideIcon; description: string }
@@ -22,13 +22,31 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'quality',
+    label: 'Quality',
+    items: [
+      { id: 'accessibility', label: 'Accessibility', icon: Accessibility, description: 'Contrast, focus and state checks per theme' },
+      { id: 'intelligence', label: 'Design Intelligence', icon: Brain, description: 'Audit scores, issues and recommendations' },
+    ],
+  },
+  {
     id: 'developer',
     label: 'Developer',
     items: [
-      { id: 'tokens', label: 'Design Tokens', icon: Braces, description: 'Every token in one table' },
-      { id: 'css', label: 'CSS Variables', icon: FileCode2, description: 'Custom properties for both themes' },
-      { id: 'json', label: 'JSON Export', icon: FileJson2, description: 'W3C design tokens and Tailwind config' },
+      { id: 'handoff', label: 'Handoff', icon: Package, description: 'Totals, audit summary and every export' },
+      { id: 'tokens', label: 'Token Explorer', icon: Braces, description: 'Every token across tiers, editable' },
+      { id: 'css', label: 'CSS Variables', icon: FileCode2, description: 'Custom properties for every theme' },
+      { id: 'json', label: 'JSON Export', icon: FileJson2, description: 'W3C design tokens and app format' },
+      { id: 'tailwind', label: 'Tailwind', icon: Wind, description: 'Tailwind v4 theme stylesheet' },
+      { id: 'code', label: 'Component Code', icon: Code2, description: 'React component sources' },
       { id: 'docs', label: 'Documentation', icon: Sparkles, description: 'Markdown documentation export' },
+    ],
+  },
+  {
+    id: 'manage',
+    label: 'Manage',
+    items: [
+      { id: 'systems', label: 'Systems', icon: Database, description: 'Create, import, export and version systems' },
     ],
   },
 ]

@@ -1,16 +1,30 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import type { DesignSystem } from '../types/designSystem'
-import { createBlankSystem, createExampleSystem } from '../engine/generator'
+import { createBlankSystem, createExampleSystem, migrateSystem } from '../engine/generator'
 import { newId } from '../utils/id'
 
 const STORAGE_KEY = 'dsg.systems.v1'
 const ACTIVE_KEY = 'dsg.activeId.v1'
+const VERSIONS_KEY = 'dsg.versions.v1'
+const MAX_VERSIONS = 25
 
 export type SaveState = 'saved' | 'dirty' | 'saving'
+
+/** A frozen copy of a system at a point in time */
+export interface Snapshot {
+  id: string
+  systemId: string
+  at: string
+  label: string
+  /** Created by the app (before a rollback or an import) rather than by the user */
+  auto: boolean
+  system: DesignSystem
+}
 
 interface State {
   systems: DesignSystem[]
   activeId: string
+  versions: Snapshot[]
   saveState: SaveState
   lastSavedAt: string | null
 }
@@ -23,6 +37,9 @@ type Action =
   | { type: 'rename'; id: string; name: string }
   | { type: 'duplicate'; id: string }
   | { type: 'delete'; id: string }
+  | { type: 'snapshot'; systemId: string; label: string; auto?: boolean }
+  | { type: 'restore'; snapshotId: string }
+  | { type: 'delete-snapshot'; snapshotId: string }
   | { type: 'mark'; saveState: SaveState; at?: string }
 
 function touch(ds: DesignSystem): DesignSystem {
@@ -51,10 +68,47 @@ function reducer(state: State, action: Action): State {
       let systems = state.systems.filter((s) => s.id !== action.id)
       if (systems.length === 0) systems = [createExampleSystem()]
       const activeId = state.activeId === action.id ? systems[0].id : state.activeId
-      return { ...state, systems, activeId, saveState: 'dirty' }
+      return { ...state, systems, activeId, versions: state.versions.filter((v) => v.systemId !== action.id), saveState: 'dirty' }
     }
+    case 'snapshot': {
+      const src = state.systems.find((s) => s.id === action.systemId)
+      if (!src) return state
+      const snap: Snapshot = { id: newId('ver'), systemId: src.id, at: new Date().toISOString(), label: action.label.trim() || `Version ${state.versions.filter((v) => v.systemId === src.id).length + 1}`, auto: action.auto ?? false, system: structuredClone(src) }
+      const own = state.versions.filter((v) => v.systemId === src.id)
+      // Keep the newest MAX_VERSIONS per system; automatic snapshots go first
+      const trimmed = own.length >= MAX_VERSIONS ? [...own].sort((a, b) => Number(b.auto) - Number(a.auto) || a.at.localeCompare(b.at)).slice(0, own.length - MAX_VERSIONS + 1).map((v) => v.id) : []
+      return { ...state, versions: [...state.versions.filter((v) => !trimmed.includes(v.id)), snap], saveState: 'dirty' }
+    }
+    case 'restore': {
+      const snap = state.versions.find((v) => v.id === action.snapshotId)
+      if (!snap) return state
+      const current = state.systems.find((s) => s.id === snap.systemId)
+      const restored: DesignSystem = { ...structuredClone(snap.system), id: snap.systemId, updatedAt: new Date().toISOString() }
+      const before: Snapshot | null = current ? { id: newId('ver'), systemId: current.id, at: new Date().toISOString(), label: `Before rollback to “${snap.label}”`, auto: true, system: structuredClone(current) } : null
+      return {
+        ...state,
+        systems: current ? state.systems.map((s) => (s.id === snap.systemId ? restored : s)) : [restored, ...state.systems],
+        activeId: snap.systemId,
+        versions: before ? [...state.versions, before] : state.versions,
+        saveState: 'dirty',
+      }
+    }
+    case 'delete-snapshot':
+      return { ...state, versions: state.versions.filter((v) => v.id !== action.snapshotId), saveState: 'dirty' }
     case 'mark':
       return { ...state, saveState: action.saveState, lastSavedAt: action.at ?? state.lastSavedAt }
+  }
+}
+
+function loadVersions(): Snapshot[] {
+  try {
+    const raw = localStorage.getItem(VERSIONS_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((v): v is Snapshot => !!v && typeof v === 'object' && 'system' in v && 'systemId' in v).map((v) => ({ ...v, system: migrateSystem(v.system) }))
+  } catch {
+    return []
   }
 }
 
@@ -65,7 +119,7 @@ function load(): State {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as unknown
-      if (Array.isArray(parsed)) systems = parsed.filter((s): s is DesignSystem => !!s && typeof s === 'object' && 'colors' in s && 'themes' in s)
+      if (Array.isArray(parsed)) systems = parsed.filter((s): s is DesignSystem => !!s && typeof s === 'object' && 'colors' in s && 'themes' in s).map(migrateSystem)
     }
     activeId = localStorage.getItem(ACTIVE_KEY) ?? ''
   } catch {
@@ -73,12 +127,19 @@ function load(): State {
   }
   if (systems.length === 0) systems = [createExampleSystem()]
   if (!systems.some((s) => s.id === activeId)) activeId = systems[0].id
-  return { systems, activeId, saveState: 'saved', lastSavedAt: null }
+  return { systems, activeId, versions: loadVersions(), saveState: 'saved', lastSavedAt: null }
 }
 
 function persist(state: State) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.systems))
   localStorage.setItem(ACTIVE_KEY, state.activeId)
+  try {
+    localStorage.setItem(VERSIONS_KEY, JSON.stringify(state.versions))
+  } catch {
+    // Quota: drop the oldest automatic snapshots and retry once
+    const slim = [...state.versions].sort((a, b) => Number(b.auto) - Number(a.auto) || a.at.localeCompare(b.at)).slice(Math.ceil(state.versions.length / 2))
+    try { localStorage.setItem(VERSIONS_KEY, JSON.stringify(slim)) } catch { /* give up silently; systems themselves are saved */ }
+  }
 }
 
 interface StoreApi {
@@ -97,6 +158,14 @@ interface StoreApi {
   createBlank: (name?: string) => void
   setActiveTheme: (themeId: string) => void
   saveNow: () => void
+  /** Version history */
+  versions: Snapshot[]
+  versionsOf: (systemId: string) => Snapshot[]
+  saveVersion: (systemId: string, label: string) => void
+  restoreVersion: (snapshotId: string) => void
+  deleteVersion: (snapshotId: string) => void
+  /** Adds an imported system and keeps a snapshot of it as received */
+  importSystem: (system: DesignSystem) => void
 }
 
 const StoreContext = createContext<StoreApi | null>(null)
@@ -116,7 +185,7 @@ export function DesignSystemProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'mark', saveState: 'saved', at: new Date().toISOString() })
     }, 600)
     return () => { if (timer.current) window.clearTimeout(timer.current) }
-  }, [state.saveState, state.systems, state.activeId])
+  }, [state.saveState, state.systems, state.activeId, state.versions])
 
   // Flush on tab close so the last edit is never lost
   useEffect(() => {
@@ -152,7 +221,13 @@ export function DesignSystemProvider({ children }: { children: ReactNode }) {
       persist(stateRef.current)
       dispatch({ type: 'mark', saveState: 'saved', at: new Date().toISOString() })
     },
-  }), [state.systems, state.saveState, state.lastSavedAt, active, activeTheme, updateActive])
+    versions: state.versions,
+    versionsOf: (systemId) => state.versions.filter((v) => v.systemId === systemId).sort((a, b) => b.at.localeCompare(a.at)),
+    saveVersion: (systemId, label) => dispatch({ type: 'snapshot', systemId, label }),
+    restoreVersion: (snapshotId) => dispatch({ type: 'restore', snapshotId }),
+    deleteVersion: (snapshotId) => dispatch({ type: 'delete-snapshot', snapshotId }),
+    importSystem: (system) => { dispatch({ type: 'add', system }); dispatch({ type: 'snapshot', systemId: system.id, label: 'As imported', auto: true }) },
+  }), [state.systems, state.versions, state.saveState, state.lastSavedAt, active, activeTheme, updateActive])
 
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>
 }

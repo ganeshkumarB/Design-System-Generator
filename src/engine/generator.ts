@@ -1,8 +1,9 @@
 import type { ColorFamily, DesignStyle, DesignSystem, GeneratorInput, ProductCategory } from '../types/designSystem'
-import { adjustChroma, generateNeutralScale, generateScale, hexToOklch, makeColor, normalizeHex, rotateHue } from './color'
+import { adjustChroma, contrastRatio, generateNeutralScale, generateScale, hexToOklch, makeColor, normalizeHex, rotateHue } from './color'
+import { resolveTokenValue } from './resolve'
 import { generateGuidelines } from './guidelines'
-import { generateTheme } from './themes'
-import { generateLayout, generateRadius, generateShadows, generateSpacing } from './tokens'
+import { SEMANTIC_TOKEN_DEFS, generateTheme } from './themes'
+import { generateBorders, generateComponentTokens, generateLayout, generateOpacity, generateRadius, generateShadows, generateSizing, generateSpacing, generateZIndex } from './tokens'
 import { generateTypography } from './typography'
 import { newId } from '../utils/id'
 import { CATEGORIES, STYLES } from './options'
@@ -113,10 +114,56 @@ export function generateDesignSystem(input: GeneratorInput, existing?: Pick<Desi
     radius: generateRadius(input.style),
     shadows: generateShadows(neutral.scale['950'], input.style),
     layout: generateLayout(input.density),
+    sizing: generateSizing(input.density),
+    borders: generateBorders(),
+    opacity: generateOpacity(),
+    zIndex: generateZIndex(),
+    componentTokens: generateComponentTokens(),
+    customTokens: [],
     themes,
     activeThemeId: input.themePreference === 'dark' ? 'dark' : 'light',
   }
   return { ...base, guidelines: generateGuidelines({ ...base, guidelines: [] }) }
+}
+
+/**
+ * Bring a system saved by an earlier version of the app up to the current model.
+ * Collections that did not exist yet are generated from the system's own input;
+ * nothing the user already has is touched.
+ */
+export function migrateSystem(raw: DesignSystem): DesignSystem {
+  const ds = { ...raw }
+  if (!Array.isArray(ds.sizing)) ds.sizing = generateSizing(ds.input?.density ?? 'comfortable')
+  if (!Array.isArray(ds.borders)) ds.borders = generateBorders()
+  if (!Array.isArray(ds.opacity)) ds.opacity = generateOpacity()
+  if (!Array.isArray(ds.zIndex)) ds.zIndex = generateZIndex()
+  if (!Array.isArray(ds.componentTokens)) ds.componentTokens = generateComponentTokens()
+  if (!Array.isArray(ds.customTokens)) ds.customTokens = []
+  if (!Array.isArray(ds.guidelines)) ds.guidelines = []
+  // Semantic tokens added to the contract later are filled from the generator for the theme's mode; existing values stay
+  ds.themes = ds.themes.map((t) => {
+    const missing = SEMANTIC_TOKEN_DEFS.filter((d) => t.semantic[d.name] === undefined)
+    if (!missing.length) return t
+    const gen = generateTheme(t.mode, ds.colors, ds.input?.accessibility ?? 'aa').semantic
+    const semantic = { ...t.semantic }
+    for (const d of missing) if (gen[d.name] !== undefined) semantic[d.name] = gen[d.name]
+    // Labels on fills must suit the theme's own fill, which may differ from what the generator picks today
+    const neutral = ds.colors.find((c) => c.role === 'neutral')
+    const onFill: Array<[string, string]> = [['text.on-error', 'feedback.error'], ['text.on-primary', 'interactive.primary']]
+    for (const [label, fill] of onFill) {
+      if (!missing.some((d) => d.name === label) || semantic[fill] === undefined || !neutral) continue
+      const bg = resolveTokenValue(semantic[fill], ds.colors)
+      semantic[label] = contrastRatio(bg, '#ffffff') >= contrastRatio(bg, neutral.scale['950']) ? '#ffffff' : `${neutral.id}.950`
+    }
+    return { ...t, semantic }
+  })
+  // Sections the documentation generator gained later are added in generator order; edited sections stay as written
+  const fresh = generateGuidelines(ds)
+  const order = new Map(fresh.map((g, i) => [g.id, i]))
+  const merged = fresh.map((f) => { const s = ds.guidelines.find((g) => g.id === f.id); return s ? (s.edited ? s : f) : f })
+  for (const s of ds.guidelines) if (!order.has(s.id)) merged.push(s)
+  ds.guidelines = merged
+  return ds
 }
 
 /** Re-run generation but keep identity and any hand-edited guideline sections */

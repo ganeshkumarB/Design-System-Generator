@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 
 export type RouteId =
   | 'generate' | 'overview' | 'colors' | 'typography' | 'spacing' | 'components' | 'playground' | 'themes' | 'guidelines'
-  | 'tokens' | 'css' | 'json' | 'docs'
+  | 'accessibility' | 'intelligence'
+  | 'handoff' | 'tokens' | 'css' | 'json' | 'tailwind' | 'code' | 'docs'
+  | 'systems'
 
-export const ROUTE_IDS: RouteId[] = ['generate', 'overview', 'colors', 'typography', 'spacing', 'components', 'playground', 'themes', 'guidelines', 'tokens', 'css', 'json', 'docs']
+export const ROUTE_IDS: RouteId[] = ['generate', 'overview', 'colors', 'typography', 'spacing', 'components', 'playground', 'themes', 'guidelines', 'accessibility', 'intelligence', 'handoff', 'tokens', 'css', 'json', 'tailwind', 'code', 'docs', 'systems']
 
 function parse(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]

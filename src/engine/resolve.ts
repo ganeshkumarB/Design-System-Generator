@@ -64,7 +64,55 @@ export function cssVariables(ds: DesignSystem, theme: Theme, prefix = '--ds-'): 
   vars[`${prefix}grid-columns`] = String(ds.layout.gridColumns)
   vars[`${prefix}grid-gutter`] = `${ds.layout.gutter}px`
   vars[`${prefix}grid-margin`] = `${ds.layout.margin}px`
+  for (const s of ds.sizing ?? []) vars[`${prefix}sizing-${s.id}`] = `${s.value}px`
+  for (const b of ds.borders ?? []) vars[`${prefix}border-${b.id}`] = `${b.value}px`
+  for (const o of ds.opacity ?? []) vars[`${prefix}opacity-${o.id}`] = String(o.value)
+  for (const z of ds.zIndex ?? []) vars[`${prefix}z-${z.id}`] = String(z.value)
+  // Component and custom tokens resolve through the index so aliases follow their targets
+  for (const c of ds.componentTokens ?? []) {
+    const r = resolveAlias(ds, theme, c.value)
+    if (r !== null) vars[`${prefix}${toVarName(c.name)}`] = r
+  }
+  for (const c of ds.customTokens ?? []) {
+    const r = resolveAlias(ds, theme, c.value)
+    vars[`${prefix}${toVarName(c.name)}`] = r ?? c.value
+  }
   return vars
+}
+
+/** `{path}` → resolved value using the variables above; literals pass through. Null when the path is unknown. */
+function resolveAlias(ds: DesignSystem, theme: Theme, value: string): string | null {
+  const m = /^\{([a-z0-9.-]+)\}$/i.exec(value.trim())
+  if (!m) return value
+  const path = m[1].split('.')
+  const [head, ...rest] = path
+  switch (head) {
+    case 'color': {
+      if (rest.length === 2 && (SHADE_KEYS as readonly string[]).includes(rest[1])) return ds.colors.find((c) => c.id === rest[0])?.scale[rest[1] as ShadeKey] ?? null
+      const raw = theme.semantic[rest.join('.')]
+      return raw === undefined ? null : resolveTokenValue(raw, ds.colors)
+    }
+    case 'font': return ds.typography[rest[0] as 'heading' | 'body' | 'mono']?.stack ?? null
+    case 'spacing': { const s = ds.spacing.find((x) => x.name === rest[0]); return s ? `${s.value}px` : null }
+    case 'radius': { const r = ds.radius.find((x) => x.id === rest[0]); return r ? `${r.value}px` : null }
+    case 'shadow': return ds.shadows.find((x) => x.id === rest[0])?.value ?? null
+    case 'sizing': { const x = (ds.sizing ?? []).find((y) => y.id === rest[0]); return x ? `${x.value}px` : null }
+    case 'border': { const x = (ds.borders ?? []).find((y) => y.id === rest[0]); return x ? `${x.value}px` : null }
+    case 'opacity': { const x = (ds.opacity ?? []).find((y) => y.id === rest[0]); return x ? String(x.value) : null }
+    case 'z': { const x = (ds.zIndex ?? []).find((y) => y.id === rest[0]); return x ? String(x.value) : null }
+    case 'breakpoint': { const b = ds.layout.breakpoints.find((x) => x.name === rest[0]); return b ? `${b.value}px` : null }
+    case 'container': { const c = ds.layout.containers.find((x) => x.name === rest[0]); return c ? `${c.value}px` : null }
+    case 'text': {
+      const st = ds.typography.styles.find((x) => x.id === rest[0])
+      if (!st) return null
+      return rest[1] === 'size' ? `${st.fontSize}px` : rest[1] === 'weight' ? String(st.fontWeight) : rest[1] === 'line-height' ? String(st.lineHeight) : rest[1] === 'letter-spacing' ? `${st.letterSpacing}em` : null
+    }
+    default: {
+      const comp = (ds.componentTokens ?? []).find((c) => c.name === m[1])
+      if (comp && comp.value !== value) return resolveAlias(ds, theme, comp.value)
+      return null
+    }
+  }
 }
 
 /** Flat list for the token table and JSON export */
@@ -95,6 +143,12 @@ export function flattenTokens(ds: DesignSystem, theme: Theme): FlatToken[] {
   push('grid.columns', String(ds.layout.gridColumns), String(ds.layout.gridColumns), 'number', 'Layout · Grid')
   push('grid.gutter', `${ds.layout.gutter}px`, `${ds.layout.gutter}px`, 'dimension', 'Layout · Grid')
   push('grid.margin', `${ds.layout.margin}px`, `${ds.layout.margin}px`, 'dimension', 'Layout · Grid')
+  for (const s of ds.sizing ?? []) push(`sizing.${s.id}`, `${s.value}px`, `${s.value}px`, 'dimension', 'Sizing')
+  for (const b of ds.borders ?? []) push(`border.${b.id}`, `${b.value}px`, `${b.value}px`, 'border', 'Borders')
+  for (const o of ds.opacity ?? []) push(`opacity.${o.id}`, String(o.value), String(o.value), 'opacity', 'Opacity')
+  for (const z of ds.zIndex ?? []) push(`z.${z.id}`, String(z.value), String(z.value), 'zIndex', 'Z-index')
+  for (const c of ds.componentTokens ?? []) push(c.name, c.value, resolveAlias(ds, theme, c.value) ?? c.value, 'dimension', `Component · ${c.name.split('.')[0]}`)
+  for (const c of ds.customTokens ?? []) push(c.name, c.value, resolveAlias(ds, theme, c.value) ?? c.value, c.type, `Custom · ${c.category}`)
   return out
 }
 

@@ -3,7 +3,7 @@ import type { RouteId } from '../../hooks/useHashRoute'
 import { navItem } from './navigation'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { Button, IconButton, Menu } from '../common'
-import { EXPORTS, slugFilename } from '../../engine/exporters'
+import { BUNDLE, artifact, slugFilename } from '../../engine/exporters'
 import { downloadText } from '../../utils/download'
 import { useToast } from '../../hooks/useToast'
 import { useProfile } from '../../hooks/useProfile'
@@ -23,8 +23,8 @@ export function TopBar({ route, onNavigate, collapsed, onToggleSidebar, onOpenSy
   const item = navItem(route)
 
   const exportAll = () => {
-    for (const e of EXPORTS) downloadText(slugFilename(active, e.filename), e.build(active), e.mime)
-    toast({ title: 'Exported 4 files', description: 'CSS, JSON, Tailwind config and Markdown docs.' })
+    for (const e of BUNDLE) downloadText(slugFilename(active, e.filename), e.build(active), e.mime)
+    toast({ title: `Exported ${BUNDLE.length} files`, description: BUNDLE.map((a) => a.filename).join(', ') })
   }
 
   return (
@@ -73,10 +73,10 @@ export function TopBar({ route, onNavigate, collapsed, onToggleSidebar, onOpenSy
           label="Export"
           width={260}
           items={[
-            { id: 'css', label: 'Download CSS variables', icon: <FileCode2 />, onSelect: () => { downloadText(slugFilename(active, 'tokens.css'), EXPORTS[0].build(active), 'text/css'); toast({ title: 'Downloaded tokens.css' }) } },
-            { id: 'json', label: 'Download tokens JSON', icon: <FileJson2 />, onSelect: () => { downloadText(slugFilename(active, 'tokens.json'), EXPORTS[1].build(active), 'application/json'); toast({ title: 'Downloaded tokens.json' }) } },
-            { id: 'tw', label: 'Download Tailwind config', icon: <FileCode2 />, onSelect: () => { downloadText(slugFilename(active, 'tailwind.config.js'), EXPORTS[2].build(active), 'text/javascript'); toast({ title: 'Downloaded tailwind.config.js' }) } },
-            { id: 'md', label: 'Download documentation', icon: <FileText />, onSelect: () => { downloadText(slugFilename(active, 'DESIGN-SYSTEM.md'), EXPORTS[3].build(active), 'text/markdown'); toast({ title: 'Downloaded DESIGN-SYSTEM.md' }) } },
+            { id: 'css', label: 'Download CSS variables', icon: <FileCode2 />, onSelect: () => { downloadText(slugFilename(active, 'tokens.css'), artifact('css').build(active), 'text/css'); toast({ title: 'Downloaded tokens.css' }) } },
+            { id: 'json', label: 'Download tokens JSON', icon: <FileJson2 />, onSelect: () => { downloadText(slugFilename(active, 'tokens.json'), artifact('json').build(active), 'application/json'); toast({ title: 'Downloaded tokens.json' }) } },
+            { id: 'tw', label: 'Download Tailwind v4 theme', icon: <FileCode2 />, onSelect: () => { downloadText(slugFilename(active, 'tailwind.css'), artifact('tailwind').build(active), 'text/css'); toast({ title: 'Downloaded tailwind.css' }) } },
+            { id: 'md', label: 'Download documentation', icon: <FileText />, onSelect: () => { downloadText(slugFilename(active, 'DESIGN-SYSTEM.md'), artifact('markdown').build(active), 'text/markdown'); toast({ title: 'Downloaded DESIGN-SYSTEM.md' }) } },
             { id: 'all', label: 'Download everything', icon: <Download />, separatorBefore: true, onSelect: exportAll },
             { id: 'center', label: 'Open export center', icon: <ChevronRight />, onSelect: () => onNavigate('css') },
           ]}

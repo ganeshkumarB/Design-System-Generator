@@ -15,9 +15,15 @@ const pages: Record<RouteId, React.LazyExoticComponent<React.ComponentType<{ onN
   playground: lazy(() => import('./pages/Playground/PlaygroundPage')),
   themes: lazy(() => import('./pages/Themes/ThemesPage')),
   guidelines: lazy(() => import('./pages/Guidelines/GuidelinesPage')),
+  accessibility: lazy(() => import('./pages/Accessibility/AccessibilityPage')),
+  intelligence: lazy(() => import('./pages/Intelligence/IntelligencePage')),
+  handoff: lazy(() => import('./pages/Handoff/HandoffPage')),
+  systems: lazy(() => import('./pages/Systems/SystemsPage')),
   tokens: lazy(() => import('./pages/Tokens/TokensPage')),
   css: lazy(() => import('./pages/Export/CssPage')),
   json: lazy(() => import('./pages/Export/JsonPage')),
+  tailwind: lazy(() => import('./pages/Export/TailwindPage')),
+  code: lazy(() => import('./pages/Export/CodePage')),
   docs: lazy(() => import('./pages/Export/DocsPage')),
 }
 

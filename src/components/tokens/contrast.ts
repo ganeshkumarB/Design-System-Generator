@@ -20,6 +20,7 @@ export function counterpartFor(name: string): Counterpart {
   const [group, role = ''] = name.split('.')
   if (group === 'text') {
     if (role === 'on-primary') return { token: 'interactive.primary', min: 4.5 }
+    if (role === 'on-error') return { token: 'feedback.error', min: 4.5 }
     if (role === 'inverse') return { token: 'background.inverse', min: 4.5 }
     if (role === 'disabled') return { token: 'disabled.bg', min: 0 }
     const status = STATUS.find((s) => s === role)
@@ -28,15 +29,18 @@ export function counterpartFor(name: string): Counterpart {
   }
   if (group === 'interactive' && role.startsWith('primary') && !role.includes('subtle')) return { token: 'text.on-primary', min: 4.5 }
   if (group === 'interactive' && role.includes('subtle')) return { token: 'text.link', min: 4.5 }
+  // Neutral hover and pressed fills sit under their own label; the fill itself is not a boundary (no 1.4.11 floor)
+  if (group === 'interactive' && role.startsWith('neutral')) return { token: 'surface.default', min: 0 }
   if (group === 'feedback') {
     const status = STATUS.find((s) => role.startsWith(s))
     if (status && role.endsWith('-bg')) return { token: `text.${status}`, min: 4.5 }
-    if (status && role.endsWith('-border')) return { token: `feedback.${status}-bg`, min: 3 }
-    if (role === 'error-hover' || role === 'error') return { token: 'text.on-primary', min: 4.5 }
+    // Alert borders are decorative tint on an already-tinted surface; the icon and text carry the meaning
+    if (status && role.endsWith('-border')) return { token: `feedback.${status}-bg`, min: 0 }
+    if (role === 'error-hover' || role === 'error') return { token: 'text.on-error', min: 4.5 }
     return { token: 'surface.default', min: 3 }
   }
-  // Only boundaries that identify a control need 3:1 (WCAG 1.4.11); dividers and card edges are decorative
-  if (group === 'border') return { token: role === 'inverse' ? 'background.inverse' : 'surface.default', min: role === 'strong' || role === 'inverse' ? 3 : 0 }
+  // Only boundaries that identify a control need 3:1 (WCAG 1.4.11); dividers, card edges and inverse-panel borders are decorative
+  if (group === 'border') return { token: role === 'inverse' ? 'background.inverse' : 'surface.default', min: role === 'strong' ? 3 : 0 }
   if (group === 'focus') return { token: role === 'ring' ? 'background.canvas' : 'focus.ring', min: 3 }
   // WCAG 1.4.3 exempts inactive controls; the pair is shown for information only
   if (group === 'disabled') return { token: role === 'text' ? 'disabled.bg' : 'surface.default', min: 0 }
@@ -60,6 +64,7 @@ export const AUDIT_PAIRS: AuditPair[] = [
   { id: 'text-tertiary', label: 'Tertiary text', a: 'text.tertiary', b: 'background.canvas', min: 4.5 },
   { id: 'text-link', label: 'Links', a: 'text.link', b: 'background.canvas', min: 4.5 },
   { id: 'primary-fill', label: 'Primary button', a: 'interactive.primary', b: 'text.on-primary', min: 4.5 },
+  { id: 'error-fill', label: 'Destructive button', a: 'feedback.error', b: 'text.on-error', min: 4.5 },
   { id: 'error', label: 'Error text', a: 'text.error', b: 'feedback.error-bg', min: 4.5 },
   { id: 'success', label: 'Success text', a: 'text.success', b: 'feedback.success-bg', min: 4.5 },
   { id: 'warning', label: 'Warning text', a: 'text.warning', b: 'feedback.warning-bg', min: 4.5 },

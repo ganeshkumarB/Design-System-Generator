@@ -4,14 +4,14 @@ import type { RouteId } from '../../hooks/useHashRoute'
 import type { GuidelineSection } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
-import { generateGuidelines } from '../../engine/guidelines'
+import { effectiveGuidelines, generateGuidelines } from '../../engine/guidelines'
 import { exportMarkdown, slugFilename } from '../../engine/exporters'
 import { Button, CopyButton, Dialog, DownloadButton, EmptyState, Field, Input, PageHeader } from '../../components/common'
 import { slugify } from '../../utils/id'
 import { cx } from '../../utils/format'
 import { GuidelineSectionCard } from './GuidelineSectionCard'
-import { ConfirmDialog } from '../Themes/ThemeDialogs'
-import { prefersReducedMotion } from '../Themes/themeUtils'
+import { ConfirmDialog } from '../../components/common'
+import { prefersReducedMotion } from '../../utils/motion'
 
 export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => void }) {
   const { active, updateActive } = useDesignSystem()
@@ -21,14 +21,15 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
   const [current, setCurrent] = useState<string | null>(null)
 
   const generated = useMemo(() => generateGuidelines(active), [active])
+  const sections = useMemo(() => effectiveGuidelines(active), [active])
   const generatedById = useMemo(() => new Map(generated.map((g) => [g.id, g])), [generated])
   const markdown = useMemo(() => exportMarkdown(active), [active])
-  const unedited = active.guidelines.filter((g) => !g.edited && generatedById.has(g.id)).length
-  const editedCount = active.guidelines.filter((g) => g.edited).length
+  const unedited = sections.filter((g) => !g.edited && generatedById.has(g.id)).length
+  const editedCount = sections.filter((g) => g.edited).length
 
   // Track the section in view so the table of contents reflects scroll position
   useEffect(() => {
-    const nodes = active.guidelines.map((g) => document.getElementById(`guideline-${g.id}`)).filter((n): n is HTMLElement => !!n)
+    const nodes = sections.map((g) => document.getElementById(`guideline-${g.id}`)).filter((n): n is HTMLElement => !!n)
     if (!nodes.length || !('IntersectionObserver' in window)) return
     const io = new IntersectionObserver((entries) => {
       const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
@@ -36,7 +37,7 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
     }, { rootMargin: '-10% 0px -70% 0px', threshold: 0 })
     nodes.forEach((n) => io.observe(n))
     return () => io.disconnect()
-  }, [active.guidelines])
+  }, [sections])
 
   const regenerate = () => {
     updateActive((ds) => {
@@ -50,7 +51,11 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
   }
 
   const patchSection = (id: string, patch: Partial<GuidelineSection>) =>
-    updateActive((ds) => ({ ...ds, guidelines: ds.guidelines.map((g) => (g.id === id ? { ...g, ...patch } : g)) }))
+    updateActive((ds) => {
+      const exists = ds.guidelines.some((g) => g.id === id)
+      const base = exists ? ds.guidelines : [...ds.guidelines, ...generateGuidelines(ds).filter((g) => g.id === id)]
+      return { ...ds, guidelines: base.map((g) => (g.id === id ? { ...g, ...patch } : g)) }
+    })
 
   const resetSection = (id: string) => {
     updateActive((ds) => {
@@ -90,13 +95,13 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
     <>
       <PageHeader
         title="Guidelines"
-        description="Generated from the current tokens. Edit any section; edited sections are kept when you regenerate."
+        description="Twelve sections generated from the current tokens and components, so they update as the system changes. Edit any section to freeze it; edited sections are never overwritten."
         actions={
           <>
             <CopyButton value={markdown} label="Copy document" />
             <DownloadButton filename={slugFilename(active, 'DESIGN-SYSTEM.md')} content={markdown} mime="text/markdown" label="Download Markdown" />
-            <Button variant="primary" icon={<RefreshCw size={14} />} onClick={regenerate} disabled={unedited === 0} title={unedited === 0 ? 'Every generated section has been edited' : undefined}>
-              Regenerate unedited sections
+            <Button variant="primary" icon={<RefreshCw size={14} />} onClick={regenerate} disabled={unedited === 0} title={unedited === 0 ? 'Every generated section has been edited' : 'Store the current generated text for unedited sections'}>
+              Sync unedited sections
             </Button>
           </>
         }
@@ -107,7 +112,7 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
           <div className="flex flex-col gap-1 lg:sticky lg:top-0">
             <p className="mb-1 px-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Contents</p>
             <ol className="flex flex-col gap-0.5">
-              {active.guidelines.map((g) => (
+              {sections.map((g) => (
                 <li key={g.id}>
                   <button
                     type="button"
@@ -125,12 +130,12 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
               ))}
             </ol>
             <Button size="sm" variant="ghost" icon={<Plus size={14} />} className="mt-2 justify-start" onClick={() => setAddOpen(true)}>Add section</Button>
-            <p className="mt-3 px-2 text-[12px] leading-[1.5] text-ink-3">{active.guidelines.length} sections · {editedCount} edited. Regenerate only rewrites unedited ones.</p>
+            <p className="mt-3 px-2 text-[12px] leading-[1.5] text-ink-3">{sections.length} sections · {editedCount} edited. Unedited sections always reflect the current tokens.</p>
           </div>
         </nav>
 
         <div className="col-span-12 flex flex-col gap-4 lg:col-span-9">
-          {active.guidelines.length === 0 ? (
+          {sections.length === 0 ? (
             <EmptyState
               icon={<BookOpen size={18} />}
               title="No guideline sections"
@@ -138,7 +143,7 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
               action={<div className="flex gap-2"><Button variant="primary" icon={<RefreshCw size={14} />} onClick={regenerate}>Regenerate</Button><Button onClick={() => setAddOpen(true)}>Add section</Button></div>}
             />
           ) : (
-            active.guidelines.map((g) => (
+            sections.map((g) => (
               <GuidelineSectionCard
                 key={g.id}
                 section={g}

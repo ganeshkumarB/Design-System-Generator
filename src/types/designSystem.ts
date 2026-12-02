@@ -96,6 +96,40 @@ export interface NamedSize {
   value: number
 }
 
+/** Unitless scalar token (opacity 0–1, z-index integer) */
+export interface NumberToken {
+  id: string
+  name: string
+  value: number
+  description?: string
+}
+
+/**
+ * Component-level token: an alias onto a primitive or semantic token written as
+ * `{radius.md}`, `{sizing.control-md}` or `{color.interactive.primary}`. Components
+ * read the resolved value through `--<component>-<prop>` variables.
+ */
+export interface ComponentToken {
+  id: string
+  /** Dot path, e.g. "button.radius" */
+  name: string
+  value: string
+  description: string
+}
+
+export type TokenType = 'color' | 'dimension' | 'fontFamily' | 'fontWeight' | 'number' | 'shadow' | 'typography' | 'opacity' | 'zIndex' | 'border'
+
+/** User-defined token in any category; the value may reference another token with `{path}` */
+export interface CustomToken {
+  id: string
+  /** Dot path, e.g. "brand.hero-gradient" */
+  name: string
+  value: string
+  type: TokenType
+  category: string
+  description?: string
+}
+
 export interface LayoutConfig {
   gridColumns: number
   /** px */
@@ -200,6 +234,14 @@ export interface DesignSystem {
   radius: RadiusToken[]
   shadows: ShadowToken[]
   layout: LayoutConfig
+  /** Control heights, paddings and icon sizes derived from density; components read these */
+  sizing: NamedSize[]
+  /** Border widths */
+  borders: NamedSize[]
+  opacity: NumberToken[]
+  zIndex: NumberToken[]
+  componentTokens: ComponentToken[]
+  customTokens: CustomToken[]
   themes: Theme[]
   activeThemeId: string
   guidelines: GuidelineSection[]
@@ -214,6 +256,6 @@ export interface FlatToken {
   value: string
   /** Resolved value when `value` is a reference */
   resolved: string
-  type: 'color' | 'dimension' | 'fontFamily' | 'fontWeight' | 'number' | 'shadow' | 'typography'
+  type: TokenType
   group: string
 }

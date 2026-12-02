@@ -16,6 +16,7 @@ export const SEMANTIC_TOKEN_DEFS: SemanticTokenDef[] = [
   { name: 'text.inverse', group: 'text', description: 'Text on inverse backgrounds and tooltips' },
   { name: 'text.link', group: 'text', description: 'Inline links and text buttons' },
   { name: 'text.on-primary', group: 'text', description: 'Text and icons on primary interactive fills' },
+  { name: 'text.on-error', group: 'text', description: 'Text and icons on destructive fills' },
   { name: 'text.success', group: 'text', description: 'Positive status text' },
   { name: 'text.warning', group: 'text', description: 'Cautionary status text' },
   { name: 'text.error', group: 'text', description: 'Error and validation text' },
@@ -117,6 +118,7 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
   if (mode === 'light') {
     const canvas = neutral.scale['50']
     const fill = pickFillShade(primary, neutral.scale['950'], minText)
+    const errorFill = pickFillShade(error, neutral.scale['950'], minText)
     const link = firstShadeMeeting(primary.scale, canvas, minText, 'light')
     const statusText = (f: ColorFamily) => firstShadeMeeting(f.scale, f.scale['50'], minText, 'light')
     const semantic: Record<string, string> = {
@@ -127,6 +129,7 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
       'text.inverse': ref(neutral, '50'),
       'text.link': ref(primary, link),
       'text.on-primary': fill.onFill === '#ffffff' ? '#ffffff' : ref(neutral, '950'),
+      'text.on-error': errorFill.onFill === '#ffffff' ? '#ffffff' : ref(neutral, '950'),
       'text.success': ref(success, statusText(success)),
       'text.warning': ref(warning, statusText(warning)),
       'text.error': ref(error, statusText(error)),
@@ -145,8 +148,9 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
       'border.strong': ref(neutral, '500'),
       'border.inverse': ref(neutral, '700'),
       'interactive.primary': ref(primary, fill.shade),
-      'interactive.primary-hover': ref(primary, shadeStep(fill.shade, 1)),
-      'interactive.primary-active': ref(primary, shadeStep(fill.shade, 2)),
+      // Hover and pressed move away from the label: darker under a white label, lighter under a dark one
+      'interactive.primary-hover': ref(primary, shadeStep(fill.shade, fill.onFill === '#ffffff' ? 1 : -1)),
+      'interactive.primary-active': ref(primary, shadeStep(fill.shade, fill.onFill === '#ffffff' ? 2 : -2)),
       'interactive.primary-subtle': ref(primary, '50'),
       'interactive.primary-subtle-hover': ref(primary, '100'),
       'interactive.secondary': ref(secondary, '600'),
@@ -159,8 +163,8 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
       'feedback.warning': ref(warning, '500'),
       'feedback.warning-bg': ref(warning, '50'),
       'feedback.warning-border': ref(warning, '200'),
-      'feedback.error': ref(error, '600'),
-      'feedback.error-hover': ref(error, '700'),
+      'feedback.error': ref(error, errorFill.shade),
+      'feedback.error-hover': ref(error, shadeStep(errorFill.shade, errorFill.onFill === '#ffffff' ? 1 : -1)),
       'feedback.error-bg': ref(error, '50'),
       'feedback.error-border': ref(error, '200'),
       'feedback.info': ref(info, '600'),
@@ -175,11 +179,13 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     return { id: 'light', name: 'Light', mode, semantic, removable: false }
   }
 
-  const canvas = neutral.scale['950']
   const fill = pickFillShade(primary, neutral.scale['950'], minText)
   // On dark canvases a lighter fill usually reads better; move one step up if the label still passes
   const darkFill = contrastRatio(primary.scale[shadeStep(fill.shade, -1)], fill.onFill) >= minText ? shadeStep(fill.shade, -1) : fill.shade
-  const link = firstShadeMeeting(primary.scale, canvas, minText, 'dark')
+  // Destructive fill: lightest error shade whose white label still passes; hover goes darker
+  const errorShade = firstShadeMeeting(error.scale, '#ffffff', minText, 'light')
+  // Links sit on the canvas and on the tinted hover fill (primary.900), so pick against the harder of the two
+  const link = firstShadeMeeting(primary.scale, primary.scale['900'], minText, 'dark')
   const statusText = (f: ColorFamily) => firstShadeMeeting(f.scale, f.scale['950'], minText, 'dark')
   const semantic: Record<string, string> = {
     'text.primary': ref(neutral, '50'),
@@ -189,6 +195,7 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     'text.inverse': ref(neutral, '900'),
     'text.link': ref(primary, link),
     'text.on-primary': fill.onFill === '#ffffff' ? '#ffffff' : ref(neutral, '950'),
+    'text.on-error': '#ffffff',
     'text.success': ref(success, statusText(success)),
     'text.warning': ref(warning, statusText(warning)),
     'text.error': ref(error, statusText(error)),
@@ -207,8 +214,9 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     'border.strong': ref(neutral, '500'),
     'border.inverse': ref(neutral, '300'),
     'interactive.primary': ref(primary, darkFill),
-    'interactive.primary-hover': ref(primary, shadeStep(darkFill, -1)),
-    'interactive.primary-active': ref(primary, shadeStep(darkFill, -2)),
+    // Hover goes lighter only while the label still passes; pressed always goes darker, which never loses contrast
+    'interactive.primary-hover': ref(primary, contrastRatio(primary.scale[shadeStep(darkFill, -1)], fill.onFill) >= minText ? shadeStep(darkFill, -1) : shadeStep(darkFill, 1)),
+    'interactive.primary-active': ref(primary, shadeStep(darkFill, 1)),
     'interactive.primary-subtle': ref(primary, '950'),
     'interactive.primary-subtle-hover': ref(primary, '900'),
     'interactive.secondary': ref(secondary, '400'),
@@ -221,8 +229,8 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     'feedback.warning': ref(warning, '400'),
     'feedback.warning-bg': ref(warning, '950'),
     'feedback.warning-border': ref(warning, '800'),
-    'feedback.error': ref(error, '500'),
-    'feedback.error-hover': ref(error, '400'),
+    'feedback.error': ref(error, errorShade),
+    'feedback.error-hover': ref(error, shadeStep(errorShade, 1)),
     'feedback.error-bg': ref(error, '950'),
     'feedback.error-border': ref(error, '800'),
     'feedback.info': ref(info, '400'),

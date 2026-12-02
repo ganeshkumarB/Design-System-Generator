@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Copy, MoreHorizontal, Moon, Plus, RotateCcw, Sun } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { Theme } from '../../types/designSystem'
@@ -58,6 +58,17 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
     }, 30)
     window.setTimeout(() => setHighlight((h) => (h === token ? null : h)), 1800)
   }
+
+  // Deep link from the accessibility audit: #/themes?token=text.primary
+  useEffect(() => {
+    const q = window.location.hash.indexOf('?')
+    const token = q < 0 ? null : new URLSearchParams(window.location.hash.slice(q + 1)).get('token')
+    if (token && activeTheme.semantic[token] !== undefined) {
+      history.replaceState(null, '', window.location.hash.slice(0, q))
+      window.setTimeout(() => jumpTo(token), 80)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const createTheme = ({ name, mode, sourceId }: { name: string; mode: 'light' | 'dark'; sourceId: string }) => {
     const source = active.themes.find((t) => t.id === sourceId) ?? activeTheme

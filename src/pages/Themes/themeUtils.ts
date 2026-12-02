@@ -42,6 +42,4 @@ export function groupTokens(theme: Theme): GroupedTokens[] {
   return groups
 }
 
-export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+export { prefersReducedMotion } from '../../utils/motion'

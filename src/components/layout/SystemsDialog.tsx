@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Pencil, Plus, Trash2, Check, X } from 'lucide-react'
+import { Copy, Pencil, Plus, Trash2, Check, X, History } from 'lucide-react'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { Button, Dialog, IconButton, Input, Badge } from '../common'
 import { formatRelative, cx } from '../../utils/format'
@@ -25,10 +25,11 @@ export function SystemsDialog({ open, onClose, onNavigate }: { open: boolean; on
         open={open}
         onClose={onClose}
         title="My systems"
-        description="Systems are saved in this browser. Switch, rename, duplicate or delete."
+        description="Systems are saved in this browser. Switch, rename, duplicate or delete. Versions, import and export live on the Systems page."
         width="lg"
         footer={
           <>
+            <Button variant="ghost" icon={<History size={14} />} onClick={() => { onClose(); onNavigate('systems') }} className="mr-auto">Versions & import</Button>
             <Button variant="secondary" onClick={() => { createBlank(); toast({ title: 'Created a blank system' }); onClose(); onNavigate('overview') }} icon={<Plus size={14} />}>Start from scratch</Button>
             <Button variant="primary" onClick={() => { onClose(); onNavigate('generate') }}>Generate new</Button>
           </>

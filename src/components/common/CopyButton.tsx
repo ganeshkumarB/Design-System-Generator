@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, Copy, Download } from 'lucide-react'
 import { copyText, downloadText } from '../../utils/download'
 import { useToast } from '../../hooks/useToast'
 import { Button, IconButton } from './Button'
 import { cx } from '../../utils/format'
+import { highlight } from '../../utils/highlight'
 
 export function CopyButton({ value, label = 'Copy', compact, className, size = 'sm' }: { value: string; label?: string; compact?: boolean; className?: string; size?: 'xs' | 'sm' | 'md' }) {
   const [copied, setCopied] = useState(false)
@@ -42,8 +43,10 @@ export function DownloadButton({ filename, content, mime, label = 'Download', si
   )
 }
 
-export function CodeBlock({ code, language, filename, mime, maxHeight = 520, className }: { code: string; language?: string; filename?: string; mime?: string; maxHeight?: number; className?: string }) {
+export function CodeBlock({ code, language, filename, mime, maxHeight = 520, className, actions }: { code: string; language?: string; filename?: string; mime?: string; maxHeight?: number; className?: string; actions?: React.ReactNode }) {
   const lines = code.split('\n').length
+  // Highlighting is regex-based; above ~4000 lines it stops paying for itself
+  const rendered = useMemo(() => (lines > 4000 ? code : highlight(code, language)), [code, language, lines])
   return (
     <div className={cx('overflow-hidden rounded-card border border-line bg-surface', className)}>
       <div className="flex items-center justify-between gap-3 border-b border-line bg-slate-50 px-3.5 py-2">
@@ -53,12 +56,13 @@ export function CodeBlock({ code, language, filename, mime, maxHeight = 520, cla
           <span className="tabular">{lines} lines</span>
         </div>
         <div className="flex items-center gap-1.5">
+          {actions}
           <CopyButton value={code} size="xs" />
           {filename && <DownloadButton filename={filename} content={code} mime={mime} size="xs" />}
         </div>
       </div>
       <pre className="scrollbar-thin overflow-auto bg-navy-950 p-4 font-mono text-[12px] leading-[1.6] text-slate-200" style={{ maxHeight }} tabIndex={0}>
-        <code>{code}</code>
+        <code>{rendered}</code>
       </pre>
     </div>
   )

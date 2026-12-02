@@ -4,17 +4,19 @@ import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignSystem } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
-import { EXPORTS, slugFilename } from '../../engine/exporters'
+import { BUNDLE, slugFilename } from '../../engine/exporters'
 import { Button, Card, KeyValue, PageHeader, Tabs } from '../../components/common'
 import { downloadText } from '../../utils/download'
 import { formatRelative } from '../../utils/format'
 import { baseTheme, countTokens, loadIncluded, saveIncluded, withThemes } from './exportHelpers'
 
-export type ExportRoute = 'css' | 'json' | 'docs'
+export type ExportRoute = 'css' | 'json' | 'tailwind' | 'code' | 'docs'
 
 export const EXPORT_TABS: { id: ExportRoute; label: string }[] = [
   { id: 'css', label: 'CSS variables' },
-  { id: 'json', label: 'Design tokens JSON · Tailwind' },
+  { id: 'json', label: 'Tokens JSON' },
+  { id: 'tailwind', label: 'Tailwind' },
+  { id: 'code', label: 'Component code' },
   { id: 'docs', label: 'Documentation' },
 ]
 
@@ -42,8 +44,8 @@ export function ExportLayout({ route, title, hint, onNavigate, children }: {
   const toggle = (id: string) => setIncluded((s) => { const next = new Set(s); if (next.has(id)) next.delete(id); else next.add(id); return next })
 
   const downloadAll = () => {
-    for (const art of EXPORTS) downloadText(slugFilename(ds, art.filename), art.build(ds), art.mime)
-    toast({ title: 'Downloaded 4 files', description: EXPORTS.map((a) => slugFilename(ds, a.filename)).join(', ') })
+    for (const art of BUNDLE) downloadText(slugFilename(ds, art.filename), art.build(ds), art.mime)
+    toast({ title: `Downloaded ${BUNDLE.length} files`, description: BUNDLE.map((a) => slugFilename(ds, a.filename)).join(', ') })
   }
 
   return (
@@ -64,8 +66,8 @@ export function ExportLayout({ route, title, hint, onNavigate, children }: {
                 <KeyValue label="Tokens" value={tokenCount.toLocaleString()} mono />
                 <KeyValue label="Generated" value={<time dateTime={ds.updatedAt} title={new Date(ds.updatedAt).toLocaleString()}>{formatRelative(ds.updatedAt)}</time>} />
               </dl>
-              <Button variant="primary" icon={<Download size={14} />} onClick={downloadAll} className="mt-4 w-full">Download all (4 files)</Button>
-              <p className="mt-2 text-[11.5px] leading-[1.45] text-ink-3">tokens.css, tokens.json, tailwind.config.js and DESIGN-SYSTEM.md. Your browser may ask once to allow multiple downloads.</p>
+              <Button variant="primary" icon={<Download size={14} />} onClick={downloadAll} className="mt-4 w-full">Download all ({BUNDLE.length} files)</Button>
+              <p className="mt-2 text-[11.5px] leading-[1.45] text-ink-3">{BUNDLE.map((a) => a.filename).join(', ')}. Component sources download from the Components tab. Your browser may ask once to allow multiple downloads.</p>
             </Card>
 
             <Card title="Include themes" description={<>The light theme is always exported as <span className="font-mono">:root</span>; others become <span className="font-mono">[data-theme="id"]</span> blocks.</>}>

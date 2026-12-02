@@ -5,6 +5,7 @@ import type { Theme } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { contrastLevel, contrastRatio } from '../../engine/color'
 import { flattenTokens, semanticColor } from '../../engine/resolve'
+import { effectiveGuidelines } from '../../engine/guidelines'
 import { Badge, Card, DsPreview, EmptyState, KeyValue, SegmentedControl } from '../../components/common'
 import { ViewLink } from './TokenCards'
 
@@ -156,14 +157,15 @@ function excerpt(markdown: string, max = 160): string {
 
 export function GuidelinesCard({ onNavigate }: { onNavigate: Nav }) {
   const { active } = useDesignSystem()
-  const edited = active.guidelines.filter((g) => g.edited).length
+  const sections = useMemo(() => effectiveGuidelines(active), [active])
+  const edited = sections.filter((g) => g.edited).length
   return (
-    <Card title="Guidelines" description={`${active.guidelines.length} sections${edited ? ` · ${edited} edited by hand` : ''}`} actions={<ViewLink to="guidelines" onNavigate={onNavigate} />} className="col-span-12">
-      {active.guidelines.length === 0 ? (
+    <Card title="Guidelines" description={`${sections.length} sections${edited ? ` · ${edited} edited by hand` : ''}`} actions={<ViewLink to="guidelines" onNavigate={onNavigate} />} className="col-span-12">
+      {sections.length === 0 ? (
         <EmptyState title="No guideline sections yet" description="Regenerate the system from the generator to create documentation, or write sections in the Guidelines editor." />
       ) : (
         <ul className="grid gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
-          {active.guidelines.map((g) => (
+          {sections.map((g) => (
             <li key={g.id} className="min-w-0">
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => onNavigate('guidelines')} className="truncate text-left text-[13px] font-medium text-ink underline-offset-2 hover:underline">{g.title}</button>

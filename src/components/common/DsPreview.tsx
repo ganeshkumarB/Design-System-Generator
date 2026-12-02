@@ -20,11 +20,12 @@ export function useDsStyle(ds: DesignSystem, theme?: Theme): CSSProperties {
   return useMemo(() => {
     const vars = cssVariables(ds, t)
     const density = DENSITY_SCALE[ds.input.density]
-    vars['--ds-control-h-sm'] = `${density.controlHeight.sm}px`
-    vars['--ds-control-h-md'] = `${density.controlHeight.md}px`
-    vars['--ds-control-h-lg'] = `${density.controlHeight.lg}px`
-    vars['--ds-control-px'] = `${density.paddingX}px`
-    vars['--ds-gap'] = `${density.gap}px`
+    const sizing = (id: string, fallback: number) => `${ds.sizing?.find((s) => s.id === id)?.value ?? fallback}px`
+    vars['--ds-control-h-sm'] = sizing('control-sm', density.controlHeight.sm)
+    vars['--ds-control-h-md'] = sizing('control-md', density.controlHeight.md)
+    vars['--ds-control-h-lg'] = sizing('control-lg', density.controlHeight.lg)
+    vars['--ds-control-px'] = sizing('control-padding-x', density.paddingX)
+    vars['--ds-gap'] = sizing('control-gap', density.gap)
     return vars as CSSProperties
   }, [ds, t])
 }

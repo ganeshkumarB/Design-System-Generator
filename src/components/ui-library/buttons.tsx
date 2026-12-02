@@ -137,6 +137,7 @@ export const BUTTON_DEFS: ComponentDef[] = [
   buttonDef('destructive-button', 'Destructive button', 'destructive', 'Irreversible or data-removing actions; pair with a confirmation step.', 'Delete project', [
     tok('feedback.error', 'Fill'),
     tok('feedback.error-hover', 'Hover and pressed fill'),
+    tok('text.on-error', 'Label and icon'),
     tok('shadow.xs', 'Resting shadow', 'shadow'),
   ], { icon: true, iconName: 'trash' }),
   buttonDef('ghost-button', 'Ghost button', 'ghost', 'Minimal action for dense toolbars and table rows; no fill until hovered.', 'Edit', [

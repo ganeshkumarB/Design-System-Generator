@@ -1,53 +1,107 @@
+import previewCss from '../styles/preview.css?raw'
 import { SHADE_KEYS, type DesignSystem, type Theme } from '../types/designSystem'
-import { cssVariables, resolveTokenValue, toVarName } from './resolve'
+import { resolveTokenValue } from './resolve'
 import { SEMANTIC_TOKEN_DEFS } from './themes'
+import { TOKEN_CATEGORIES, buildTokenIndex, type TokenCategory, type TokenEntry } from './tokenModel'
+import { COMPONENT_SOURCE_FILES } from './componentSource'
+import { effectiveGuidelines } from './guidelines'
 
 const header = (ds: DesignSystem, comment: (s: string) => string) =>
   comment(`${ds.name} · design tokens v${ds.version} · generated ${new Date(ds.updatedAt).toISOString().slice(0, 10)}`)
 
 /* ---------------------------------------------------------------- CSS */
 
-export function exportCss(ds: DesignSystem): string {
-  const light = ds.themes.find((t) => t.mode === 'light') ?? ds.themes[0]
-  const others = ds.themes.filter((t) => t.id !== light.id)
-  const lines: string[] = [header(ds, (s) => `/* ${s} */`), '']
+export interface CssExportOptions {
+  /** Restrict to these categories; everything when omitted */
+  categories?: TokenCategory[]
+  /** Append `.text-*` utility classes for the type scale (Typography must be included) */
+  utilities?: boolean
+}
 
-  const vars = cssVariables(ds, light, '--')
-  lines.push(':root {')
-  let group = ''
-  for (const [k, v] of Object.entries(vars)) {
-    const g = k.split('-')[2] ?? ''
-    if (g !== group) { if (group) lines.push(''); group = g }
-    lines.push(`  ${k}: ${v};`)
-  }
-  lines.push('}')
+const baseThemeOf = (ds: DesignSystem) => ds.themes.find((t) => t.mode === 'light') ?? ds.themes[0]
 
-  for (const theme of others) {
-    lines.push('', `[data-theme="${theme.id}"] {`)
-    for (const def of SEMANTIC_TOKEN_DEFS) {
-      const raw = theme.semantic[def.name]
-      if (raw !== undefined) lines.push(`  --color-${toVarName(def.name)}: ${resolveTokenValue(raw, ds.colors)};`)
+function cssBlock(selector: string, lines: string[]): string[] {
+  return lines.length ? [`${selector} {`, ...lines, '}'] : []
+}
+
+/**
+ * Production CSS: primitives, component aliases and the base theme's semantic
+ * colours on `:root`, every other theme as a `[data-theme]` override. Grouped by
+ * category with a comment per group so the file reads like documentation.
+ */
+export function exportCss(ds: DesignSystem, opts: CssExportOptions = {}): string {
+  const cats = opts.categories ?? [...TOKEN_CATEGORIES]
+  const utilities = opts.utilities ?? true
+  const base = baseThemeOf(ds)
+  const index = buildTokenIndex(ds, base).filter((e) => cats.includes(e.category))
+  const lines: string[] = [header(ds, (s) => `/* ${s} */`), `/* Themes: ${ds.themes.map((t) => `${t.name} (${t.id === base.id ? ':root' : `[data-theme="${t.id}"]`})`).join(', ')} */`, '']
+
+  const root: string[] = []
+  for (const cat of TOKEN_CATEGORIES) {
+    const inCat = index.filter((e) => e.category === cat)
+    if (!inCat.length) continue
+    const groups = new Map<string, TokenEntry[]>()
+    for (const e of inCat) { const key = e.tier === 'semantic' ? `${cat} · semantic (${base.name})` : e.tier === 'component' ? `${cat} · ${e.group}` : e.tier === 'custom' ? `Custom · ${e.group}` : `${cat} · ${e.group}`; (groups.get(key) ?? groups.set(key, []).get(key)!).push(e) }
+    for (const [label, entries] of groups) {
+      root.push(`  /* ${label} */`)
+      for (const e of entries) root.push(`  ${e.cssVar}: ${e.resolved};`)
+      root.push('')
     }
-    for (const [name, raw] of Object.entries(theme.semantic)) {
-      if (!SEMANTIC_TOKEN_DEFS.some((d) => d.name === name)) lines.push(`  --color-${toVarName(name)}: ${resolveTokenValue(raw, ds.colors)};`)
+  }
+  if (root[root.length - 1] === '') root.pop()
+  lines.push(...cssBlock(':root', root))
+
+  if (cats.includes('Colors')) {
+    for (const theme of ds.themes) {
+      if (theme.id === base.id) continue
+      const themed = buildTokenIndex(ds, theme).filter((e) => e.themeDependent && cats.includes(e.category))
+      lines.push('', `/* ${theme.name} theme (${theme.mode}) */`)
+      lines.push(...cssBlock(`[data-theme="${theme.id}"]`, themed.map((e) => `  ${e.cssVar}: ${e.resolved};`)))
     }
-    lines.push('}')
   }
 
-  lines.push('', '/* Typography utility classes */')
-  for (const s of ds.typography.styles) {
-    lines.push(
-      `.text-${s.id} {`,
-      `  font-family: var(--font-${s.font});`,
-      `  font-size: var(--text-${s.id}-size);`,
-      `  font-weight: var(--text-${s.id}-weight);`,
-      `  line-height: var(--text-${s.id}-line-height);`,
-      `  letter-spacing: var(--text-${s.id}-letter-spacing);`,
-      ...(s.textTransform === 'uppercase' ? ['  text-transform: uppercase;'] : []),
-      '}',
-    )
+  if (utilities && cats.includes('Typography')) {
+    lines.push('', '/* Typography utility classes */')
+    for (const st of ds.typography.styles) {
+      lines.push(
+        `.text-${st.id} {`,
+        `  font-family: var(--font-${st.font});`,
+        `  font-size: var(--text-${st.id}-size);`,
+        `  font-weight: var(--text-${st.id}-weight);`,
+        `  line-height: var(--text-${st.id}-line-height);`,
+        `  letter-spacing: var(--text-${st.id}-letter-spacing);`,
+        ...(st.textTransform === 'uppercase' ? ['  text-transform: uppercase;'] : []),
+        '}',
+      )
+    }
   }
   return lines.join('\n') + '\n'
+}
+
+/** Component stylesheet: the same rules the studio renders with, on the exported variable names */
+export function exportComponentCss(ds: DesignSystem): string {
+  const body = previewCss
+    .replace(/--ds-/g, '--')
+    .replace(/\.ds-preview/g, '.ds-root')
+    .replace(/\[data-ds-theme=/g, '[data-theme=')
+  return `${header(ds, (s) => `/* ${s} */`)}
+/* Wrap your app in <div class="ds-root" data-theme="light|dark"> and load the tokens CSS first. */
+
+${body}`
+}
+
+/** Checks that count as structural validity for a CSS variables file */
+export function validateCss(css: string): { valid: boolean; problems: string[] } {
+  const problems: string[] = []
+  const opens = (css.match(/\{/g) ?? []).length, closes = (css.match(/\}/g) ?? []).length
+  if (opens !== closes) problems.push(`Unbalanced braces: ${opens} “{” vs ${closes} “}”`)
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const m of stripped.matchAll(/^\s*(--[a-zA-Z0-9_*-]+)\s*:\s*([^;\n{}]*)$/gm)) problems.push(`Missing semicolon after ${m[1]}`)
+  for (const m of stripped.matchAll(/(--[a-zA-Z0-9_*-]+)\s*:\s*[^;{}\n]*\}/g)) problems.push(`Missing semicolon after ${m[1]}`)
+  // `--color-*: initial` is Tailwind v4 namespace syntax, so `*` is allowed in names
+  for (const m of stripped.matchAll(/^\s*(--[^:\s]*[^a-zA-Z0-9_*\-:][^:\s]*)\s*:/gm)) problems.push(`Invalid custom property name ${m[1]}`)
+  for (const m of stripped.matchAll(/^\s*--[a-zA-Z0-9_-]+\s*:\s*;/gm)) problems.push(`Empty value: ${m[0].trim()}`)
+  return { valid: problems.length === 0, problems }
 }
 
 /* ---------------------------------------------------------------- JSON (W3C Design Tokens format) */
@@ -130,9 +184,74 @@ export function tokensJson(ds: DesignSystem): Record<string, unknown> {
 
 export const exportJson = (ds: DesignSystem) => JSON.stringify(tokensJson(ds), null, 2) + '\n'
 
+/** Readable application format: one flat record per token with its relationships and per-theme values */
+export function appTokensJson(ds: DesignSystem): Record<string, unknown> {
+  const base = baseThemeOf(ds)
+  const perTheme = new Map(ds.themes.map((t) => [t.id, buildTokenIndex(ds, t)]))
+  const baseIndex = perTheme.get(base.id)!
+  return {
+    $format: 'dsg-tokens',
+    $formatVersion: 1,
+    name: ds.name,
+    version: ds.version,
+    description: ds.description,
+    generated: ds.updatedAt,
+    themes: ds.themes.map((t) => ({ id: t.id, name: t.name, mode: t.mode, default: t.id === base.id })),
+    tokens: baseIndex.map((e) => ({
+      name: e.path,
+      cssVariable: e.cssVar,
+      value: e.value,
+      resolved: e.themeDependent ? Object.fromEntries(ds.themes.map((t) => [t.id, perTheme.get(t.id)!.find((x) => x.path === e.path)?.resolved ?? null])) : e.resolved,
+      type: e.type,
+      tier: e.tier,
+      category: e.category,
+      group: e.group,
+      description: e.description ?? '',
+      references: e.references,
+      referencedBy: e.referencedBy,
+    })),
+  }
+}
+
+export const exportAppJson = (ds: DesignSystem) => JSON.stringify(appTokensJson(ds), null, 2) + '\n'
+
+export interface JsonValidation { valid: boolean; problems: string[]; tokenCount: number }
+
+/** Parse check plus W3C structure rules: every `$value` node carries or inherits a `$type` and no empty groups */
+export function validateTokensJson(text: string): JsonValidation {
+  const problems: string[] = []
+  let parsed: unknown
+  try { parsed = JSON.parse(text) } catch (e) { return { valid: false, problems: [`Not valid JSON: ${(e as Error).message}`], tokenCount: 0 } }
+  let count = 0
+  const walk = (node: unknown, path: string, inheritedType?: string) => {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return
+    const obj = node as Record<string, unknown>
+    if ('$value' in obj) {
+      count++
+      const type = (obj.$type as string | undefined) ?? inheritedType
+      if (!type) problems.push(`${path}: $value without a $type`)
+      if (obj.$value === '' || obj.$value === null || obj.$value === undefined) problems.push(`${path}: empty $value`)
+      if (typeof obj.$value === 'string' && /^\{.*\}$/.test(obj.$value) && !/^\{[a-z0-9.-]+\}$/i.test(obj.$value)) problems.push(`${path}: malformed alias ${obj.$value}`)
+      return
+    }
+    const children = Object.keys(obj).filter((k) => !k.startsWith('$'))
+    if (path && children.length === 0) problems.push(`${path}: empty group`)
+    for (const k of children) walk(obj[k], path ? `${path}.${k}` : k, (obj.$type as string | undefined) ?? inheritedType)
+  }
+  if (parsed && typeof parsed === 'object' && '$format' in (parsed as Record<string, unknown>)) {
+    const tokens = (parsed as { tokens?: unknown[] }).tokens
+    if (!Array.isArray(tokens)) problems.push('tokens must be an array')
+    else {
+      count = tokens.length
+      tokens.forEach((t, i) => { const r = t as Record<string, unknown>; for (const k of ['name', 'value', 'type', 'category']) if (!(k in r)) problems.push(`tokens[${i}] is missing ${k}`) })
+    }
+  } else walk(parsed, '')
+  return { valid: problems.length === 0, problems, tokenCount: count }
+}
+
 /* ---------------------------------------------------------------- Tailwind */
 
-export function exportTailwind(ds: DesignSystem): string {
+export function exportTailwindV3(ds: DesignSystem): string {
   const colors: string[] = []
   for (const f of ds.colors) {
     colors.push(`      '${f.id}': {`)
@@ -157,6 +276,7 @@ export function exportTailwind(ds: DesignSystem): string {
   const containers = ds.layout.containers.map((c) => `        '${c.name}': '${c.value}px',`).join('\n')
 
   return `${header(ds, (s) => `// ${s}`)}
+// Tailwind v3 configuration (legacy). For Tailwind v4 use the @theme stylesheet export instead.
 // Pair with the exported CSS variables file (tokens.css) so themes switch via [data-theme].
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -195,11 +315,47 @@ ${containers}
 `
 }
 
+
+/**
+ * Tailwind v4 theme stylesheet. Utilities read the exported CSS variables through
+ * `@theme inline reference`, so `bg-primary-600` and `text-text-primary` follow
+ * `[data-theme]` at runtime. Breakpoints and containers are literal because media
+ * queries cannot read custom properties.
+ */
+export function exportTailwindV4(ds: DesignSystem): string {
+  const base = baseThemeOf(ds)
+  const index = buildTokenIndex(ds, base)
+  const by = (cat: TokenCategory, tier?: string) => index.filter((e) => e.category === cat && (!tier || e.tier === tier))
+  const lines: string[] = [header(ds, (s) => `/* ${s} */`), `/* Tailwind CSS v4. Import this after the tokens stylesheet so the variables exist. */`, '@import "tailwindcss";', `@import "./${slugFilename(ds, 'tokens.css')}";`, '']
+  lines.push('/* Static values: media queries cannot read custom properties */', '@theme {')
+  for (const b of ds.layout.breakpoints) lines.push(`  --breakpoint-${b.name}: ${b.value}px;`)
+  for (const c of ds.layout.containers) lines.push(`  --container-${c.name}: ${c.value}px;`)
+  lines.push('}', '')
+  lines.push('/* Utilities read the design-token variables, so themes switch via [data-theme] */', '@theme inline reference {')
+  lines.push('  /* Replace the default palette with the system palette */', '  --color-*: initial;')
+  for (const e of by('Colors')) lines.push(`  ${e.cssVar}: var(${e.cssVar});`)
+  lines.push('', '  /* Fonts */')
+  for (const slot of ['heading', 'body', 'mono'] as const) lines.push(`  --font-${slot}: var(--font-${slot});`)
+  lines.push('', '  /* Type scale: text-h1, text-body … carry size, line-height, weight and tracking */')
+  for (const st of ds.typography.styles) {
+    lines.push(`  --text-${st.id}: var(--text-${st.id}-size);`, `  --text-${st.id}--line-height: var(--text-${st.id}-line-height);`, `  --text-${st.id}--font-weight: var(--text-${st.id}-weight);`, `  --text-${st.id}--letter-spacing: var(--text-${st.id}-letter-spacing);`)
+  }
+  lines.push('', '  /* Spacing (p-4, gap-6 …) */')
+  for (const e of by('Spacing')) lines.push(`  ${e.cssVar}: var(${e.cssVar});`)
+  lines.push('', '  /* Radius (rounded-md …) */')
+  for (const e of by('Radius')) lines.push(`  ${e.cssVar}: var(${e.cssVar});`)
+  lines.push('', '  /* Shadows (shadow-md …) */')
+  for (const e of by('Shadows')) lines.push(`  ${e.cssVar}: var(${e.cssVar});`)
+  lines.push('}', '')
+  lines.push('/* Dark theme utilities: dark:bg-… */', `@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));`)
+  return lines.join('\n') + '\n'
+}
+
 /* ---------------------------------------------------------------- Markdown */
 
 export function exportMarkdown(ds: DesignSystem): string {
   const lines: string[] = [`# ${ds.name} design system`, '', ds.description, '', `_Version ${ds.version} · updated ${new Date(ds.updatedAt).toLocaleDateString()}_`, '']
-  for (const g of ds.guidelines) lines.push(`## ${g.title}`, '', g.content.replace(/^## /gm, '### '), '')
+  for (const g of effectiveGuidelines(ds)) lines.push(`## ${g.title}`, '', g.content.replace(/^## /gm, '### '), '')
 
   lines.push('## Token reference', '', '### Colour families', '')
   lines.push(`| Family | ${SHADE_KEYS.join(' | ')} |`, `|---|${SHADE_KEYS.map(() => '---').join('|')}|`)
@@ -214,24 +370,38 @@ export function exportMarkdown(ds: DesignSystem): string {
   lines.push('', '### Spacing', '', '| Token | Value |', '|---|---|', ...ds.spacing.map((s) => `| \`spacing-${s.name}\` | ${s.value}px |`))
   lines.push('', '### Radius', '', '| Token | Value |', '|---|---|', ...ds.radius.map((r) => `| \`radius-${r.id}\` | ${r.value === 9999 ? '9999px (pill)' : `${r.value}px`} |`))
   lines.push('', '### Elevation', '', '| Token | Value |', '|---|---|', ...ds.shadows.map((s) => `| \`shadow-${s.id}\` | \`${s.value}\` |`))
+  lines.push('', '### Sizing', '', '| Token | Value |', '|---|---|', ...ds.sizing.map((s) => `| \`sizing-${s.id}\` | ${s.value}px |`))
+  lines.push('', '### Component tokens', '', '| Token | Alias | Use |', '|---|---|---|', ...ds.componentTokens.map((c) => `| \`${c.name}\` | \`${c.value}\` | ${c.description} |`))
+  if (ds.customTokens.length) lines.push('', '### Custom tokens', '', '| Token | Value | Type | Description |', '|---|---|---|---|', ...ds.customTokens.map((c) => `| \`${c.name}\` | \`${c.value}\` | ${c.type} | ${c.description ?? ''} |`))
   return lines.join('\n') + '\n'
 }
 
 export interface ExportArtifact {
-  id: 'css' | 'json' | 'tailwind' | 'markdown'
+  id: 'css' | 'components-css' | 'json' | 'json-app' | 'tailwind' | 'tailwind-v3' | 'markdown'
   label: string
   filename: string
   mime: string
   language: string
+  /** Included in "Download all" */
+  bundle: boolean
   build: (ds: DesignSystem) => string
 }
 
 export const EXPORTS: ExportArtifact[] = [
-  { id: 'css', label: 'CSS variables', filename: 'tokens.css', mime: 'text/css', language: 'css', build: exportCss },
-  { id: 'json', label: 'Design tokens (JSON)', filename: 'tokens.json', mime: 'application/json', language: 'json', build: exportJson },
-  { id: 'tailwind', label: 'Tailwind config', filename: 'tailwind.config.js', mime: 'text/javascript', language: 'javascript', build: exportTailwind },
-  { id: 'markdown', label: 'Documentation (Markdown)', filename: 'DESIGN-SYSTEM.md', mime: 'text/markdown', language: 'markdown', build: exportMarkdown },
+  { id: 'css', label: 'CSS variables', filename: 'tokens.css', mime: 'text/css', language: 'css', bundle: true, build: (ds) => exportCss(ds) },
+  { id: 'components-css', label: 'Component stylesheet', filename: 'components.css', mime: 'text/css', language: 'css', bundle: true, build: exportComponentCss },
+  { id: 'json', label: 'Design tokens (W3C JSON)', filename: 'tokens.json', mime: 'application/json', language: 'json', bundle: true, build: exportJson },
+  { id: 'json-app', label: 'Design tokens (app JSON)', filename: 'tokens.app.json', mime: 'application/json', language: 'json', bundle: false, build: exportAppJson },
+  { id: 'tailwind', label: 'Tailwind v4 theme', filename: 'tailwind.css', mime: 'text/css', language: 'css', bundle: true, build: exportTailwindV4 },
+  { id: 'tailwind-v3', label: 'Tailwind v3 config (legacy)', filename: 'tailwind.config.js', mime: 'text/javascript', language: 'javascript', bundle: false, build: exportTailwindV3 },
+  { id: 'markdown', label: 'Documentation (Markdown)', filename: 'DESIGN-SYSTEM.md', mime: 'text/markdown', language: 'markdown', bundle: true, build: exportMarkdown },
 ]
+
+export const BUNDLE = EXPORTS.filter((a) => a.bundle)
+export const artifact = (id: ExportArtifact['id']) => EXPORTS.find((a) => a.id === id)!
+
+/** React component sources as downloadable files */
+export { COMPONENT_SOURCE_FILES }
 
 export const slugFilename = (ds: DesignSystem, filename: string) =>
   `${ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design-system'}-${filename}`
