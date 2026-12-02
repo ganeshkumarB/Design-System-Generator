@@ -39,7 +39,7 @@ export function StyleCards({ input, value, onChange, labelId }: { input: Generat
   }
 
   return (
-    <div ref={ref} role="radiogroup" aria-labelledby={labelId} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div ref={ref} role="radiogroup" aria-labelledby={labelId} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-2 @2xl:grid-cols-3">
       {STYLES.map((s) => {
         const selected = s.id === value
         const p = previews[s.id]
@@ -53,10 +53,10 @@ export function StyleCards({ input, value, onChange, labelId }: { input: Generat
             onClick={() => onChange(s.id)}
             className={cx(
               'flex flex-col gap-2 rounded-card border bg-surface p-3 text-left transition-colors',
-              selected ? 'border-accent-500 ring-2 ring-accent-200' : 'border-line hover:border-line-strong',
+              selected ? 'border-accent-400 bg-accent-50 ring-2 ring-accent-100' : 'border-line hover:border-line-strong hover:shadow-xs',
             )}
           >
-            <span aria-hidden className="flex h-9 items-end gap-1.5 rounded-[6px] bg-slate-50 px-2 pb-1.5">
+            <span aria-hidden className="flex h-9 items-end gap-1.5 rounded-[8px] bg-white px-2 pb-1.5 ring-1 ring-line">
               <span className="h-6 w-8" style={{ background: p.primary, borderRadius: p.radius }} />
               <span className="h-4 w-6" style={{ background: p.secondary, borderRadius: p.radius }} />
               <span className="h-3 w-10" style={{ background: p.neutral, borderRadius: p.radius }} />

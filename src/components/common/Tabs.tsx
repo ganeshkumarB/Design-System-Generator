@@ -34,7 +34,7 @@ export function Tabs<T extends string>({ value, onChange, items, ariaLabel, vari
     ref.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus()
   }
   return (
-    <div ref={ref} role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown} className={cx('scrollbar-none flex max-w-full items-center overflow-x-auto overflow-y-hidden', variant === 'underline' ? 'gap-1 border-b border-line' : 'gap-1 rounded-full border border-line bg-surface p-1 w-max', className)}>
+    <div ref={ref} role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown} className={cx('scrollbar-none flex max-w-full items-center overflow-x-auto overflow-y-hidden', variant === 'underline' ? 'gap-1 border-b border-line' : 'gap-1 rounded-full border border-line bg-surface p-1 shadow-xs w-max', className)}>
       {items.map((item) => {
         const selected = item.id === value
         return (
@@ -49,12 +49,12 @@ export function Tabs<T extends string>({ value, onChange, items, ariaLabel, vari
               'inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium transition-colors',
               variant === 'underline'
                 ? cx('-mb-px border-b-2 px-2.5 py-2', selected ? 'border-accent-600 text-ink' : 'border-transparent text-ink-3 hover:border-line-strong hover:text-ink')
-                : cx('h-8 rounded-full px-3.5', selected ? 'bg-ink text-white' : 'text-ink-3 hover:bg-slate-100 hover:text-ink'),
+                : cx('h-8 rounded-full px-3.5', selected ? 'bg-accent-100 text-accent-800' : 'text-ink-3 hover:bg-slate-100 hover:text-ink'),
             )}
           >
             {item.icon}
             {item.label}
-            {item.count !== undefined && <span className={cx('rounded-full px-1.5 text-[11px] tabular', selected ? 'bg-accent-100 text-accent-700' : 'bg-slate-100 text-ink-3')}>{item.count}</span>}
+            {item.count !== undefined && <span className={cx('rounded-full px-1.5 text-[11px] tabular', selected ? 'bg-white text-accent-700' : 'bg-slate-100 text-ink-3')}>{item.count}</span>}
           </button>
         )
       })}

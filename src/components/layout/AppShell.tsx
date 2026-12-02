@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { TriangleAlert, X } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
-import { Sidebar } from './Sidebar'
+import { NavDrawerContent, Sidebar } from './Sidebar'
+import { rememberRoute } from './navigation'
 import { TopBar } from './TopBar'
 import { SystemsDialog } from './SystemsDialog'
 import { ProfileDialog } from './ProfileDialog'
@@ -19,8 +20,8 @@ const Onboarding = lazy(() => import('../onboarding/Onboarding').then((m) => ({ 
 const SIDEBAR_KEY = 'dsg.sidebarCollapsed'
 
 export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId; onNavigate: (id: RouteId) => void; onGo: (href: string) => void; children: ReactNode }) {
-  // The stored value is the user's own choice; without one, narrow windows start collapsed
-  const [collapsed, setCollapsed] = useState(() => { const stored = readText(SIDEBAR_KEY); return stored === null ? window.innerWidth < 1100 : stored === '1' })
+  // The rail shows icons until the user asks for page names; the stored value is only ever their own choice
+  const [collapsed, setCollapsed] = useState(() => readText(SIDEBAR_KEY) !== '0')
   const [systemsOpen, setSystemsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -40,6 +41,7 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
   if (paletteOpen && !paletteUsed) setPaletteUsed(true)
 
   const toggleSidebar = () => setCollapsed((v) => { writeText(SIDEBAR_KEY, v ? '0' : '1'); return !v })
+  useEffect(() => { rememberRoute(route) }, [route])
 
   // Cmd/Ctrl+K opens search from anywhere, including while typing in a field
   useEffect(() => {
@@ -62,9 +64,17 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
   const openProject = useCallback((id: string) => { setActive(id); onNavigate(prefs.workspace.openView) }, [setActive, onNavigate, prefs.workspace.openView])
 
   return (
-    <div className="flex h-dvh w-screen overflow-hidden">
+    <div className="flex h-dvh w-screen flex-col overflow-hidden">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[200] focus:rounded focus:bg-surface focus:px-3 focus:py-2 focus:text-[13px] focus:shadow-pop">Skip to content</a>
-      {!mobile && <Sidebar route={route} onNavigate={onNavigate} collapsed={collapsed} onOpenProfile={() => setProfileOpen(true)} />}
+      <TopBar
+        route={route}
+        onNavigate={onNavigate}
+        mobile={mobile}
+        onOpenDrawer={() => setDrawerOpen(true)}
+        onOpenSystems={() => setSystemsOpen(true)}
+        onOpenProfile={() => setProfileOpen(true)}
+        onOpenSearch={() => setPaletteOpen(true)}
+      />
       <dialog
         ref={drawerRef}
         aria-label="Navigation"
@@ -75,34 +85,25 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
         {drawerOpen && mobile && (
           <div className="relative h-full">
             <IconButton label="Close navigation" onClick={() => setDrawerOpen(false)} className="absolute right-3 top-4 z-10"><X size={16} /></IconButton>
-            <Sidebar drawer route={route} onNavigate={navigateFromDrawer} collapsed={false} onOpenProfile={() => { setDrawerOpen(false); setProfileOpen(true) }} />
+            <NavDrawerContent route={route} onNavigate={navigateFromDrawer} />
           </div>
         )}
       </dialog>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar
-          route={route}
-          onNavigate={onNavigate}
-          collapsed={collapsed}
-          mobile={mobile}
-          onToggleSidebar={() => (mobile ? setDrawerOpen(true) : toggleSidebar())}
-          onOpenSystems={() => setSystemsOpen(true)}
-          onOpenProfile={() => setProfileOpen(true)}
-          onOpenSearch={() => setPaletteOpen(true)}
-        />
-        {problem && (
-          <div role="alert" className="mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900 sm:mx-6 lg:mx-8">
-            <TriangleAlert size={16} aria-hidden className="shrink-0 text-amber-600" />
-            <p className="min-w-0 flex-1 basis-[240px] leading-[1.45]">{problem.message}</p>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {(problem.reason === 'quota' || problem.reason === 'unknown' || problem.reason === 'unavailable') && <Button size="xs" onClick={() => saveNow()}>Retry saving</Button>}
-              <Button size="xs" onClick={() => onGo('#/settings?s=data')}>Open Data settings</Button>
-              <IconButton label="Dismiss this message" size="xs" onClick={() => storageHealth.dismiss()}><X size={14} /></IconButton>
-            </div>
+      {problem && (
+        <div role="alert" className="mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900 sm:mx-6 lg:mx-8">
+          <TriangleAlert size={16} aria-hidden className="shrink-0 text-amber-600" />
+          <p className="min-w-0 flex-1 basis-[240px] leading-[1.45]">{problem.message}</p>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {(problem.reason === 'quota' || problem.reason === 'unknown' || problem.reason === 'unavailable') && <Button size="xs" onClick={() => saveNow()}>Retry saving</Button>}
+            <Button size="xs" onClick={() => onGo('#/settings?s=data')}>Open Data settings</Button>
+            <IconButton label="Dismiss this message" size="xs" onClick={() => storageHealth.dismiss()}><X size={14} /></IconButton>
           </div>
-        )}
-        <main id="main" className="scrollbar-thin min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
-          <div className="mx-auto w-full max-w-[1400px] px-4 pb-10 pt-2 sm:px-6 lg:px-8">{children}</div>
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1">
+        {!mobile && <Sidebar route={route} onNavigate={onNavigate} expanded={!collapsed} onToggle={toggleSidebar} />}
+        <main id="main" className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
+          <div className={`mx-auto w-full max-w-[1440px] px-4 pb-10 pt-2 sm:px-6 ${mobile ? '' : 'lg:pl-3 lg:pr-8'}`}>{children}</div>
         </main>
       </div>
       <SystemsDialog open={systemsOpen} onClose={() => setSystemsOpen(false)} onNavigate={onNavigate} />

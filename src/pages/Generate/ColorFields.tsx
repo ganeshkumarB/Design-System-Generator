@@ -13,7 +13,7 @@ export function ColorFields({ form }: { form: GeneratorForm }) {
   const autoSecondary = input.secondaryColor === undefined
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 @md:grid-cols-2">
       <Field label="Primary colour" htmlFor={primaryId} error={primaryError} hint={!primaryError ? 'The brand colour; every other colour is derived from it.' : undefined}>
         <div className="flex items-center gap-2">
           <ColorInput value={validInput.primaryColor} onChange={(hex) => update({ primaryColor: hex })} label="Pick primary colour" />

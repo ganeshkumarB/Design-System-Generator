@@ -12,32 +12,34 @@
   --color-navy-700: #334155;
   --color-navy-600: #475569;
 
-  --color-accent-50: #f5f3ff;
-  --color-accent-100: #ede9fe;
-  --color-accent-200: #ddd6fe;
-  --color-accent-300: #c4b5fd;
-  --color-accent-400: #a78bfa;
-  --color-accent-500: #8b5cf6;
-  --color-accent-600: #7c3aed;
-  --color-accent-700: #6d28d9;
-  --color-accent-800: #5b21b6;
+  /* Indigo-violet: selection, focus, links and the active area. Primary actions stay near-black. */
+  --color-accent-50: #f4f3ff;
+  --color-accent-100: #ebe9fe;
+  --color-accent-200: #d9d5fd;
+  --color-accent-300: #bcb4fb;
+  --color-accent-400: #9a8cf6;
+  --color-accent-500: #7a69ee;
+  --color-accent-600: #6450e0;
+  --color-accent-700: #5340c4;
+  --color-accent-800: #43349f;
 
-  --color-canvas: #f3f4f6;
+  --color-canvas: #f6f6fa;
   --color-surface: #ffffff;
-  --color-surface-2: #f8f9fb;
-  --color-line: #e6e8ec;
-  --color-line-strong: #d3d6dd;
-  --color-ink: #0f172a;
-  --color-ink-2: #475569;
-  --color-ink-3: #64748b;
-  --color-ink-4: #94a3b8;
+  --color-surface-2: #f9f9fc;
+  --color-line: #e9e9f1;
+  --color-line-strong: #d6d6e2;
+  --color-ink: #12131f;
+  --color-ink-2: #474a5e;
+  --color-ink-3: #62657a;
+  --color-ink-4: #9a9cb0;
 
-  --shadow-xs: 0 1px 1px 0 rgb(15 23 42 / 0.04);
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.03);
-  --shadow-pop: 0 12px 32px -12px rgb(15 23 42 / 0.18), 0 2px 8px rgb(15 23 42 / 0.05);
+  /* Soft, lifted cards on a cool canvas; shadows are tinted toward the accent hue so they read as light, not grime */
+  --shadow-xs: 0 1px 2px 0 rgb(30 27 75 / 0.05);
+  --shadow-card: 0 1px 2px rgb(30 27 75 / 0.03), 0 12px 32px -20px rgb(30 27 75 / 0.14);
+  --shadow-pop: 0 16px 40px -14px rgb(30 27 75 / 0.22), 0 2px 8px rgb(30 27 75 / 0.06);
 
-  --radius-card: 16px;
-  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-control: 12px;
   --radius-pill: 999px;
 }
 

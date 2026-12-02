@@ -1,129 +1,126 @@
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { routeHref } from '../../hooks/useHashRoute'
-import { NAV_GROUPS, groupOf } from './navigation'
-import { BrandMark } from './BrandMark'
+import { NAV_GROUPS, areaOf, navTarget, type NavGroup, type NavItem } from './navigation'
 import { cx } from '../../utils/format'
-import { useProfile } from '../../hooks/useProfile'
 import { readJson, writeJson } from '../../workspace/storage'
 
-const GROUPS_KEY = 'dsg.nav.groups'
+const GROUPS_KEY = 'dsg.nav.areas'
 
-/** Open or closed by the user; groups without an entry follow their default */
-function useGroupState(route: RouteId) {
-  const [stored, setStored] = useState<Record<string, boolean>>(() => readJson<Record<string, boolean>>(GROUPS_KEY, {}))
-  const current = groupOf(route)
-  const isOpen = (id: string, collapsedByDefault?: boolean) => id === current || (stored[id] ?? !collapsedByDefault)
-  const toggle = (id: string, collapsedByDefault?: boolean) => {
-    const next = { ...stored, [id]: !(stored[id] ?? !collapsedByDefault) }
-    setStored(next)
-    writeJson(GROUPS_KEY, next)
-  }
-  return { isOpen, toggle, current }
-}
-
-export function Sidebar({ route, onNavigate, collapsed, onOpenProfile, drawer }: {
-  route: RouteId
-  onNavigate: (id: RouteId) => void
-  collapsed: boolean
-  onOpenProfile: () => void
-  /** Rendered inside the mobile drawer: always expanded and full height */
-  drawer?: boolean
-}) {
-  const { profile } = useProfile()
-  const groups = useGroupState(route)
-  const initials = profile.name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase() || 'ME'
+function RailLink({ item, active, labelled, onNavigate }: { item: NavItem; active: boolean; labelled: boolean; onNavigate: (id: RouteId) => void }) {
+  const Icon = item.icon
   return (
-    <aside
-      aria-label="Primary"
+    <a
+      href={routeHref(item.id)}
+      onClick={(e) => { e.preventDefault(); onNavigate(item.id) }}
+      aria-current={active ? 'page' : undefined}
+      aria-label={labelled ? undefined : item.label}
       className={cx(
-        'flex h-full shrink-0 flex-col text-ink-2',
-        drawer ? 'w-full bg-surface' : 'border-r border-line bg-surface/70 backdrop-blur transition-[width] duration-200',
-        !drawer && (collapsed ? 'w-[64px]' : 'w-[240px]'),
+        'group/link relative flex h-10 items-center gap-2.5 rounded-[12px] text-[13px] font-medium outline-none transition-colors',
+        'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
+        labelled ? 'px-3' : 'w-10 justify-center',
+        active ? 'bg-accent-100 text-accent-800' : 'text-ink-2 hover:bg-white hover:text-ink hover:shadow-xs',
       )}
     >
-      <div className={cx('flex h-16 shrink-0 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
-        <BrandMark size={32} className="shrink-0" />
-        {!collapsed && (
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[13.5px] font-semibold text-ink">Design System</span>
-            <span className="block text-[11px] text-ink-3">Generator</span>
-          </span>
-        )}
-      </div>
+      <Icon size={18} strokeWidth={1.75} aria-hidden className={cx('shrink-0', active ? 'text-accent-700' : 'text-ink-3 group-hover/link:text-ink')} />
+      {labelled ? (
+        <span className="truncate">{item.label}</span>
+      ) : (
+        // Visible on hover and on keyboard focus, unlike a title attribute
+        <span role="presentation" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-medium text-white shadow-pop group-hover/link:block group-focus-visible/link:block">
+          {item.label}
+        </span>
+      )}
+    </a>
+  )
+}
 
-      <nav aria-label="Pages" className="scrollbar-thin flex-1 overflow-y-auto px-3 py-2">
-        {NAV_GROUPS.map((group) => {
-          // The icon rail has no room for group headers, so every group shows there
-          const open = collapsed || groups.isOpen(group.id, group.collapsedByDefault)
-          const listId = `nav-group-${group.id}`
-          return (
-            <div key={group.id} className={cx(collapsed ? 'mb-2 border-b border-line pb-2 last:border-0' : 'mb-3')}>
-              {!collapsed && (
-                <h2>
-                  <button
-                    type="button"
-                    onClick={() => groups.toggle(group.id, group.collapsedByDefault)}
-                    aria-expanded={open}
-                    aria-controls={listId}
-                    disabled={group.id === groups.current}
-                    title={group.id === groups.current ? 'Open because it contains the current page' : undefined}
-                    className="mb-1 flex h-7 w-full items-center justify-between rounded-full px-3 text-left text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-3 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500 disabled:cursor-default disabled:hover:text-ink-3"
-                  >
-                    <span>{group.label}</span>
-                    {group.id !== groups.current && <ChevronDown size={13} aria-hidden className={cx('shrink-0 transition-transform duration-150', !open && '-rotate-90')} />}
-                  </button>
-                </h2>
-              )}
-              <ul id={listId} hidden={!open} className="flex flex-col gap-0.5">
-                {group.items.map((item) => {
-                  // Routes without their own entry light up their parent (analysis results live under History)
-                  const active = item.id === route || (route === 'analysis' && item.id === 'analyses')
-                  const Icon = item.icon
-                  return (
-                    <li key={item.id}>
-                      <a
-                        href={routeHref(item.id)}
-                        onClick={(e) => { e.preventDefault(); onNavigate(item.id) }}
-                        aria-current={active ? 'page' : undefined}
-                        aria-label={collapsed ? item.label : undefined}
-                        title={collapsed ? item.label : undefined}
-                        className={cx(
-                          'group relative flex h-9 items-center gap-2.5 rounded-full px-3 text-[13px] font-medium outline-none transition-colors',
-                          'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2',
-                          active ? 'bg-ink text-white' : 'text-ink-2 hover:bg-slate-200/60 hover:text-ink',
-                          collapsed && 'justify-center px-0',
-                        )}
-                      >
-                        <Icon size={16} aria-hidden className={cx('shrink-0', active ? 'text-accent-300' : 'text-ink-3 group-hover:text-ink')} />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                      </a>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )
-        })}
+function SectionLabel({ children, labelled }: { children: string; labelled: boolean }) {
+  return labelled
+    ? <li role="presentation" className="px-3 pb-1 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-3">{children}</li>
+    : <li role="presentation" aria-hidden className="mx-auto my-2 h-px w-6 bg-line-strong" />
+}
+
+/** Pages of the current area. Icons only by default, like a tool rail; the toggle at the bottom shows labels. */
+export function Sidebar({ route, onNavigate, expanded, onToggle }: {
+  route: RouteId
+  onNavigate: (id: RouteId) => void
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const area = areaOf(route)
+  const current = navTarget(route)
+  return (
+    <div className={cx('flex h-full shrink-0 flex-col pb-3 pl-3 pr-2 pt-1 transition-[width] duration-200', expanded ? 'w-[224px]' : 'w-[68px]')}>
+      {/* Icon mode cannot scroll: a scroll container would clip the tooltips that sit outside the rail */}
+      <nav aria-label={`${area.label} pages`} className={cx('min-h-0 flex-1', expanded && 'scrollbar-thin overflow-y-auto')}>
+        {expanded && <p className="px-3 pb-2 pt-1 text-[12px] font-semibold text-ink">{area.label}</p>}
+        <ul className={cx('flex flex-col gap-1', !expanded && 'items-center')}>
+          {area.items.map((item) => (
+            <RailItem key={item.id} item={item} active={item.id === current} labelled={expanded} onNavigate={onNavigate} />
+          ))}
+        </ul>
       </nav>
-
-      <div className="shrink-0 border-t border-line p-3">
+      <div className={cx('shrink-0 pt-2', !expanded && 'flex justify-center')}>
         <button
           type="button"
-          onClick={onOpenProfile}
-          className={cx('flex w-full items-center gap-2.5 rounded-full px-2.5 py-2 text-left outline-none transition-colors hover:bg-slate-200/60 focus-visible:ring-2 focus-visible:ring-accent-500', collapsed && 'justify-center px-0')}
-          aria-label="Edit profile"
+          onClick={onToggle}
+          aria-label={expanded ? 'Hide page names' : 'Show page names'}
+          aria-expanded={expanded}
+          className={cx('flex h-10 items-center gap-2.5 rounded-[12px] text-[12.5px] text-ink-3 outline-none hover:bg-white hover:text-ink hover:shadow-xs focus-visible:ring-2 focus-visible:ring-accent-500', expanded ? 'w-full px-3' : 'w-10 justify-center')}
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-100 text-[11px] font-semibold text-accent-800">{initials}</span>
-          {!collapsed && (
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[12.5px] font-medium text-ink">{profile.name}</span>
-              <span className="block truncate text-[11px] text-ink-3">{profile.role} · Local workspace</span>
-            </span>
-          )}
+          {expanded ? <PanelLeftClose size={17} aria-hidden /> : <PanelLeftOpen size={17} aria-hidden />}
+          {expanded && <span>Hide page names</span>}
         </button>
       </div>
-    </aside>
+    </div>
+  )
+}
+
+function RailItem(props: { item: NavItem; active: boolean; labelled: boolean; onNavigate: (id: RouteId) => void }) {
+  return (
+    <>
+      {props.item.section && <SectionLabel labelled={props.labelled}>{props.item.section}</SectionLabel>}
+      <li className={props.labelled ? 'w-full' : undefined}><RailLink {...props} /></li>
+    </>
+  )
+}
+
+/** Every area and page, for the mobile drawer. The current area is open; others open on request. */
+export function NavDrawerContent({ route, onNavigate }: { route: RouteId; onNavigate: (id: RouteId) => void }) {
+  const area = areaOf(route)
+  const current = navTarget(route)
+  const [open, setOpen] = useState<Record<string, boolean>>(() => readJson<Record<string, boolean>>(GROUPS_KEY, {}))
+  const isOpen = (g: NavGroup) => g.id === area.id || !!open[g.id]
+  const toggle = (g: NavGroup) => { const next = { ...open, [g.id]: !isOpen(g) }; setOpen(next); writeJson(GROUPS_KEY, next) }
+  return (
+    <nav aria-label="All pages" className="scrollbar-thin h-full overflow-y-auto px-3 pb-6 pt-16">
+      {NAV_GROUPS.map((g) => {
+        const expanded = isOpen(g)
+        const AreaIcon = g.icon
+        return (
+          <div key={g.id} className="mb-1">
+            <h2>
+              <button
+                type="button"
+                onClick={() => toggle(g)}
+                aria-expanded={expanded}
+                aria-controls={`drawer-${g.id}`}
+                disabled={g.id === area.id}
+                className={cx('flex h-10 w-full items-center gap-2.5 rounded-[12px] px-3 text-left text-[13.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent-500', g.id === area.id ? 'text-accent-800' : 'text-ink hover:bg-slate-100')}
+              >
+                <AreaIcon size={17} aria-hidden className={g.id === area.id ? 'text-accent-700' : 'text-ink-3'} />
+                <span className="flex-1">{g.label}</span>
+                {g.id !== area.id && <ChevronDown size={15} aria-hidden className={cx('text-ink-3 transition-transform', !expanded && '-rotate-90')} />}
+              </button>
+            </h2>
+            <ul id={`drawer-${g.id}`} hidden={!expanded} className="mb-2 ml-4 flex flex-col gap-0.5 border-l border-line pl-2">
+              {g.items.map((item) => <RailItem key={item.id} item={item} active={item.id === current} labelled onNavigate={onNavigate} />)}
+            </ul>
+          </div>
+        )
+      })}
+    </nav>
   )
 }

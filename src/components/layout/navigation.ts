@@ -2,51 +2,67 @@ import type { LucideIcon } from 'lucide-react'
 import { Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
-export interface NavItem { id: RouteId; label: string; icon: LucideIcon; description: string }
-export interface NavGroup { id: string; label: string; items: NavItem[]; /** Collapsed until the user opens it or lands on one of its pages */ collapsedByDefault?: boolean }
+export interface NavItem {
+  id: RouteId
+  label: string
+  icon: LucideIcon
+  description: string
+  /** Starts a labelled sub-section of the area's rail */
+  section?: string
+}
+/**
+ * One top-level area of the app. Areas are the pills in the top bar; the rail
+ * beside the content lists the pages of the current area only.
+ */
+export interface NavGroup { id: string; label: string; icon: LucideIcon; items: NavItem[] }
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    id: 'home',
-    label: 'Home',
+    id: 'studio',
+    label: 'Studio',
+    icon: Wand2,
     items: [
-      { id: 'home', label: 'Home', icon: House, description: 'Projects, recent work and quick actions' },
+      { id: 'generate', label: 'Canvas Studio', icon: Wand2, description: 'Create a system from a prompt, brand or reference' },
       { id: 'templates', label: 'Templates', icon: SwatchBook, description: 'Start a design system from a configured template' },
-      { id: 'activity', label: 'Activity', icon: Activity, description: 'Timeline of what changed in this workspace' },
-    ],
-  },
-  {
-    id: 'workspace',
-    label: 'Design system',
-    items: [
-      { id: 'generate', label: 'Generate', icon: Wand2, description: 'Create a system from a prompt, brand or reference' },
-      { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Summary of the active system' },
-      { id: 'colors', label: 'Colors', icon: Palette, description: 'Palette, shades and semantic usage' },
-      { id: 'typography', label: 'Typography', icon: Type, description: 'Families, scale and type styles' },
-      { id: 'spacing', label: 'Spacing & Layout', icon: Ruler, description: 'Spacing, grid, radius and elevation' },
-      { id: 'components', label: 'Components', icon: Blocks, description: 'Live component library' },
-      { id: 'playground', label: 'Playground', icon: FlaskConical, description: 'Configure one component live, edit its colours and copy the code' },
-      { id: 'themes', label: 'Themes', icon: SunMoon, description: 'Light, dark and custom themes' },
-      { id: 'guidelines', label: 'Guidelines', icon: BookOpen, description: 'Generated documentation' },
-    ],
-  },
-  {
-    id: 'analyzer',
-    label: 'Reference Analyzer',
-    collapsedByDefault: true,
-    items: [
-      { id: 'analyze-web', label: 'Analyze Website', icon: Globe, description: 'Read permitted HTML and CSS from a URL' },
+      { id: 'analyze-web', label: 'Analyze Website', icon: Globe, description: 'Read permitted HTML and CSS from a URL', section: 'Reference Analyzer' },
       { id: 'analyze-image', label: 'Analyze Screenshot', icon: ImageUp, description: 'Extract colours, type, layout and components from screenshots' },
       { id: 'analyses', label: 'Analysis History', icon: History, description: 'Reopen or delete previous analyses' },
       { id: 'extracted', label: 'Extracted Systems', icon: Layers, description: 'Design systems generated from analyses' },
     ],
   },
   {
-    id: 'generator',
-    label: 'Component Generator',
-    collapsedByDefault: true,
+    id: 'systems',
+    label: 'Systems',
+    icon: LayoutDashboard,
     items: [
-      { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens' },
+      { id: 'home', label: 'Home', icon: House, description: 'Projects, recent work and quick actions' },
+      { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Summary of the active system' },
+      { id: 'activity', label: 'Activity', icon: Activity, description: 'Timeline of what changed in this workspace' },
+      { id: 'systems', label: 'Versions & Import', icon: Database, description: 'Create, import, export and version systems' },
+      { id: 'project', label: 'Project settings', icon: FolderCog, description: 'Name, description, status and metadata of the active project', section: 'Settings' },
+      { id: 'settings', label: 'Workspace settings', icon: Settings, description: 'Defaults, export preferences and local data' },
+    ],
+  },
+  {
+    id: 'tokens',
+    label: 'Tokens',
+    icon: Palette,
+    items: [
+      { id: 'colors', label: 'Colors', icon: Palette, description: 'Palette, shades and semantic usage' },
+      { id: 'typography', label: 'Typography', icon: Type, description: 'Families, scale and type styles' },
+      { id: 'spacing', label: 'Spacing & Layout', icon: Ruler, description: 'Spacing, grid, radius and elevation' },
+      { id: 'themes', label: 'Themes', icon: SunMoon, description: 'Light, dark and custom themes' },
+      { id: 'tokens', label: 'Token Explorer', icon: Braces, description: 'Every token across tiers, editable' },
+    ],
+  },
+  {
+    id: 'components',
+    label: 'Components',
+    icon: Blocks,
+    items: [
+      { id: 'components', label: 'Library', icon: Blocks, description: 'Live component library' },
+      { id: 'playground', label: 'Playground', icon: FlaskConical, description: 'Configure one component live, edit its colours and copy the code' },
+      { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens', section: 'Component Generator' },
       { id: 'cg-library', label: 'My Components', icon: Library, description: 'Saved custom components' },
       { id: 'cg-templates', label: 'Component Templates', icon: LayoutTemplate, description: 'Start from a template' },
       { id: 'cg-composition', label: 'Composition Builder', icon: Boxes, description: 'Combine components into larger ones' },
@@ -54,11 +70,34 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'figma',
-    label: 'Figma Workflow',
-    collapsedByDefault: true,
+    id: 'guidelines',
+    label: 'Guidelines',
+    icon: BookOpen,
     items: [
-      { id: 'figma-overview', label: 'Overview', icon: PenTool, description: 'Connection status and workflow' },
+      { id: 'guidelines', label: 'Guidelines', icon: BookOpen, description: 'Generated documentation' },
+      { id: 'accessibility', label: 'Accessibility', icon: Accessibility, description: 'Contrast, focus and state checks per theme', section: 'Quality' },
+      { id: 'intelligence', label: 'Design Intelligence', icon: Brain, description: 'Audit scores, issues and recommendations' },
+    ],
+  },
+  {
+    id: 'export',
+    label: 'Export',
+    icon: Package,
+    items: [
+      { id: 'handoff', label: 'Handoff', icon: Package, description: 'Totals, audit summary and every export' },
+      { id: 'css', label: 'CSS Variables', icon: FileCode2, description: 'Custom properties for every theme', section: 'Formats' },
+      { id: 'json', label: 'JSON Export', icon: FileJson2, description: 'W3C design tokens and app format' },
+      { id: 'tailwind', label: 'Tailwind', icon: Wind, description: 'Tailwind v4 theme stylesheet' },
+      { id: 'code', label: 'Component Code', icon: Code2, description: 'React component sources' },
+      { id: 'docs', label: 'Documentation', icon: Sparkles, description: 'Markdown documentation export' },
+    ],
+  },
+  {
+    id: 'figma',
+    label: 'Figma',
+    icon: PenTool,
+    items: [
+      { id: 'figma-overview', label: 'Figma Overview', icon: PenTool, description: 'Connection status and workflow' },
       { id: 'figma-import', label: 'Import Tokens', icon: FileInput, description: 'Review and apply token JSON' },
       { id: 'figma-export', label: 'Export Tokens', icon: FileJson2, description: 'W3C, Tokens Studio, JSON and CSS' },
       { id: 'figma-variables', label: 'Variable Mapping', icon: Variable, description: 'Tokens to Figma variables' },
@@ -68,36 +107,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'figma-handoff', label: 'Developer Handoff', icon: Gauge, description: 'Specs and references for engineers' },
     ],
   },
-  {
-    id: 'quality',
-    label: 'Quality',
-    items: [
-      { id: 'accessibility', label: 'Accessibility', icon: Accessibility, description: 'Contrast, focus and state checks per theme' },
-      { id: 'intelligence', label: 'Design Intelligence', icon: Brain, description: 'Audit scores, issues and recommendations' },
-    ],
-  },
-  {
-    id: 'developer',
-    label: 'Developer',
-    items: [
-      { id: 'handoff', label: 'Handoff', icon: Package, description: 'Totals, audit summary and every export' },
-      { id: 'tokens', label: 'Token Explorer', icon: Braces, description: 'Every token across tiers, editable' },
-      { id: 'css', label: 'CSS Variables', icon: FileCode2, description: 'Custom properties for every theme' },
-      { id: 'json', label: 'JSON Export', icon: FileJson2, description: 'W3C design tokens and app format' },
-      { id: 'tailwind', label: 'Tailwind', icon: Wind, description: 'Tailwind v4 theme stylesheet' },
-      { id: 'code', label: 'Component Code', icon: Code2, description: 'React component sources' },
-      { id: 'docs', label: 'Documentation', icon: Sparkles, description: 'Markdown documentation export' },
-    ],
-  },
-  {
-    id: 'manage',
-    label: 'Manage',
-    items: [
-      { id: 'systems', label: 'Systems', icon: Database, description: 'Create, import, export and version systems' },
-      { id: 'project', label: 'Project settings', icon: FolderCog, description: 'Name, description, status and metadata of the active project' },
-      { id: 'settings', label: 'Settings', icon: Settings, description: 'Defaults, export preferences and local data' },
-    ],
-  },
 ]
 
 export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
@@ -105,8 +114,16 @@ export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
 const HIDDEN_ITEMS: NavItem[] = [{ id: 'analysis', label: 'Analysis results', icon: ScanSearch, description: 'Results of one reference analysis' }]
 export const navItem = (id: RouteId) => NAV_ITEMS.find((i) => i.id === id) ?? HIDDEN_ITEMS.find((i) => i.id === id) ?? NAV_ITEMS[0]
 
-/** The group a route belongs to; routes without a sidebar entry map to their parent's group */
-export function groupOf(route: RouteId): string | undefined {
-  const id = route === 'analysis' ? 'analyses' : route
-  return NAV_GROUPS.find((g) => g.items.some((i) => i.id === id))?.id
+/** Routes without their own entry light up their parent (analysis results live under History) */
+export const navTarget = (route: RouteId): RouteId => (route === 'analysis' ? 'analyses' : route)
+
+/** The area a route belongs to */
+export function areaOf(route: RouteId): NavGroup {
+  const id = navTarget(route)
+  return NAV_GROUPS.find((g) => g.items.some((i) => i.id === id)) ?? NAV_GROUPS[0]
 }
+
+/** Last page visited in each area for this tab, so an area pill returns to where the user was */
+const lastInArea = new Map<string, RouteId>()
+export function rememberRoute(route: RouteId) { lastInArea.set(areaOf(route).id, route) }
+export function areaEntry(area: NavGroup): RouteId { return lastInArea.get(area.id) ?? area.items[0].id }

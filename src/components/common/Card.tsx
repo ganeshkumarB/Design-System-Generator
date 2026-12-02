@@ -11,7 +11,7 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
 
 export function Card({ title, description, actions, padded = true, className, children, as: Tag = 'section', ...rest }: CardProps) {
   return (
-    <Tag className={cx('rounded-card border border-line bg-surface', className)} {...rest}>
+    <Tag className={cx('rounded-card border border-line bg-surface shadow-card', className)} {...rest}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
           {/* The basis lets actions drop below the title on narrow cards instead of pushing past the edge */}
@@ -37,8 +37,8 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
   return (
     <div className={cx('mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3', className)}>
       <div className="min-w-0 max-w-[640px]">
-        {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-700">{eyebrow}</p>}
-        <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em] text-ink">{title}</h1>
+        {eyebrow && <p className="mb-2 inline-flex h-6 items-center rounded-full bg-accent-50 px-2.5 text-[11.5px] font-medium text-accent-700 ring-1 ring-accent-100">{eyebrow}</p>}
+        <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.025em] text-ink">{title}</h1>
         {description && <p className="mt-1.5 text-[13.5px] leading-[1.5] text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
