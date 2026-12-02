@@ -31,7 +31,7 @@ export default function ComponentBuilderPage({ onNavigate, composition }: { onNa
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-700">{composition ? 'Composition builder' : 'Component builder'}</p>
           <h1 className="flex items-center gap-2 text-[22px] font-semibold leading-7 tracking-[-0.02em] text-ink">{b.def.name || 'Untitled component'}{b.isSaved ? <Badge tone={b.dirty ? 'warning' : 'success'}>{b.dirty ? 'unsaved changes' : 'saved'}</Badge> : <Badge>draft</Badge>}{validation.errors > 0 && <Badge tone="danger"><TriangleAlert size={10} className="mr-1" aria-hidden />{validation.errors} error{validation.errors === 1 ? '' : 's'}</Badge>}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" icon={<ShieldCheck size={13} />} onClick={() => setPanel('validation')}>Validate</Button>
           <Button size="sm" variant="secondary" icon={<Code2 size={13} />} onClick={() => { const next = b.save(); window.location.hash = `#/cg-export?id=${next.id}` }}>Export code</Button>
           <Button size="sm" variant="primary" icon={<Save size={13} />} onClick={save} disabled={b.isSaved && !b.dirty}>{b.isSaved ? 'Save' : 'Save to My Components'}</Button>

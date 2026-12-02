@@ -4,8 +4,21 @@ import { DesignSystemProvider } from './store/designSystemStore'
 import { ToastProvider } from './hooks/useToast'
 import { useHashRoute, type RouteId } from './hooks/useHashRoute'
 import { AppShell } from './components/layout/AppShell'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
+import { navItem } from './components/layout/navigation'
 
-const pages: Record<RouteId, React.LazyExoticComponent<React.ComponentType<{ onNavigate: (id: RouteId) => void }>>> = {
+export interface PageProps {
+  onNavigate: (id: RouteId) => void
+  /** Follow a full hash link, e.g. `#/tokens?t=color.primary.500` */
+  onGo: (href: string) => void
+}
+
+const pages: Record<RouteId, React.LazyExoticComponent<React.ComponentType<PageProps>>> = {
+  home: lazy(() => import('./pages/Home/HomePage')),
+  templates: lazy(() => import('./pages/Templates/TemplatesPage')),
+  activity: lazy(() => import('./pages/Activity/ActivityPage')),
+  project: lazy(() => import('./pages/Project/ProjectSettingsPage')),
+  settings: lazy(() => import('./pages/Settings/SettingsPage')),
   generate: lazy(() => import('./pages/Generate/GeneratePage')),
   overview: lazy(() => import('./pages/Overview/OverviewPage')),
   colors: lazy(() => import('./pages/Colors/ColorsPage')),
@@ -46,23 +59,28 @@ const pages: Record<RouteId, React.LazyExoticComponent<React.ComponentType<{ onN
 }
 
 function Router() {
-  const { route, navigate } = useHashRoute()
+  const { route, navigate, go, visit } = useHashRoute()
   const Page = pages[route]
   return (
-    <AppShell route={route} onNavigate={navigate}>
-      <Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-ink-3" role="status" aria-live="polite"><Loader2 className="animate-spin" size={20} aria-hidden /><span className="sr-only">Loading</span></div>}>
-        <Page key={route} onNavigate={navigate} />
-      </Suspense>
+    <AppShell route={route} onNavigate={navigate} onGo={go}>
+      {/* Keyed by route so an error on one page clears when the user moves to another */}
+      <ErrorBoundary key={route} scope="page" label={navItem(route).label}>
+        <Suspense fallback={<div className="flex h-[40vh] items-center justify-center text-ink-3" role="status" aria-live="polite"><Loader2 className="animate-spin" size={20} aria-hidden /><span className="sr-only">Loading</span></div>}>
+          <Page key={`${route}:${visit}`} onNavigate={navigate} onGo={go} />
+        </Suspense>
+      </ErrorBoundary>
     </AppShell>
   )
 }
 
 export default function App() {
   return (
-    <ToastProvider>
-      <DesignSystemProvider>
-        <Router />
-      </DesignSystemProvider>
-    </ToastProvider>
+    <ErrorBoundary scope="app" label="The app">
+      <ToastProvider>
+        <DesignSystemProvider>
+          <Router />
+        </DesignSystemProvider>
+      </ToastProvider>
+    </ErrorBoundary>
   )
 }

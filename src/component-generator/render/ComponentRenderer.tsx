@@ -31,7 +31,8 @@ interface RuntimeState {
   values: Record<string, string>
 }
 
-const camel = (k: string) => k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
+// Custom properties (`--cg-icon-size`) are passed to React as written; only real CSS properties are camel-cased
+const camel = (k: string) => (k.startsWith('--') ? k : k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()))
 const toCss = (map: Record<string, string>): CSSProperties => Object.fromEntries(Object.entries(map).map(([k, v]) => [camel(k), v])) as CSSProperties
 
 export function ComponentRenderer({ def, ds, theme, ctx, selectedNodeId, onSelectNode, className }: RendererProps) {

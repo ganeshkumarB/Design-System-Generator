@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isArchived } from '../../workspace/projects'
 import { Copy, Pencil, Plus, Trash2, Check, X, History } from 'lucide-react'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { Button, Dialog, IconButton, Input, Badge } from '../common'
@@ -36,7 +37,7 @@ export function SystemsDialog({ open, onClose, onNavigate }: { open: boolean; on
         }
       >
         <ul className="-mx-1 flex flex-col gap-1 py-1">
-          {systems.map((s) => {
+          {systems.filter((s) => !isArchived(s) || s.id === active.id).map((s) => {
             const isActive = s.id === active.id
             const primary = s.colors.find((c) => c.role === 'primary')
             return (

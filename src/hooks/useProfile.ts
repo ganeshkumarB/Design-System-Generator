@@ -24,7 +24,7 @@ export function useProfile() {
   }, [])
   const setProfile = useCallback((p: Profile) => {
     cache = p
-    localStorage.setItem(KEY, JSON.stringify(p))
+    try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* storage full or blocked: the profile still applies for this session */ }
     listeners.forEach((l) => l())
   }, [])
   return { profile, setProfile }

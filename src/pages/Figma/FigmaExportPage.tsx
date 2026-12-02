@@ -43,7 +43,7 @@ export default function FigmaExportPage(_props: { onNavigate: (id: RouteId) => v
         </aside>
         <div className="flex min-w-0 flex-col gap-4">
           <Card title="Structure" description={`${result.tokenCount} tokens`} padded={false}>
-            <ul className="grid grid-cols-1 divide-y divide-line md:grid-cols-2 md:divide-y-0">{tree.map((t) => <li key={t.group} className="flex items-center justify-between gap-3 border-line px-4 py-2 text-[12.5px] md:border-b"><span className="font-mono text-ink">{t.group}</span><span className="flex items-center gap-2"><span className="truncate font-mono text-[11px] text-ink-4">{t.sample.slice(0, 2).join(', ')}</span><Badge>{t.count}</Badge></span></li>)}</ul>
+            <ul className="grid grid-cols-1 divide-y divide-line md:grid-cols-2 md:divide-y-0">{tree.map((t) => <li key={t.group} className="flex items-center justify-between gap-3 border-line px-4 py-2 text-[12.5px] md:border-b"><span className="shrink-0 font-mono text-ink">{t.group}</span><span className="flex min-w-0 items-center gap-2"><span className="truncate font-mono text-[11px] text-ink-4">{t.sample.slice(0, 2).join(', ')}</span><Badge>{t.count}</Badge></span></li>)}</ul>
           </Card>
           <CodeBlock code={result.content} filename={result.filename} language={opts.format === 'css' ? 'css' : 'json'} mime={result.mime} maxHeight={620} />
           {result.limitations.length > 0 && <p className="text-[12px] text-ink-3">Limitations for this export: {result.limitations.join(' ')}</p>}

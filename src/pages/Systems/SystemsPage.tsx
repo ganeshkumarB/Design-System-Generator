@@ -9,10 +9,12 @@ import { slugFilename } from '../../engine/exporters'
 import { countTokens } from '../Export/exportHelpers'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, IconButton, Input, PageHeader, Textarea } from '../../components/common'
 import { downloadText } from '../../utils/download'
+import { readQueryParamOnce } from '../../hooks/useQueryParam'
+import { isArchived } from '../../workspace/projects'
 import { cx, formatRelative } from '../../utils/format'
 
 export default function SystemsPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
-  const { systems, active, setActive, renameSystem, duplicateSystem, deleteSystem, createBlank, saveNow, saveState, lastSavedAt, versionsOf, saveVersion, restoreVersion, deleteVersion, importSystem } = useDesignSystem()
+  const { systems, active, setActive, unarchiveSystem, renameSystem, duplicateSystem, deleteSystem, createBlank, saveNow, saveState, lastSavedAt, versionsOf, saveVersion, restoreVersion, deleteVersion, importSystem } = useDesignSystem()
   const { toast } = useToast()
   const [selectedId, setSelectedId] = useState(active.id)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -21,7 +23,8 @@ export default function SystemsPage({ onNavigate }: { onNavigate: (id: RouteId) 
   const [restoring, setRestoring] = useState<Snapshot | null>(null)
   const [deletingSnap, setDeletingSnap] = useState<Snapshot | null>(null)
   const [saving, setSaving] = useState(false)
-  const [importing, setImporting] = useState(false)
+  // Home links here with ?import=1 to go straight to the import dialog
+  const [importing, setImporting] = useState(() => readQueryParamOnce('import') === '1')
 
   const selected = systems.find((s) => s.id === selectedId) ?? active
   useEffect(() => { if (!systems.some((s) => s.id === selectedId)) setSelectedId(active.id) }, [systems, selectedId, active.id])
@@ -69,6 +72,7 @@ export default function SystemsPage({ onNavigate }: { onNavigate: (id: RouteId) 
                         <div className="flex items-center gap-2">
                           <button type="button" onClick={() => setSelectedId(s.id)} className="truncate text-left text-[13.5px] font-medium text-ink hover:underline">{s.name}</button>
                           {isActive && <Badge tone="accent">Active</Badge>}
+                          {isArchived(s) && <Badge tone="warning">Archived</Badge>}
                         </div>
                         <p className="truncate text-[12px] text-ink-3">{s.colors.length} families · {s.themes.length} themes · {countTokens(s).toLocaleString()} tokens · {primary?.base} · v{s.version} · updated {formatRelative(s.updatedAt)}{n ? ` · ${n} version${n === 1 ? '' : 's'}` : ''}</p>
                       </>
@@ -76,7 +80,8 @@ export default function SystemsPage({ onNavigate }: { onNavigate: (id: RouteId) 
                   </div>
                   {editingId !== s.id && (
                     <div className="flex shrink-0 items-center gap-0.5">
-                      {!isActive && <Button size="xs" variant="secondary" onClick={() => { setActive(s.id); toast({ title: `Opened ${s.name}` }) }}>Open</Button>}
+                      {!isActive && !isArchived(s) && <Button size="xs" variant="secondary" onClick={() => { setActive(s.id); toast({ title: `Opened ${s.name}` }) }}>Open</Button>}
+                      {isArchived(s) && <Button size="xs" variant="secondary" onClick={() => { unarchiveSystem(s.id); toast({ title: `Restored ${s.name} from the archive` }) }}>Restore</Button>}
                       <IconButton label={`Rename ${s.name}`} onClick={() => { setEditingId(s.id); setDraft(s.name) }}><Pencil size={14} /></IconButton>
                       <IconButton label={`Duplicate ${s.name}`} onClick={() => { duplicateSystem(s.id); toast({ title: `Duplicated ${s.name}` }) }}><Copy size={14} /></IconButton>
                       <IconButton label={`Export ${s.name} as JSON`} onClick={() => exportSystem(s)}><Download size={14} /></IconButton>

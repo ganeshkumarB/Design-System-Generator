@@ -247,6 +247,21 @@ export interface DesignSystem {
   guidelines: GuidelineSection[]
   /** Where the system came from when it was not typed in by hand */
   source?: { kind: 'analysis'; analysisId: string; reference: string; createdAt: string }
+  /** Workspace bookkeeping. Optional so systems saved before the workspace existed load unchanged. */
+  meta?: ProjectMeta
+}
+
+export type ProjectStatus = 'draft' | 'in-review' | 'published'
+
+export interface ProjectMeta {
+  favorite?: boolean
+  /** ISO date; present while the project is archived */
+  archivedAt?: string
+  lastOpenedAt?: string
+  /** Set by the user in project settings; projects without one are drafts */
+  status?: ProjectStatus
+  /** The template this system was created from */
+  templateId?: string
 }
 
 /** Flattened token used by the token table and exporters */

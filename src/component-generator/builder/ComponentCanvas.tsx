@@ -22,7 +22,7 @@ export function ComponentCanvas({ def, ds, canvas, onCanvas, library, selectedNo
         <Select aria-label="Size" selectSize="sm" value={canvas.sizeId} onChange={(e) => onCanvas({ sizeId: e.target.value })} options={def.sizes.map((s) => ({ value: s.id, label: s.name }))} className="w-[90px]" />
         <Select aria-label="State" selectSize="sm" value={canvas.state} onChange={(e) => onCanvas({ state: e.target.value as StateName })} options={STATE_NAMES.filter((s) => def.states.includes(s)).map((s) => ({ value: s, label: s }))} className="w-[110px]" />
         <SegmentedControl ariaLabel="Viewport" size="sm" value={canvas.viewport} onChange={(v) => onCanvas({ viewport: v })} options={VIEWPORTS.map((v) => ({ value: v.id, label: `${v.name} ${v.width}` }))} />
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
           <IconButton label="Compare variants" size="sm" variant={canvas.compare ? 'primary' : 'ghost'} onClick={() => onCanvas({ compare: !canvas.compare })}><Columns3 size={14} /></IconButton>
           <SegmentedControl ariaLabel="Theme" size="sm" value={canvas.themeId} onChange={(v) => onCanvas({ themeId: v })} options={ds.themes.map((t) => ({ value: t.id, label: <>{t.mode === 'dark' ? <Moon size={11} aria-hidden /> : <Sun size={11} aria-hidden />}{t.name}</> }))} />
           <SegmentedControl ariaLabel="Background" size="sm" value={canvas.background} onChange={(v) => onCanvas({ background: v })} options={[{ value: 'canvas', label: 'Canvas' }, { value: 'surface', label: 'Surface' }, { value: 'checker', label: 'Grid' }]} />

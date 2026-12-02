@@ -29,15 +29,15 @@ export function ThemePreview({ ds, themeId, className }: { ds: DesignSystem; the
         </nav>
 
         <div className="flex min-w-0 flex-col" style={{ gap: 'var(--ds-spacing-4, 16px)' }} aria-hidden>
-          <header className="flex items-start justify-between" style={{ gap }}>
-            <div>
+          <header className="flex flex-wrap items-start justify-between" style={{ gap }}>
+            <div className="min-w-0">
               <h3 className="ds-h3">Invoices</h3>
               <p className="ds-text-secondary ds-body-sm" style={{ margin: 0 }}>Review and send this month's invoices.</p>
             </div>
             <span className="ds-btn ds-btn--primary ds-btn--sm">New invoice</span>
           </header>
 
-          <div className="ds-card">
+          <div className="ds-card" style={{ overflowX: 'auto' }}>
             <table className="ds-table ds-table--compact" style={{ border: 0, borderRadius: 0 }}>
               <thead>
                 <tr><th>Customer</th><th>Status</th><th className="is-num">Amount</th></tr>

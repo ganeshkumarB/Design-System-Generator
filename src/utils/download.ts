@@ -1,4 +1,14 @@
-export function downloadText(filename: string, content: string, mime = 'text/plain') {
+import { logActivity } from '../workspace/activity'
+
+/**
+ * Save text as a file. Every download is an export of the user's work, so it is
+ * recorded in the activity timeline; pass `log: false` for files that are not
+ * (the timeline has its own switch for exports in Settings).
+ */
+export function downloadText(filename: string, content: string, mime = 'text/plain', opts: { log?: boolean } = {}) {
+  if (opts.log !== false) {
+    logActivity({ kind: 'export', title: '', count: 1, group: 'export', foldWithin: 4000, foldTitle: (c) => (c === 1 ? `Exported ${filename}` : `Exported ${c} files`), detail: c_detail(filename) })
+  }
   const blob = new Blob([content], { type: `${mime};charset=utf-8` })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -8,6 +18,14 @@ export function downloadText(filename: string, content: string, mime = 'text/pla
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Running list of file names for a burst of downloads ("Download everything") */
+let burst: { at: number; names: string[] } = { at: 0, names: [] }
+function c_detail(filename: string): string | undefined {
+  const now = Date.now()
+  burst = now - burst.at < 4000 ? { at: now, names: [...burst.names, filename] } : { at: now, names: [filename] }
+  return burst.names.length > 1 ? burst.names.join(', ') : undefined
 }
 
 export async function copyText(text: string): Promise<boolean> {

@@ -4,6 +4,7 @@
  * the hook; every write notifies.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { logActivity } from '../../workspace/activity'
 import type { ComponentDefinition, GenCategory } from '../types/component.types'
 
 const KEY = 'dsg.components.v1'
@@ -34,10 +35,17 @@ export const componentLibrary = {
   get: (id: string) => all().find((c) => c.id === id),
   bySlug: (slug: string) => all().find((c) => c.slug === slug),
   upsert(def: ComponentDefinition) {
-    const next = all().some((c) => c.id === def.id) ? all().map((c) => (c.id === def.id ? def : c)) : [def, ...all()]
+    const exists = all().some((c) => c.id === def.id)
+    const next = exists ? all().map((c) => (c.id === def.id ? def : c)) : [def, ...all()]
     persist(next)
+    // Saving the same component repeatedly while building reads as one entry
+    logActivity({ kind: 'component', title: exists ? `Updated component ${def.name}` : `Created component ${def.name}`, href: `#/cg-builder?id=${def.id}`, group: `component:${def.id}:${exists ? 'update' : 'create'}`, foldWithin: 5 * 60 * 1000 })
   },
-  remove(id: string) { persist(all().filter((c) => c.id !== id)) },
+  remove(id: string) {
+    const def = all().find((c) => c.id === id)
+    persist(all().filter((c) => c.id !== id))
+    if (def) logActivity({ kind: 'component', title: `Deleted component ${def.name}`, href: '#/cg-library' })
+  },
   setFavorite(id: string, favorite: boolean) { persist(all().map((c) => (c.id === id ? { ...c, favorite } : c))) },
   replaceAll(defs: ComponentDefinition[]) { persist(defs) },
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } },

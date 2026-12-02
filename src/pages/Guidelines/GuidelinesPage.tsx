@@ -12,6 +12,7 @@ import { cx } from '../../utils/format'
 import { GuidelineSectionCard } from './GuidelineSectionCard'
 import { ConfirmDialog } from '../../components/common'
 import { prefersReducedMotion } from '../../utils/motion'
+import { readQueryParamOnce } from '../../hooks/useQueryParam'
 
 export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => void }) {
   const { active, updateActive } = useDesignSystem()
@@ -91,6 +92,19 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
     setCurrent(id)
   }
 
+  // Search links to one section with ?s=<id>. It is read once, in state, so the effect's development double-run still sees it
+  const [linked] = useState(() => readQueryParamOnce('s'))
+  useEffect(() => {
+    if (!linked) return
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(`guideline-${linked}`)
+      el?.scrollIntoView({ block: 'start' })
+      el?.querySelector<HTMLElement>('h2, input')?.focus?.({ preventScroll: true })
+      if (el) setCurrent(linked)
+    }, 60)
+    return () => window.clearTimeout(t)
+  }, [linked])
+
   return (
     <>
       <PageHeader
@@ -119,12 +133,12 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
                     onClick={() => jump(g.id)}
                     aria-current={current === g.id ? 'true' : undefined}
                     className={cx(
-                      'flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-[13px] transition-colors',
-                      current === g.id ? 'bg-accent-50 font-medium text-accent-700' : 'text-ink-2 hover:bg-slate-100 hover:text-ink',
+                      'flex w-full items-center justify-between gap-2 rounded-full px-3 py-1.5 text-left text-[13px] transition-colors',
+                      current === g.id ? 'bg-ink font-medium text-white' : 'text-ink-2 hover:bg-slate-200/60 hover:text-ink',
                     )}
                   >
                     <span className="truncate">{g.title}</span>
-                    {g.edited && <span className="shrink-0 rounded-full bg-accent-100 px-1.5 text-[10.5px] font-medium text-accent-700">edited</span>}
+                    {g.edited && <span className={cx('shrink-0 rounded-full px-1.5 text-[10.5px] font-medium', current === g.id ? 'bg-white/15 text-white' : 'bg-accent-100 text-accent-700')}>edited</span>}
                   </button>
                 </li>
               ))}

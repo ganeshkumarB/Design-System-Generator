@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import { prefsStore } from '../../workspace/prefs'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignSystem } from '../../types/designSystem'
-import { appTokensJson, artifact, slugFilename, tokensJson, validateTokensJson } from '../../engine/exporters'
+import { artifact, slugFilename, validateTokensJson, tokensJsonCased, appJsonCased, jsonIndent } from '../../engine/exporters'
 import { Badge, CodeBlock, Switch, Tabs } from '../../components/common'
 import { ExportLayout } from './ExportLayout'
 
@@ -17,13 +18,15 @@ export default function JsonPage({ onNavigate }: { onNavigate: (id: RouteId) => 
 }
 
 function JsonContent({ ds }: { ds: DesignSystem }) {
-  const [format, setFormat] = useState<Format>('w3c')
+  // Opens on the format chosen in Settings, Export
+  const [format, setFormat] = useState<Format>(() => prefsStore.get().export.jsonFormat)
   const [minified, setMinified] = useState(false)
   const art = artifact(format === 'w3c' ? 'json' : 'json-app')
 
   const json = useMemo(() => {
-    const tree = format === 'w3c' ? tokensJson(ds) : appTokensJson(ds)
-    return (minified ? JSON.stringify(tree) : JSON.stringify(tree, null, 2)) + '\n'
+    // Same naming and indentation as the downloads, so what is shown is what is exported
+    const tree = format === 'w3c' ? tokensJsonCased(ds) : appJsonCased(ds)
+    return (minified ? JSON.stringify(tree) : JSON.stringify(tree, null, jsonIndent())) + '\n'
   }, [ds, format, minified])
   const validation = useMemo(() => validateTokensJson(json), [json])
   const bytes = useMemo(() => new Blob([json]).size, [json])

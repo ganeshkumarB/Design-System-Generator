@@ -41,7 +41,7 @@ export function SizeListEditor({ items, onChange, label, varPrefix, idPrefix, mi
         {items.map((it) => {
           const err = nameError(it.name, dupes)
           return (
-            <li key={it.id} className="grid grid-cols-[88px_104px_minmax(0,1fr)_28px] items-center gap-x-2">
+            <li key={it.id} className="grid grid-cols-[minmax(64px,88px)_minmax(84px,104px)_minmax(0,1fr)_28px] items-center gap-x-2">
               <div>
                 <Input mono inputSize="sm" value={it.name} aria-label={`${label} name`} aria-invalid={!!err || undefined} onChange={(e) => patch(it.id, { name: e.target.value })} />
                 {err && <p role="alert" className="mt-1 text-[11.5px] text-red-600">{err}</p>}

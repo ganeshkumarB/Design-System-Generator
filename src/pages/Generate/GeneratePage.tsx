@@ -2,14 +2,16 @@ import { useMemo, useState } from 'react'
 import { Image as ImageIcon, Link2, MessageSquare, Palette, RefreshCw, SquareDashed, Wand2 } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { InputMode } from '../../types/designSystem'
-import { DEFAULT_INPUT, generateDesignSystem, regenerateSystem } from '../../engine/generator'
+import { defaultInput, generateWithDefaults, regenerateWithDefaults } from '../../workspace/defaults'
+import { markNextChange } from '../../store/changeTracking'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
+import { readQueryParamOnce } from '../../hooks/useQueryParam'
 import { Button, Dialog, Tabs } from '../../components/common'
 import { ConfigSection } from './ConfigSection'
 import { LivePreview } from './LivePreview'
 import { BrandBlock, PromptBlock, ScratchBlock, ScreenshotBlock, UrlBlock } from './ModeBlocks'
-import { useGeneratorForm } from './useGeneratorForm'
+import { SCRATCH_DEFAULTS, useGeneratorForm } from './useGeneratorForm'
 
 const MODES: { id: InputMode; label: string; icon: React.ReactNode }[] = [
   { id: 'prompt', label: 'Prompt', icon: <MessageSquare size={14} aria-hidden /> },
@@ -26,26 +28,29 @@ const MODE_OWNS_BRAND: InputMode[] = ['url', 'brand', 'scratch']
 export default function GeneratePage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   const { active, addSystem, replaceSystem } = useDesignSystem()
   const { toast } = useToast()
-  const form = useGeneratorForm(active.input)
+  // Home's quick actions link here with ?mode=prompt or ?mode=scratch; those start from the defaults, not from the active system
+  const [startMode] = useState(() => { const m = readQueryParamOnce('mode'); return MODES.some((x) => x.id === m) ? (m as InputMode) : null })
+  const form = useGeneratorForm(startMode ? { ...defaultInput(), mode: startMode, ...(startMode === 'scratch' ? SCRATCH_DEFAULTS : {}) } : active.input)
   const { input, validInput, blockingReason } = form
-  const [loadedFrom, setLoadedFrom] = useState<string | null>(active.name)
+  const [loadedFrom, setLoadedFrom] = useState<string | null>(startMode ? null : active.name)
   const [previewTheme, setPreviewTheme] = useState<'light' | 'dark' | null>(null)
   const [confirmRegenerate, setConfirmRegenerate] = useState(false)
 
-  const preview = useMemo(() => generateDesignSystem(validInput), [validInput])
+  const preview = useMemo(() => generateWithDefaults(validInput), [validInput])
   const effectiveTheme = previewTheme ?? (input.themePreference === 'dark' ? 'dark' : 'light')
   const editedGuidelines = active.guidelines.filter((g) => g.edited).length
 
   const generate = () => {
     if (blockingReason) return
-    const ds = generateDesignSystem(validInput)
+    const ds = generateWithDefaults(validInput)
     addSystem(ds)
     toast({ title: `Generated ${ds.name}`, description: 'Open any studio to refine it.' })
     onNavigate('overview')
   }
 
   const regenerate = () => {
-    const ds = regenerateSystem(active, validInput)
+    const ds = regenerateWithDefaults(active, validInput)
+    markNextChange('generate', 'Regenerated from the Generate settings')
     replaceSystem(ds)
     setConfirmRegenerate(false)
     toast({ title: `Regenerated ${ds.name}`, description: editedGuidelines ? `${editedGuidelines} edited guideline section${editedGuidelines === 1 ? '' : 's'} kept.` : undefined })
@@ -53,7 +58,7 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (id: RouteId)
   }
 
   const resetDefaults = () => {
-    form.reset(DEFAULT_INPUT)
+    form.reset(defaultInput())
     setLoadedFrom(null)
   }
 
@@ -73,7 +78,11 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (id: RouteId)
       </header>
 
       <div className="grid grid-cols-12 gap-6">
-        <form className="col-span-12 flex flex-col gap-6 lg:col-span-7" onSubmit={(e) => { e.preventDefault(); generate() }} noValidate>
+        <form className="col-span-12 flex flex-col gap-6 lg:col-span-7" onSubmit={(e) => { e.preventDefault(); generate() }}
+          // Enter in a text field would otherwise submit the form and create a system the user did not ask for
+          onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type !== 'submit' && e.target.type !== 'button') e.preventDefault() }}
+          noValidate
+        >
           <div className="rounded-card border border-line bg-surface shadow-card">
             <div className="border-b border-line px-5 py-3">
               <Tabs<InputMode>

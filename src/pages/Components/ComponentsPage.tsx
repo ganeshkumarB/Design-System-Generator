@@ -27,7 +27,7 @@ function ComponentDetail({ def }: { def: ComponentDef }) {
           </div>
           <p className="mt-1 text-[13.5px] leading-[1.5] text-ink-2">{def.description}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" icon={<RotateCcw size={13} />} disabled={!dirty} onClick={() => setProps(def.defaults)} title={dirty ? 'Back to the default configuration' : 'Already at defaults'}>Reset to defaults</Button>
           <Button size="sm" variant="secondary" icon={<FlaskConical size={13} />} onClick={() => { window.location.hash = `#/playground?c=${encodeURIComponent(def.id)}` }}>Open in playground</Button>
         </div>
@@ -50,7 +50,7 @@ export default function ComponentsPage(_props: { onNavigate: (id: RouteId) => vo
   return (
     <>
       <PageHeader title="Component Studio" description="A living library rendered from your tokens. Change a colour, radius or density anywhere and every component here follows." />
-      <div className="flex items-start gap-6">
+      <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
         <ComponentRail selected={selected} onSelect={select} query={query} onQuery={setQuery} />
         <div className="min-w-0 flex-1">{def && <ComponentDetail key={def.id} def={def} />}</div>
       </div>

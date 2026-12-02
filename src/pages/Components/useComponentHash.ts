@@ -9,6 +9,8 @@ function readParam(): string | null {
 
 function writeParam(route: string, id: string) {
   const base = window.location.hash.split('?')[0] || `#/${route}`
+  // Never touch another page's URL: this hook can still be mounted for a moment while the app navigates away
+  if (base !== `#/${route}`) return
   const next = `${base}?c=${encodeURIComponent(id)}`
   if (window.location.hash !== next) history.replaceState(null, '', next)
 }

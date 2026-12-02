@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { cx } from '../../utils/format'
 
 export interface TabItem<T extends string> { id: T; label: ReactNode; count?: number; icon?: ReactNode }
@@ -12,6 +12,15 @@ export function Tabs<T extends string>({ value, onChange, items, ariaLabel, vari
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // On narrow screens the list scrolls sideways; keep the selected tab in view without moving the page
+  useEffect(() => {
+    const list = ref.current
+    const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return
+    const left = tab.offsetLeft - list.offsetLeft
+    if (left < list.scrollLeft) list.scrollLeft = left - 8
+    else if (left + tab.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = left + tab.offsetWidth - list.clientWidth + 8
+  }, [value])
   const onKeyDown = (e: React.KeyboardEvent) => {
     const idx = items.findIndex((i) => i.id === value)
     let next = idx
@@ -25,7 +34,7 @@ export function Tabs<T extends string>({ value, onChange, items, ariaLabel, vari
     ref.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus()
   }
   return (
-    <div ref={ref} role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown} className={cx('flex items-center', variant === 'underline' ? 'gap-1 border-b border-line' : 'gap-1 rounded-full border border-line bg-surface p-1 w-max', className)}>
+    <div ref={ref} role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown} className={cx('scrollbar-none flex max-w-full items-center overflow-x-auto overflow-y-hidden', variant === 'underline' ? 'gap-1 border-b border-line' : 'gap-1 rounded-full border border-line bg-surface p-1 w-max', className)}>
       {items.map((item) => {
         const selected = item.id === value
         return (

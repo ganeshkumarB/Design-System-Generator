@@ -39,14 +39,14 @@ export function SpacingScaleCard() {
       padded={false}
     >
       <div role="group" aria-label="Spacing tokens">
-        <div className="grid grid-cols-[96px_112px_minmax(0,1fr)_auto_32px] items-center gap-x-3 border-b border-line px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+        <div className="grid grid-cols-[minmax(52px,96px)_minmax(80px,112px)_minmax(0,1fr)_auto_32px] items-center gap-x-3 border-b border-line px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
           <span>Name</span><span>Value</span><span>Size</span><span>CSS variable</span><span className="sr-only">Actions</span>
         </div>
         <ul className="divide-y divide-line">
           {spacing.map((s) => {
             const err = nameError(s.name, dupes)
             return (
-              <li key={s.id} className="grid grid-cols-[96px_112px_minmax(0,1fr)_auto_32px] items-center gap-x-3 px-5 py-2">
+              <li key={s.id} className="grid grid-cols-[minmax(52px,96px)_minmax(80px,112px)_minmax(0,1fr)_auto_32px] items-center gap-x-3 px-5 py-2">
                 <div>
                   <Input mono inputSize="sm" value={s.name} aria-label={`Name of spacing token ${s.name}`} aria-invalid={!!err || undefined} onChange={(e) => patch(s.id, { name: e.target.value })} />
                   {err && <p role="alert" className="mt-1 text-[11.5px] text-red-600">{err}</p>}

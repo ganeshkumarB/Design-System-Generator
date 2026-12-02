@@ -13,12 +13,13 @@ export function Card({ title, description, actions, padded = true, className, ch
   return (
     <Tag className={cx('rounded-card border border-line bg-surface', className)} {...rest}>
       {(title || actions) && (
-        <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
-          <div className="min-w-0">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
+          {/* The basis lets actions drop below the title on narrow cards instead of pushing past the edge */}
+          <div className="min-w-0 flex-1 basis-[180px]">
             {title && <h2 className="text-[14px] font-semibold leading-5 text-ink">{title}</h2>}
             {description && <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-3">{description}</p>}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
       <div className={cx(padded && 'p-5')}>{children}</div>
@@ -40,7 +41,7 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
         <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em] text-ink">{title}</h1>
         {description && <p className="mt-1.5 text-[13.5px] leading-[1.5] text-ink-2">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }

@@ -1,22 +1,111 @@
 # Design System Generator
 
-A local-first web app for product designers and front-end developers: generate, customise, visualise and export a complete design system (colour foundations, typography, spacing, radius, elevation, semantic tokens, components, light/dark themes, guidelines) without any paid API or backend.
+A local-first web app for product designers and front-end developers. It generates a complete design system (colour scales, typography, spacing, radius, elevation, semantic tokens, components, light and dark themes, guidelines), lets you refine every value, checks it for accessibility and consistency, and exports it as code. There is no backend, no account and no AI service: generation is rule based and repeatable, and everything is stored in your browser.
 
-## Run
+## Run locally
+
+Requires Node 20.19 or newer (or 22.12 or newer on the 22 line), as Vite 8 does.
 
 ```bash
 npm install
 npm run dev        # http://localhost:5180
-npm run build      # type-check + production bundle in dist/
 ```
+
+Other commands:
+
+```bash
+npm test           # unit tests (vitest)
+npm run lint       # oxlint
+npx tsc -b         # type check
+npm run build      # type check, then production bundle in dist/
+npm run preview    # serve dist/ locally to check the production build
+```
+
+## Build and deploy
+
+`npm run build` writes a fully static site to `dist/`. Any static host works (Netlify, Vercel, GitHub Pages, Cloudflare Pages, S3 with CloudFront, nginx).
+
+- **No rewrite rules are needed.** Routing uses the URL hash (`/#/tokens`), so the host only ever serves `index.html` and the files in `assets/`.
+- **Serving from a sub-path** (for example `https://example.com/tools/dsg/`, or a GitHub Pages project site): build with `npx vite build --base=/tools/dsg/`.
+- **Caching:** files in `assets/` have content hashes in their names and can be cached for a long time; `index.html` should not be cached.
+- **Fonts** load from Google Fonts at runtime. For an offline or restricted network, self-host the fonts and change the `<link>` in `index.html`; the app works without them using system fallbacks.
+- **Data stays in the visitor's browser.** Deploying a new version does not touch saved work. Storage is per origin, so moving to another domain starts empty; use Settings, Data, Download backup on the old origin and Import backup on the new one.
+- **Website analysis** fetches the target page from the browser and is therefore limited by that site's CORS policy. See Known limitations.
+
+### Figma plugin
+
+The companion plugin that turns exported token JSON into Figma variables lives in `figma-plugin/`:
+
+```bash
+cd figma-plugin
+npm run build      # emits dist/code.js and dist/ui.html
+```
+
+Then in Figma desktop: Plugins, Development, Import plugin from manifest, and choose `figma-plugin/manifest.json`. The plugin compiles, but it has not been run inside Figma yet (see the feature matrix).
+
+## What is in the app
+
+| Area | What it does |
+|---|---|
+| **Home** | Project dashboard with search, sort, filters, grid and list views, favourites, archive, totals, recent activity and quick actions. Template gallery with ten configured templates. Activity timeline. |
+| **Design system** | Generate from a prompt, brand colours, a reference or from scratch. Studios for colours, typography, spacing and layout, components, a component playground, themes and guidelines. |
+| **Reference Analyzer** | Measures colours, type, spacing, layout and components from screenshots (pixel analysis) or from a website's HTML and CSS where the site permits it, and generates a system from the result. |
+| **Component Generator** | Visual builder for custom components and compositions with variants, sizes, states, responsive rules, validation and React, CSS and HTML export. |
+| **Figma Workflow** | Token export for Figma (W3C, Tokens Studio), token import with review, variable and component mapping, sync comparison, change history and a developer handoff document. |
+| **Quality** | Contrast and state checks per theme, and a design audit with scores, findings and fixes that can be applied and undone. |
+| **Developer** | Token explorer, CSS variables, token JSON, Tailwind theme, React component sources and Markdown documentation. |
+| **Manage** | Systems with version history and import, project settings, and Settings (defaults, export preferences, backup, restore and storage). |
+
+Search across projects, pages, tokens, components, templates and documentation with Ctrl or Command and K.
+
+Features by milestone, with what was and was not verified, are in [docs/FEATURE-MATRIX.md](docs/FEATURE-MATRIX.md).
 
 ## How it works
 
-- **Engine** (`src/engine/`) is pure TypeScript. `generator.ts` turns a `GeneratorInput` (primary colour, category, style, typography, density, accessibility target) into a `DesignSystem`. Colour ramps are built in OKLCH (`color.ts`) so steps are perceptually even and the brand colour survives untouched at its nearest shade. `themes.ts` maps ~50 semantic tokens (`text.primary`, `interactive.primary`, `feedback.error-bg`, …) onto the ramps for light and dark, choosing shades that meet the requested WCAG contrast. `exporters.ts` emits CSS variables, W3C design-tokens JSON, a Tailwind config and Markdown docs.
-- **Store** (`src/store/`) keeps every system in React state and autosaves to `localStorage`. The app always opens with an example system.
-- **Previews**: anything that shows the *generated* system is wrapped in `<DsPreview>`, which scopes the tokens as `--ds-*` CSS custom properties. Component styles in `src/styles/preview.css` read only those variables, so edits and theme swaps propagate everywhere, including exports.
-- **Honesty**: prompt "detection" is keyword matching and is labelled as such. Screenshot and logo colours come from real pixel quantisation in the browser. Website URLs cannot be fetched from a static app, so the user enters what they see.
+- **Engine** (`src/engine/`) is pure TypeScript. `generator.ts` turns a `GeneratorInput` into a `DesignSystem`. Colour scales are built in OKLCH (`color.ts`). `themes.ts` maps about 50 semantic tokens onto the scales for light and dark and picks shades that meet the requested WCAG contrast. `exporters.ts` emits CSS variables, design-token JSON, Tailwind themes and Markdown.
+- **Store** (`src/store/designSystemStore.tsx`) holds every project in one reducer, autosaves to `localStorage` with a 600 ms debounce, keeps version snapshots, and reports save failures instead of losing them silently.
+- **Workspace layer** (`src/workspace/`) holds what is not a design system: guarded storage with schema versioning, preferences, the activity log, backup and restore, and project list helpers.
+- **Previews** are token driven. Anything showing a generated system is wrapped in `<DsPreview>`, which scopes its tokens as `--ds-*` custom properties; `src/styles/preview.css` reads only those variables, so edits, themes and exports stay in step.
+- **Templates** (`src/templates/`) are configuration data run through the same generator, so they cannot drift from it. Tests require every template to pass the contrast audit in both themes.
+- **Honesty rules** the app follows: prompt handling is keyword matching and says so; screenshot analysis is pixel measurement with stated confidence; nothing is sent to a server; the activity timeline is written only by the actions themselves.
+
+## Data and privacy
+
+Everything is kept in this browser's `localStorage` under keys starting with `dsg.`, plus one IndexedDB database (`dsg-analyzer`) for reference analyses and their thumbnails. Nothing leaves the device except font requests to Google Fonts and, when you ask for it, the fetch of a website you want to analyse.
+
+- **Backup:** Settings, Data, Download backup writes one JSON file with projects, versions, custom components, templates, settings and activity. Reference analyses are not included.
+- **Restore:** Import backup validates the file, shows what it contains, and either adds missing projects or replaces everything. A replace that fails part-way puts the previous data back.
+- **Upgrades:** stored data carries a schema version. When the app upgrades it, a copy of the projects is kept first and listed under Settings, Data.
+- **Storage limits:** browsers usually allow about 5 MB per site for `localStorage`. When a save fails the app says so, keeps your work in memory, and offers a retry.
+
+## Known limitations
+
+- **Website analysis** depends on the target site allowing cross-origin requests. Most sites do not, and the success path has not been exercised against a live site. Screenshot analysis is the reliable route.
+- **Screenshot analysis** is approximate: text sizes and column counts can be misread, and only PNG input has been verified.
+- **Figma:** the plugin has never been run inside Figma, variable-mapping edits are not read by the plugin, and sync is a two-way comparison of files rather than a live connection.
+- **Generated code** (React components, CSS, HTML, Tailwind) is checked structurally and by tests on its text, not compiled or rendered in a consuming project.
+- **The app's own interface** is light only. The "default theme" setting chooses the theme new systems open in.
+- **Accessibility of the app itself** follows WCAG 2.2 AA in design and markup (roles, labels, focus management, contrast), but has not been tested with a screen reader or a full keyboard walkthrough.
+- **Small screens:** every page fits a 375 px viewport without horizontal page scrolling, but the builders and wide tables are designed for desktop and scroll inside their panels on phones. Touch input has not been tested on a device.
+- **No collaboration or sync between devices.** Moving work means exporting and importing a backup.
+
+## Technical debt
+
+- Version snapshots store a full copy of the system in `localStorage`; moving them to IndexedDB would remove the main pressure on the 5 MB limit.
+- The main JavaScript chunk is about 526 kB (158 kB gzipped). The icon library and the shell account for most of it; further splitting is possible.
+- UI behaviour is verified by hand in a browser. There are no component or end-to-end tests; the 337 unit tests cover the engines, exporters, stores and data layer.
+- Lint reports about 50 warnings, mostly fast-refresh export hints and state set inside effects.
+- Exported CSS variable names are written literally in many places, which is why a custom variable prefix is not offered.
+
+## Recommended next steps
+
+1. Run the Figma plugin in Figma, fix what that reveals, and teach it to read the variable-mapping plan.
+2. Add end-to-end tests for the critical flows: generate, edit a token, export, back up and restore.
+3. Compile the generated React and CSS in a throwaway project as part of the test run.
+4. Move version history to IndexedDB.
+5. Test with a screen reader and on real phones and tablets, and fix what is found.
+6. Offer a small local proxy for website analysis so it does not depend on CORS.
 
 ## Stack
 
-React 19, TypeScript, Vite, Tailwind CSS v4, lucide-react. No other runtime dependencies.
+React 19, TypeScript, Vite, Tailwind CSS v4, lucide-react. No other runtime dependencies. Tests use vitest; lint uses oxlint.

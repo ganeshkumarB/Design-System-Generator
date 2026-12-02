@@ -11,7 +11,7 @@ export function ComponentRail({ selected, onSelect, query, onQuery }: { selected
   }, [query])
 
   return (
-    <aside className="sticky top-0 flex max-h-[calc(100vh-7rem)] w-[220px] shrink-0 flex-col gap-3 self-start" aria-label="Component list">
+    <aside className="flex max-h-[240px] w-full shrink-0 flex-col gap-3 self-start rounded-card border border-line bg-surface p-3 lg:sticky lg:top-0 lg:max-h-[calc(100vh-7rem)] lg:w-[220px] lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0" aria-label="Component list">
       <SearchInput value={query} onChange={onQuery} placeholder="Find a component" ariaLabel="Find a component" />
       <nav className="scrollbar-thin min-h-0 flex-1 overflow-y-auto pr-1" aria-label="Components">
         {groups.length === 0 && <p className="px-2 py-6 text-center text-[12.5px] text-ink-3">No components match “{query}”.</p>}

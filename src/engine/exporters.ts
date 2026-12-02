@@ -1,4 +1,7 @@
 import previewCss from '../styles/preview.css?raw'
+import { applyKeyCase, camelPath, exportConfig, jsonIndent } from './exportConfig'
+
+export { jsonIndent }
 import { SHADE_KEYS, type DesignSystem, type Theme } from '../types/designSystem'
 import { resolveTokenValue } from './resolve'
 import { SEMANTIC_TOKEN_DEFS } from './themes'
@@ -31,7 +34,8 @@ function cssBlock(selector: string, lines: string[]): string[] {
  */
 export function exportCss(ds: DesignSystem, opts: CssExportOptions = {}): string {
   const cats = opts.categories ?? [...TOKEN_CATEGORIES]
-  const utilities = opts.utilities ?? true
+  const cfg = exportConfig()
+  const utilities = opts.utilities ?? cfg.utilities
   const base = baseThemeOf(ds)
   const index = buildTokenIndex(ds, base).filter((e) => cats.includes(e.category))
   const lines: string[] = [header(ds, (s) => `/* ${s} */`), `/* Themes: ${ds.themes.map((t) => `${t.name} (${t.id === base.id ? ':root' : `[data-theme="${t.id}"]`})`).join(', ')} */`, '']
@@ -64,7 +68,7 @@ export function exportCss(ds: DesignSystem, opts: CssExportOptions = {}): string
     lines.push('', '/* Typography utility classes */')
     for (const st of ds.typography.styles) {
       lines.push(
-        `.text-${st.id} {`,
+        `.${cfg.utilityPrefix}text-${st.id} {`,
         `  font-family: var(--font-${st.font});`,
         `  font-size: var(--text-${st.id}-size);`,
         `  font-weight: var(--text-${st.id}-weight);`,
@@ -182,7 +186,10 @@ export function tokensJson(ds: DesignSystem): Record<string, unknown> {
   }
 }
 
-export const exportJson = (ds: DesignSystem) => JSON.stringify(tokensJson(ds), null, 2) + '\n'
+/** The W3C tree with the naming convention from the export settings applied */
+export const tokensJsonCased = (ds: DesignSystem) => applyKeyCase(tokensJson(ds))
+
+export const exportJson = (ds: DesignSystem) => JSON.stringify(tokensJsonCased(ds), null, jsonIndent()) + '\n'
 
 /** Readable application format: one flat record per token with its relationships and per-theme values */
 export function appTokensJson(ds: DesignSystem): Record<string, unknown> {
@@ -213,7 +220,15 @@ export function appTokensJson(ds: DesignSystem): Record<string, unknown> {
   }
 }
 
-export const exportAppJson = (ds: DesignSystem) => JSON.stringify(appTokensJson(ds), null, 2) + '\n'
+/** The app format is a flat list, so the naming convention applies to token names and their relationships */
+export function appJsonCased(ds: DesignSystem): Record<string, unknown> {
+  const json = appTokensJson(ds)
+  if (exportConfig().jsonKeyCase === 'kebab') return json
+  const tokens = (json.tokens as Array<Record<string, unknown>>).map((t) => ({ ...t, name: camelPath(t.name as string), value: applyKeyCase(t.value), references: (t.references as string[]).map(camelPath), referencedBy: (t.referencedBy as string[]).map(camelPath) }))
+  return { ...json, tokens }
+}
+
+export const exportAppJson = (ds: DesignSystem) => JSON.stringify(appJsonCased(ds), null, jsonIndent()) + '\n'
 
 export interface JsonValidation { valid: boolean; problems: string[]; tokenCount: number }
 
@@ -404,4 +419,4 @@ export const artifact = (id: ExportArtifact['id']) => EXPORTS.find((a) => a.id =
 export { COMPONENT_SOURCE_FILES }
 
 export const slugFilename = (ds: DesignSystem, filename: string) =>
-  `${ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design-system'}-${filename}`
+  !exportConfig().filePrefix ? filename : `${ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design-system'}-${filename}`

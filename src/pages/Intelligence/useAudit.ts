@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DesignSystem } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { applyFix, runAudit, type AuditResult, type Fix, type Recommendation } from '../../intelligence'
+import { logActivity } from '../../workspace/activity'
+import { markNextChange } from '../../store/changeTracking'
 
 const KEY = 'dsg.audit.v1'
 
@@ -47,6 +49,7 @@ export function useAudit() {
     // Let the button render its busy state before the synchronous audit
     window.setTimeout(() => {
       const r = runAudit(active)
+      logActivity({ kind: 'audit', title: `Audit scored ${Math.round(r.scores.overall)} out of 100`, detail: `${r.counts.critical} critical, ${r.counts.warning} warnings, ${r.counts.suggestion} suggestions`, href: '#/intelligence', systemId: active.id, systemName: active.name, group: 'audit', foldWithin: 60_000 })
       setStored((s) => ({ ...s, results: { ...s.results, [active.id]: r } }))
       setIgnored(new Set())
       setRunning(false)
@@ -62,6 +65,7 @@ export function useAudit() {
     if (!rec.fix) return
     const fix: Fix = rec.fix
     setLastApplied({ recommendation: rec, before: structuredClone(active), at: new Date().toISOString() })
+    markNextChange('quick-fix', `Applied fix “${rec.title}”`)
     updateActive((ds) => applyFix(ds, fix))
     setPendingRerun(true)
   }, [active, updateActive])

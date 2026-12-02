@@ -119,7 +119,10 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     const canvas = neutral.scale['50']
     const fill = pickFillShade(primary, neutral.scale['950'], minText)
     const errorFill = pickFillShade(error, neutral.scale['950'], minText)
-    const link = firstShadeMeeting(primary.scale, canvas, minText, 'light')
+    // Links also sit on the tinted selection fill and its hover state, so the shade has to clear the darker of the two
+    const linkOnCanvas = firstShadeMeeting(primary.scale, canvas, minText, 'light')
+    const linkOnTint = firstShadeMeeting(primary.scale, primary.scale['100'], minText, 'light')
+    const link = Number(linkOnTint) > Number(linkOnCanvas) ? linkOnTint : linkOnCanvas
     const statusText = (f: ColorFamily) => firstShadeMeeting(f.scale, f.scale['50'], minText, 'light')
     const semantic: Record<string, string> = {
       'text.primary': ref(neutral, '900'),

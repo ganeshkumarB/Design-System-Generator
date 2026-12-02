@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { prefsStore } from '../../workspace/prefs'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignSystem } from '../../types/designSystem'
@@ -18,7 +19,7 @@ export default function CssPage({ onNavigate }: { onNavigate: (id: RouteId) => v
 
 function CssContent({ ds }: { ds: DesignSystem }) {
   const [selected, setSelected] = useState<Set<TokenCategory>>(() => new Set(TOKEN_CATEGORIES))
-  const [utilities, setUtilities] = useState(true)
+  const [utilities, setUtilities] = useState(() => prefsStore.get().export.utilities)
   const counts = useMemo(() => {
     const idx = buildTokenIndex(ds, ds.themes.find((t) => t.mode === 'light') ?? ds.themes[0])
     const map = new Map<TokenCategory, number>()
