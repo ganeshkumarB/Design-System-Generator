@@ -1,0 +1,238 @@
+import { SHADE_KEYS, type AccessibilityTarget, type ColorFamily, type SemanticGroup, type ShadeKey, type Theme } from '../types/designSystem'
+import { contrastRatio, firstShadeMeeting } from './color'
+
+export interface SemanticTokenDef {
+  name: string
+  group: SemanticGroup
+  description: string
+}
+
+/** Scalable `group.role[-modifier]` naming. The list is the contract for themes, previews and exports. */
+export const SEMANTIC_TOKEN_DEFS: SemanticTokenDef[] = [
+  { name: 'text.primary', group: 'text', description: 'Default text: headings, body copy, values' },
+  { name: 'text.secondary', group: 'text', description: 'Supporting copy, descriptions, table headers' },
+  { name: 'text.tertiary', group: 'text', description: 'Hints, metadata, placeholders' },
+  { name: 'text.disabled', group: 'text', description: 'Text inside disabled controls' },
+  { name: 'text.inverse', group: 'text', description: 'Text on inverse backgrounds and tooltips' },
+  { name: 'text.link', group: 'text', description: 'Inline links and text buttons' },
+  { name: 'text.on-primary', group: 'text', description: 'Text and icons on primary interactive fills' },
+  { name: 'text.success', group: 'text', description: 'Positive status text' },
+  { name: 'text.warning', group: 'text', description: 'Cautionary status text' },
+  { name: 'text.error', group: 'text', description: 'Error and validation text' },
+  { name: 'text.info', group: 'text', description: 'Informational status text' },
+
+  { name: 'background.canvas', group: 'background', description: 'Page background' },
+  { name: 'background.subtle', group: 'background', description: 'Section and sidebar backgrounds' },
+  { name: 'background.muted', group: 'background', description: 'Hover rows, wells, striped tables' },
+  { name: 'background.inverse', group: 'background', description: 'Tooltips, dark panels' },
+  { name: 'background.brand', group: 'background', description: 'Tinted brand surfaces, selected states' },
+
+  { name: 'surface.default', group: 'surface', description: 'Cards and panels on the canvas' },
+  { name: 'surface.raised', group: 'surface', description: 'Popovers, menus, raised cards' },
+  { name: 'surface.overlay', group: 'surface', description: 'Dialogs and modals' },
+  { name: 'surface.sunken', group: 'surface', description: 'Inset areas such as code blocks and inputs on cards' },
+
+  { name: 'border.subtle', group: 'border', description: 'Dividers inside components' },
+  { name: 'border.default', group: 'border', description: 'Card edges, input borders' },
+  { name: 'border.strong', group: 'border', description: 'Hovered inputs, emphasised separators' },
+  { name: 'border.inverse', group: 'border', description: 'Borders on inverse backgrounds' },
+
+  { name: 'interactive.primary', group: 'interactive', description: 'Primary buttons, active toggles, selected tabs' },
+  { name: 'interactive.primary-hover', group: 'interactive', description: 'Primary hover fill' },
+  { name: 'interactive.primary-active', group: 'interactive', description: 'Primary pressed fill' },
+  { name: 'interactive.primary-subtle', group: 'interactive', description: 'Tinted fill for secondary emphasis and selection' },
+  { name: 'interactive.primary-subtle-hover', group: 'interactive', description: 'Hover state for tinted fills' },
+  { name: 'interactive.secondary', group: 'interactive', description: 'Secondary accent (charts, highlights, badges)' },
+  { name: 'interactive.secondary-hover', group: 'interactive', description: 'Secondary accent hover' },
+  { name: 'interactive.neutral', group: 'interactive', description: 'Neutral control fill (secondary buttons, chips)' },
+  { name: 'interactive.neutral-hover', group: 'interactive', description: 'Neutral control hover' },
+
+  { name: 'feedback.success', group: 'feedback', description: 'Success icon and progress fill' },
+  { name: 'feedback.success-bg', group: 'feedback', description: 'Success alert and badge background' },
+  { name: 'feedback.success-border', group: 'feedback', description: 'Success alert border' },
+  { name: 'feedback.warning', group: 'feedback', description: 'Warning icon fill' },
+  { name: 'feedback.warning-bg', group: 'feedback', description: 'Warning alert and badge background' },
+  { name: 'feedback.warning-border', group: 'feedback', description: 'Warning alert border' },
+  { name: 'feedback.error', group: 'feedback', description: 'Error icon, destructive button fill, invalid input border' },
+  { name: 'feedback.error-hover', group: 'feedback', description: 'Destructive hover fill' },
+  { name: 'feedback.error-bg', group: 'feedback', description: 'Error alert and badge background' },
+  { name: 'feedback.error-border', group: 'feedback', description: 'Error alert border' },
+  { name: 'feedback.info', group: 'feedback', description: 'Info icon fill' },
+  { name: 'feedback.info-bg', group: 'feedback', description: 'Info alert and badge background' },
+  { name: 'feedback.info-border', group: 'feedback', description: 'Info alert border' },
+
+  { name: 'focus.ring', group: 'focus', description: 'Keyboard focus ring' },
+  { name: 'focus.ring-offset', group: 'focus', description: 'Gap colour between the ring and the control' },
+
+  { name: 'disabled.bg', group: 'disabled', description: 'Disabled control fill' },
+  { name: 'disabled.text', group: 'disabled', description: 'Disabled control text and icons' },
+  { name: 'disabled.border', group: 'disabled', description: 'Disabled control border' },
+]
+
+export const SEMANTIC_GROUPS: { id: SemanticGroup; name: string }[] = [
+  { id: 'text', name: 'Text' },
+  { id: 'background', name: 'Background' },
+  { id: 'surface', name: 'Surface' },
+  { id: 'border', name: 'Border' },
+  { id: 'interactive', name: 'Interactive' },
+  { id: 'feedback', name: 'Feedback' },
+  { id: 'focus', name: 'Focus' },
+  { id: 'disabled', name: 'Disabled' },
+]
+
+export function shadeStep(key: ShadeKey, offset: number): ShadeKey {
+  const i = SHADE_KEYS.indexOf(key)
+  return SHADE_KEYS[Math.min(SHADE_KEYS.length - 1, Math.max(0, i + offset))]
+}
+
+function familyByRole(colors: ColorFamily[], role: ColorFamily['role']): ColorFamily {
+  const f = colors.find((c) => c.role === role)
+  if (!f) throw new Error(`Design system is missing the ${role} colour family`)
+  return f
+}
+
+/**
+ * Choose the shade used for primary fills so that the label on it reaches the
+ * requested contrast. Prefers the brand's own seed shade; falls back to the
+ * lightest shade that works with white text.
+ */
+function pickFillShade(family: ColorFamily, darkText: string, min: number): { shade: ShadeKey; onFill: string } {
+  const seed = (SHADE_KEYS.find((k) => family.scale[k] === family.base) ?? '600') as ShadeKey
+  if (contrastRatio(family.scale[seed], '#ffffff') >= min) return { shade: seed, onFill: '#ffffff' }
+  if (contrastRatio(family.scale[seed], darkText) >= min) return { shade: seed, onFill: darkText }
+  return { shade: firstShadeMeeting(family.scale, '#ffffff', min, 'light'), onFill: '#ffffff' }
+}
+
+export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], accessibility: AccessibilityTarget): Theme {
+  const primary = familyByRole(colors, 'primary')
+  const secondary = familyByRole(colors, 'secondary')
+  const neutral = familyByRole(colors, 'neutral')
+  const success = familyByRole(colors, 'success')
+  const warning = familyByRole(colors, 'warning')
+  const error = familyByRole(colors, 'error')
+  const info = familyByRole(colors, 'info')
+  const minText = accessibility === 'aaa' ? 7 : 4.5
+  const ref = (f: ColorFamily, k: ShadeKey) => `${f.id}.${k}`
+
+  if (mode === 'light') {
+    const canvas = neutral.scale['50']
+    const fill = pickFillShade(primary, neutral.scale['950'], minText)
+    const link = firstShadeMeeting(primary.scale, canvas, minText, 'light')
+    const statusText = (f: ColorFamily) => firstShadeMeeting(f.scale, f.scale['50'], minText, 'light')
+    const semantic: Record<string, string> = {
+      'text.primary': ref(neutral, '900'),
+      'text.secondary': ref(neutral, accessibility === 'aaa' ? '700' : '600'),
+      'text.tertiary': ref(neutral, accessibility === 'aaa' ? '600' : '500'),
+      'text.disabled': ref(neutral, '400'),
+      'text.inverse': ref(neutral, '50'),
+      'text.link': ref(primary, link),
+      'text.on-primary': fill.onFill === '#ffffff' ? '#ffffff' : ref(neutral, '950'),
+      'text.success': ref(success, statusText(success)),
+      'text.warning': ref(warning, statusText(warning)),
+      'text.error': ref(error, statusText(error)),
+      'text.info': ref(info, statusText(info)),
+      'background.canvas': ref(neutral, '50'),
+      'background.subtle': ref(neutral, '100'),
+      'background.muted': ref(neutral, '200'),
+      'background.inverse': ref(neutral, '900'),
+      'background.brand': ref(primary, '50'),
+      'surface.default': '#ffffff',
+      'surface.raised': '#ffffff',
+      'surface.overlay': '#ffffff',
+      'surface.sunken': ref(neutral, '100'),
+      'border.subtle': ref(neutral, '200'),
+      'border.default': ref(neutral, '300'),
+      'border.strong': ref(neutral, '500'),
+      'border.inverse': ref(neutral, '700'),
+      'interactive.primary': ref(primary, fill.shade),
+      'interactive.primary-hover': ref(primary, shadeStep(fill.shade, 1)),
+      'interactive.primary-active': ref(primary, shadeStep(fill.shade, 2)),
+      'interactive.primary-subtle': ref(primary, '50'),
+      'interactive.primary-subtle-hover': ref(primary, '100'),
+      'interactive.secondary': ref(secondary, '600'),
+      'interactive.secondary-hover': ref(secondary, '700'),
+      'interactive.neutral': ref(neutral, '100'),
+      'interactive.neutral-hover': ref(neutral, '200'),
+      'feedback.success': ref(success, '600'),
+      'feedback.success-bg': ref(success, '50'),
+      'feedback.success-border': ref(success, '200'),
+      'feedback.warning': ref(warning, '500'),
+      'feedback.warning-bg': ref(warning, '50'),
+      'feedback.warning-border': ref(warning, '200'),
+      'feedback.error': ref(error, '600'),
+      'feedback.error-hover': ref(error, '700'),
+      'feedback.error-bg': ref(error, '50'),
+      'feedback.error-border': ref(error, '200'),
+      'feedback.info': ref(info, '600'),
+      'feedback.info-bg': ref(info, '50'),
+      'feedback.info-border': ref(info, '200'),
+      'focus.ring': ref(primary, '500'),
+      'focus.ring-offset': '#ffffff',
+      'disabled.bg': ref(neutral, '100'),
+      'disabled.text': ref(neutral, '400'),
+      'disabled.border': ref(neutral, '200'),
+    }
+    return { id: 'light', name: 'Light', mode, semantic, removable: false }
+  }
+
+  const canvas = neutral.scale['950']
+  const fill = pickFillShade(primary, neutral.scale['950'], minText)
+  // On dark canvases a lighter fill usually reads better; move one step up if the label still passes
+  const darkFill = contrastRatio(primary.scale[shadeStep(fill.shade, -1)], fill.onFill) >= minText ? shadeStep(fill.shade, -1) : fill.shade
+  const link = firstShadeMeeting(primary.scale, canvas, minText, 'dark')
+  const statusText = (f: ColorFamily) => firstShadeMeeting(f.scale, f.scale['950'], minText, 'dark')
+  const semantic: Record<string, string> = {
+    'text.primary': ref(neutral, '50'),
+    'text.secondary': ref(neutral, '300'),
+    'text.tertiary': ref(neutral, '400'),
+    'text.disabled': ref(neutral, '600'),
+    'text.inverse': ref(neutral, '900'),
+    'text.link': ref(primary, link),
+    'text.on-primary': fill.onFill === '#ffffff' ? '#ffffff' : ref(neutral, '950'),
+    'text.success': ref(success, statusText(success)),
+    'text.warning': ref(warning, statusText(warning)),
+    'text.error': ref(error, statusText(error)),
+    'text.info': ref(info, statusText(info)),
+    'background.canvas': ref(neutral, '950'),
+    'background.subtle': ref(neutral, '900'),
+    'background.muted': ref(neutral, '800'),
+    'background.inverse': ref(neutral, '50'),
+    'background.brand': ref(primary, '950'),
+    'surface.default': ref(neutral, '900'),
+    'surface.raised': ref(neutral, '800'),
+    'surface.overlay': ref(neutral, '800'),
+    'surface.sunken': ref(neutral, '950'),
+    'border.subtle': ref(neutral, '800'),
+    'border.default': ref(neutral, '700'),
+    'border.strong': ref(neutral, '500'),
+    'border.inverse': ref(neutral, '300'),
+    'interactive.primary': ref(primary, darkFill),
+    'interactive.primary-hover': ref(primary, shadeStep(darkFill, -1)),
+    'interactive.primary-active': ref(primary, shadeStep(darkFill, -2)),
+    'interactive.primary-subtle': ref(primary, '950'),
+    'interactive.primary-subtle-hover': ref(primary, '900'),
+    'interactive.secondary': ref(secondary, '400'),
+    'interactive.secondary-hover': ref(secondary, '300'),
+    'interactive.neutral': ref(neutral, '800'),
+    'interactive.neutral-hover': ref(neutral, '700'),
+    'feedback.success': ref(success, '400'),
+    'feedback.success-bg': ref(success, '950'),
+    'feedback.success-border': ref(success, '800'),
+    'feedback.warning': ref(warning, '400'),
+    'feedback.warning-bg': ref(warning, '950'),
+    'feedback.warning-border': ref(warning, '800'),
+    'feedback.error': ref(error, '500'),
+    'feedback.error-hover': ref(error, '400'),
+    'feedback.error-bg': ref(error, '950'),
+    'feedback.error-border': ref(error, '800'),
+    'feedback.info': ref(info, '400'),
+    'feedback.info-bg': ref(info, '950'),
+    'feedback.info-border': ref(info, '800'),
+    'focus.ring': ref(primary, '400'),
+    'focus.ring-offset': ref(neutral, '950'),
+    'disabled.bg': ref(neutral, '800'),
+    'disabled.text': ref(neutral, '600'),
+    'disabled.border': ref(neutral, '700'),
+  }
+  return { id: 'dark', name: 'Dark', mode, semantic, removable: false }
+}
