@@ -1,0 +1,10 @@
+{
+  "name": "Design System Generator · Tokens to Variables",
+  "id": "dsg-tokens-to-variables",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

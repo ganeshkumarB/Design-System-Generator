@@ -31,7 +31,8 @@ export function Sidebar({ route, onNavigate, collapsed, onOpenProfile }: { route
             {!collapsed && <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-4">{group.label}</p>}
             <ul className="flex flex-col gap-0.5">
               {group.items.map((item) => {
-                const active = item.id === route
+                // Routes without their own entry light up their parent (analysis results live under History)
+                const active = item.id === route || (route === 'analysis' && item.id === 'analyses')
                 const Icon = item.icon
                 return (
                   <li key={item.id}>

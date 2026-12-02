@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Accessibility, Blocks, BookOpen, Braces, Brain, Code2, Database, FileCode2, FileJson2, FlaskConical, LayoutDashboard, Package, Palette, Ruler, Sparkles, SunMoon, Type, Wand2, Wind } from 'lucide-react'
+import { Accessibility, ArrowLeftRight, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem { id: RouteId; label: string; icon: LucideIcon; description: string }
@@ -19,6 +19,41 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'playground', label: 'Playground', icon: FlaskConical, description: 'Configure one component live, edit its colours and copy the code' },
       { id: 'themes', label: 'Themes', icon: SunMoon, description: 'Light, dark and custom themes' },
       { id: 'guidelines', label: 'Guidelines', icon: BookOpen, description: 'Generated documentation' },
+    ],
+  },
+  {
+    id: 'analyzer',
+    label: 'Reference Analyzer',
+    items: [
+      { id: 'analyze-web', label: 'Analyze Website', icon: Globe, description: 'Read permitted HTML and CSS from a URL' },
+      { id: 'analyze-image', label: 'Analyze Screenshot', icon: ImageUp, description: 'Extract colours, type, layout and components from screenshots' },
+      { id: 'analyses', label: 'Analysis History', icon: History, description: 'Reopen or delete previous analyses' },
+      { id: 'extracted', label: 'Extracted Systems', icon: Layers, description: 'Design systems generated from analyses' },
+    ],
+  },
+  {
+    id: 'generator',
+    label: 'Component Generator',
+    items: [
+      { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens' },
+      { id: 'cg-library', label: 'My Components', icon: Library, description: 'Saved custom components' },
+      { id: 'cg-templates', label: 'Component Templates', icon: LayoutTemplate, description: 'Start from a template' },
+      { id: 'cg-composition', label: 'Composition Builder', icon: Boxes, description: 'Combine components into larger ones' },
+      { id: 'cg-export', label: 'Code Export', icon: FileOutput, description: 'React, CSS and HTML for custom components' },
+    ],
+  },
+  {
+    id: 'figma',
+    label: 'Figma Workflow',
+    items: [
+      { id: 'figma-overview', label: 'Overview', icon: PenTool, description: 'Connection status and workflow' },
+      { id: 'figma-import', label: 'Import Tokens', icon: FileInput, description: 'Review and apply token JSON' },
+      { id: 'figma-export', label: 'Export Tokens', icon: FileJson2, description: 'W3C, Tokens Studio, JSON and CSS' },
+      { id: 'figma-variables', label: 'Variable Mapping', icon: Variable, description: 'Tokens to Figma variables' },
+      { id: 'figma-components', label: 'Component Mapping', icon: ArrowLeftRight, description: 'Components to Figma definitions' },
+      { id: 'figma-sync', label: 'Sync Manager', icon: GitCompareArrows, description: 'Compare local with an imported snapshot' },
+      { id: 'figma-history', label: 'Change History', icon: ScrollText, description: 'Token changes and snapshots' },
+      { id: 'figma-handoff', label: 'Developer Handoff', icon: Gauge, description: 'Specs and references for engineers' },
     ],
   },
   {
@@ -52,4 +87,6 @@ export const NAV_GROUPS: NavGroup[] = [
 ]
 
 export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
-export const navItem = (id: RouteId) => NAV_ITEMS.find((i) => i.id === id) ?? NAV_ITEMS[0]
+/** Routes reachable without a sidebar entry */
+const HIDDEN_ITEMS: NavItem[] = [{ id: 'analysis', label: 'Analysis results', icon: ScanSearch, description: 'Results of one reference analysis' }]
+export const navItem = (id: RouteId) => NAV_ITEMS.find((i) => i.id === id) ?? HIDDEN_ITEMS.find((i) => i.id === id) ?? NAV_ITEMS[0]

@@ -1,0 +1,14 @@
+{
+  "name": "dsg-figma-plugin",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Creates Figma variables from W3C or Tokens Studio JSON exported by Design System Generator. Runs entirely inside Figma; no network access.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').mkdirSync('dist',{recursive:true});require('fs').copyFileSync('src/ui.html','dist/ui.html')\"",
+    "watch": "tsc -p tsconfig.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.6.0"
+  }
+}

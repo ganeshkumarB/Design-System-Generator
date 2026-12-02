@@ -245,6 +245,8 @@ export interface DesignSystem {
   themes: Theme[]
   activeThemeId: string
   guidelines: GuidelineSection[]
+  /** Where the system came from when it was not typed in by hand */
+  source?: { kind: 'analysis'; analysisId: string; reference: string; createdAt: string }
 }
 
 /** Flattened token used by the token table and exporters */

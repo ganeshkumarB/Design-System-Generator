@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "lib": ["es2020"],
+    "module": "es2020",
+    "moduleDetection": "auto",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "skipLibCheck": true,
+    "types": [],
+    "typeRoots": [],
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "files": ["src/types.ts", "src/code.ts"]
+}

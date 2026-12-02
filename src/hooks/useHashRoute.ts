@@ -5,8 +5,11 @@ export type RouteId =
   | 'accessibility' | 'intelligence'
   | 'handoff' | 'tokens' | 'css' | 'json' | 'tailwind' | 'code' | 'docs'
   | 'systems'
+  | 'analyze-web' | 'analyze-image' | 'analysis' | 'analyses' | 'extracted'
+  | 'cg-builder' | 'cg-library' | 'cg-templates' | 'cg-composition' | 'cg-export'
+  | 'figma-overview' | 'figma-import' | 'figma-export' | 'figma-variables' | 'figma-components' | 'figma-sync' | 'figma-history' | 'figma-handoff'
 
-export const ROUTE_IDS: RouteId[] = ['generate', 'overview', 'colors', 'typography', 'spacing', 'components', 'playground', 'themes', 'guidelines', 'accessibility', 'intelligence', 'handoff', 'tokens', 'css', 'json', 'tailwind', 'code', 'docs', 'systems']
+export const ROUTE_IDS: RouteId[] = ['generate', 'overview', 'colors', 'typography', 'spacing', 'components', 'playground', 'themes', 'guidelines', 'accessibility', 'intelligence', 'handoff', 'tokens', 'css', 'json', 'tailwind', 'code', 'docs', 'systems', 'analyze-web', 'analyze-image', 'analysis', 'analyses', 'extracted', 'cg-builder', 'cg-library', 'cg-templates', 'cg-composition', 'cg-export', 'figma-overview', 'figma-import', 'figma-export', 'figma-variables', 'figma-components', 'figma-sync', 'figma-history', 'figma-handoff']
 
 function parse(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]

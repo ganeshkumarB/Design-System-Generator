@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tokens to variables</title>
+<style>
+  :root {
+    --bg: var(--figma-color-bg, #fff);
+    --fg: var(--figma-color-text, #1e1e1e);
+    --fg-2: var(--figma-color-text-secondary, #6b6b6b);
+    --border: var(--figma-color-border, #e5e5e5);
+    --accent: var(--figma-color-bg-brand, #0d99ff);
+    --accent-fg: var(--figma-color-text-onbrand, #fff);
+    --ok: var(--figma-color-text-success, #1b8a3a);
+    --warn: var(--figma-color-text-warning, #a15c00);
+    --err: var(--figma-color-text-danger, #c42b1c);
+    --well: var(--figma-color-bg-secondary, #f5f5f5);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px 14px 16px; font: 11px/1.45 Inter, system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); }
+  h1 { font-size: 12px; margin: 0 0 2px; }
+  p { margin: 0; color: var(--fg-2); }
+  section { margin-top: 12px; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  textarea { width: 100%; min-height: 132px; resize: vertical; font: 10.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--fg); }
+  textarea:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > * { min-width: 0; }
+  input[type="text"] { flex: 1; height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--fg); font: inherit; }
+  input[type="file"] { font: inherit; color: var(--fg-2); max-width: 100%; }
+  button { height: 28px; padding: 0 10px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .stat { background: var(--well); border-radius: 4px; padding: 6px 8px; }
+  .stat b { display: block; font-size: 14px; }
+  .stat span { color: var(--fg-2); }
+  #log { background: var(--well); border-radius: 4px; padding: 8px; max-height: 190px; overflow: auto; font: 10.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  #log:empty::before { content: 'Results appear here.'; color: var(--fg-2); font-family: Inter, system-ui, sans-serif; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+  .note { margin-top: 12px; padding: 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--fg-2); }
+  .check { display: flex; gap: 6px; align-items: center; font-weight: 500; }
+  @media (prefers-reduced-motion: no-preference) { button { transition: background-color .12s; } }
+</style>
+</head>
+<body>
+  <h1>Tokens to variables</h1>
+  <p>Paste or open the W3C or Tokens Studio JSON exported by Design System Generator. Values are read in this window and sent to the Figma sandbox only.</p>
+
+  <section>
+    <label for="json">Token JSON</label>
+    <textarea id="json" spellcheck="false" placeholder='{ "color": { "primary": { "500": { "$type": "color", "$value": "#6d28d9" } } } }'></textarea>
+    <div class="row" style="margin-top:6px">
+      <input id="file" type="file" accept=".json,application/json" aria-label="Open a JSON file" />
+      <button id="validate" type="button">Validate</button>
+    </div>
+  </section>
+
+  <section>
+    <div id="summary" class="summary" aria-live="polite"></div>
+    <p id="detect" style="margin-top:6px"></p>
+  </section>
+
+  <section>
+    <div class="row">
+      <label for="collection" style="margin:0">Collection</label>
+      <input id="collection" type="text" value="Tokens" />
+      <label class="check"><input id="dry" type="checkbox" /> Dry run</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="create" class="primary" type="button" disabled>Create variables</button>
+      <button id="read" type="button">Read selection</button>
+      <button id="apply" type="button">Bind selection</button>
+    </div>
+  </section>
+
+  <section>
+    <label for="log">Results</label>
+    <div id="log" role="log" aria-live="polite"></div>
+  </section>
+
+  <p class="note">Nothing leaves Figma: this plugin has no network access and stores nothing. Shadows and composite typography cannot become variables and are reported as unsupported.</p>
+
+<script>
+(function () {
+  'use strict'
+  var $ = function (id) { return document.getElementById(id) }
+  var state = { tokens: [], modes: [] }
+
+  /* ---------------- parsing (mirrors src/figma/import in the app, trimmed) ---------------- */
+  var isObj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v) }
+  var W3C = { color: 'color', dimension: 'dimension', fontFamily: 'fontFamily', fontWeight: 'fontWeight', number: 'number', shadow: 'shadow', typography: 'typography', opacity: 'opacity', border: 'border' }
+  var TS = { color: 'color', dimension: 'dimension', spacing: 'dimension', sizing: 'dimension', borderRadius: 'dimension', borderWidth: 'border', fontFamilies: 'fontFamily', fontWeights: 'fontWeight', fontSizes: 'dimension', lineHeights: 'number', letterSpacing: 'dimension', paragraphSpacing: 'dimension', boxShadow: 'shadow', typography: 'typography', opacity: 'opacity', number: 'number', other: 'other' }
+
+  function inferType(v) {
+    if (typeof v === 'number') return 'number'
+    if (typeof v !== 'string') return 'other'
+    if (/^#([0-9a-f]{3,8})$/i.test(v) || /^rgba?\(/i.test(v) || v === 'transparent') return 'color'
+    if (/^-?\d*\.?\d+(px|rem|em|%)$/.test(v)) return 'dimension'
+    if (/^-?\d*\.?\d+$/.test(v)) return 'number'
+    return 'other'
+  }
+  function normType(declared, value) { return (declared && (W3C[declared] || TS[declared])) || inferType(value) }
+
+  function flatten(path, value, type, mode, out) {
+    if (type === 'shadow' || (isObj(value) && 'blur' in value && 'color' in value) || (Array.isArray(value) && value.length && isObj(value[0]) && 'blur' in value[0])) { out.push({ path: path, value: JSON.stringify(value), type: 'shadow', mode: mode }); return }
+    if (isObj(value) && (type === 'typography' || ('fontSize' in value && 'fontFamily' in value))) {
+      out.push({ path: path, value: '(composite)', type: 'typography', mode: mode })
+      Object.keys(value).forEach(function (k) {
+        var sub = k === 'fontFamily' ? 'fontFamily' : k === 'fontWeight' ? 'fontWeight' : k === 'lineHeight' ? normType(undefined, value[k]) : 'dimension'
+        out.push({ path: path + '.' + k, value: value[k], type: sub, mode: mode })
+      })
+      return
+    }
+    out.push({ path: path, value: value, type: type, mode: mode })
+  }
+
+  function walkW3c(node, path, inherited, mode, out) {
+    if (!isObj(node)) return
+    if ('$value' in node) { var t = normType(node.$type || inherited, node.$value); flatten(path, node.$value, t, mode, out); return }
+    var type = node.$type || inherited
+    Object.keys(node).forEach(function (k) {
+      if (k.charAt(0) === '$') return
+      var childPath = path ? path + '.' + k : k
+      var childMode = !path && (k === 'theme' || k === 'themes') ? '__theme__' : mode === '__theme__' ? k : mode
+      walkW3c(node[k], childPath, type, childMode, out)
+    })
+  }
+  function walkTs(node, path, mode, out) {
+    if (!isObj(node)) return
+    if ('value' in node && (typeof node.type === 'string' || !isObj(node.value))) { flatten(path, node.value, normType(node.type, node.value), mode, out); return }
+    Object.keys(node).forEach(function (k) { walkTs(node[k], path ? path + '.' + k : k, mode, out) })
+  }
+
+  function detect(json) {
+    if (!isObj(json)) return 'unknown'
+    if ('$themes' in json || '$metadata' in json) return 'tokens-studio'
+    var s = JSON.stringify(json)
+    if (s.indexOf('"$value"') !== -1) return 'w3c'
+    if (/"value":/.test(s) && /"type":/.test(s)) return 'tokens-studio'
+    return 'unknown'
+  }
+
+  /** W3C `theme.<id>.x.y` → `color.x.y` in mode <id>; Tokens Studio theme sets → mode by set name; strips `theme-` prefix */
+  function parse(text) {
+    var json = JSON.parse(text)
+    var format = detect(json)
+    var raw = []
+    if (format === 'w3c') walkW3c(json, '', undefined, undefined, raw)
+    else if (format === 'tokens-studio') {
+      Object.keys(json).forEach(function (set) {
+        if (set.charAt(0) === '$' || !isObj(json[set])) return
+        var mode = set === 'global' || set === 'base' ? undefined : set.replace(/^themes?[-_. ]/, '')
+        walkTs(json[set], '', mode, raw)
+      })
+    } else throw new Error('Unrecognised format: expected W3C ($value) or Tokens Studio (value/type) JSON')
+
+    // Resolve aliases inside the file so the sandbox gets literals where possible; keep the alias for variable linking
+    var byPath = {}
+    raw.forEach(function (r) { byPath[r.path] = byPath[r.path] || r })
+    var tokens = raw.filter(function (r) { return r.value !== '' && r.value !== null && r.value !== undefined }).map(function (r) {
+      var path = r.path, mode = r.mode === '__theme__' ? undefined : r.mode
+      var m = /^themes?\.([^.]+)\.(.+)$/.exec(path)
+      if (m) { path = 'color.' + m[2]; mode = m[1] }
+      var val = r.value
+      if (typeof val === 'string' && /^\{[^{}]+\}$/.test(val.trim())) {
+        var ref = val.trim().slice(1, -1)
+        var target = byPath[ref]
+        if (!target || typeof target.value === 'object') val = '{' + ref.replace(/^themes?\.[^.]+\./, 'color.') + '}'
+        else val = '{' + ref + '}'
+      }
+      return { path: path, value: val, type: r.type, mode: mode }
+    })
+    var modes = []
+    tokens.forEach(function (t) { if (t.mode && modes.indexOf(t.mode) === -1) modes.push(t.mode) })
+    return { format: format, tokens: tokens, modes: modes }
+  }
+
+  /* ---------------- UI ---------------- */
+  function log(lines, cls) {
+    var el = $('log')
+    lines.forEach(function (l) { var d = document.createElement('div'); if (cls) d.className = cls; d.textContent = l; el.appendChild(d) })
+    el.scrollTop = el.scrollHeight
+  }
+  function clearLog() { $('log').textContent = '' }
+
+  function summarize(parsed) {
+    var counts = {}
+    parsed.tokens.forEach(function (t) { counts[t.type] = (counts[t.type] || 0) + 1 })
+    var html = ''
+    Object.keys(counts).sort().forEach(function (k) { html += '<div class="stat"><b>' + counts[k] + '</b><span>' + k + '</span></div>' })
+    html += '<div class="stat"><b>' + parsed.modes.length + '</b><span>mode' + (parsed.modes.length === 1 ? '' : 's') + '</span></div>'
+    $('summary').innerHTML = html
+    var aliases = parsed.tokens.filter(function (t) { return typeof t.value === 'string' && t.value.charAt(0) === '{' }).length
+    var unsupported = parsed.tokens.filter(function (t) { return t.type === 'shadow' || t.type === 'typography' }).length
+    $('detect').textContent = 'Detected ' + (parsed.format === 'w3c' ? 'W3C Design Tokens' : 'Tokens Studio') + ' · ' + parsed.tokens.length + ' tokens · ' + aliases + ' aliases' + (parsed.modes.length ? ' · modes: ' + parsed.modes.join(', ') : '') + (unsupported ? ' · ' + unsupported + ' unsupported (shadow/typography)' : '')
+  }
+
+  function validate() {
+    clearLog()
+    $('summary').innerHTML = ''
+    $('detect').textContent = ''
+    $('create').disabled = true
+    var text = $('json').value.trim()
+    if (!text) { log(['Paste or open a JSON file first.'], 'warn'); return null }
+    try {
+      var parsed = parse(text)
+      if (!parsed.tokens.length) { log(['No tokens found in the file.'], 'err'); return null }
+      state.tokens = parsed.tokens
+      state.modes = parsed.modes
+      summarize(parsed)
+      $('create').disabled = false
+      log(['Valid. ' + parsed.tokens.length + ' tokens ready.'], 'ok')
+      return parsed
+    } catch (e) {
+      log([String(e && e.message ? e.message : e)], 'err')
+      return null
+    }
+  }
+
+  // Exposed for tests outside Figma (node); harmless inside the plugin iframe
+  window.__dsgParse = parse
+
+  $('validate').addEventListener('click', validate)
+  $('json').addEventListener('input', function () { $('create').disabled = true })
+  $('file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]
+    if (!f) return
+    var reader = new FileReader()
+    reader.onload = function () { $('json').value = String(reader.result || ''); validate() }
+    reader.readAsText(f)
+  })
+  $('create').addEventListener('click', function () {
+    if (!state.tokens.length && !validate()) return
+    clearLog()
+    log([($('dry').checked ? 'Dry run: ' : '') + 'Sending ' + state.tokens.length + ' tokens…'])
+    parent.postMessage({ pluginMessage: { type: 'import-tokens', tokens: state.tokens, collectionName: $('collection').value.trim() || 'Tokens', modes: state.modes, dryRun: $('dry').checked } }, '*')
+  })
+  $('read').addEventListener('click', function () { clearLog(); parent.postMessage({ pluginMessage: { type: 'read-selection' } }, '*') })
+  $('apply').addEventListener('click', function () { clearLog(); parent.postMessage({ pluginMessage: { type: 'apply-to-selection', collectionName: $('collection').value.trim() || 'Tokens' } }, '*') })
+
+  window.onmessage = function (event) {
+    var msg = event.data && event.data.pluginMessage
+    if (!msg) return
+    if (msg.type === 'import-result') {
+      log([(msg.dryRun ? 'Dry run · ' : '') + msg.created + ' created · ' + msg.updated + ' updated · ' + msg.aliases + ' aliases · ' + msg.skipped + ' skipped · ' + msg.unsupported + ' unsupported'], msg.skipped || msg.unsupported ? 'warn' : 'ok')
+      log(msg.messages)
+    } else if (msg.type === 'selection-report') {
+      if (!msg.nodes.length) { log(['Nothing selected.'], 'warn'); return }
+      msg.nodes.forEach(function (n) {
+        log([n.name + ' (' + n.nodeType + ')' +
+          (n.fills.length ? '\n  fills: ' + n.fills.join(', ') : '') +
+          (n.strokes.length ? '\n  strokes: ' + n.strokes.join(', ') : '') +
+          (n.cornerRadius !== null ? '\n  radius: ' + n.cornerRadius : '') +
+          (n.fontSize !== null ? '\n  font size: ' + n.fontSize : '') +
+          (n.itemSpacing !== null ? '\n  item spacing: ' + n.itemSpacing : '') +
+          (n.bound.length ? '\n  bound: ' + n.bound.join(', ') : '')])
+      })
+    } else if (msg.type === 'apply-result') {
+      log([msg.bound + ' layer' + (msg.bound === 1 ? '' : 's') + ' bound · ' + msg.skipped + ' skipped'], msg.bound ? 'ok' : 'warn')
+      log(msg.messages)
+    } else if (msg.type === 'error') {
+      log(['Error: ' + msg.message], 'err')
+    }
+  }
+})()
+</script>
+</body>
+</html>

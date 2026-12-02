@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import type { DesignSystem } from '../types/designSystem'
 import { createBlankSystem, createExampleSystem, migrateSystem } from '../engine/generator'
 import { newId } from '../utils/id'
+import { useChangeTracking } from './changeTracking'
 
 const STORAGE_KEY = 'dsg.systems.v1'
 const ACTIVE_KEY = 'dsg.activeId.v1'
@@ -194,6 +195,8 @@ export function DesignSystemProvider({ children }: { children: ReactNode }) {
     window.addEventListener('beforeunload', flush)
     return () => { window.removeEventListener('pagehide', flush); window.removeEventListener('beforeunload', flush) }
   }, [])
+
+  useChangeTracking(state.systems)
 
   const active = state.systems.find((s) => s.id === state.activeId) ?? state.systems[0]
   const activeTheme = active.themes.find((t) => t.id === active.activeThemeId) ?? active.themes[0]
