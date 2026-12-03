@@ -24,7 +24,7 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 
 ## How things were checked
 
-- **auto**: a vitest test exercises the logic. 1,267 tests in 41 files pass (`npm test`).
+- **auto**: a vitest test exercises the logic. 1,285 tests in 42 files pass (`npm test`).
 - **browser**: the behaviour was driven in the running app (Chromium, dev server) and its result read from the page or from storage. Clicks were mostly dispatched by script, so pointer and touch feel were not judged.
 - **typecheck only**: compiles under `tsc -b`, never executed.
 - **Never verified for any milestone:** real clipboard contents, native file-picker uploads, the contents of downloaded files on disk, screen readers, a full keyboard-only walkthrough, real phones or tablets, browsers other than Chromium, and the Figma runtime.
@@ -39,6 +39,28 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 - **Systems.** Archived projects are marked and offer Restore instead of Open. `updatedAt` is no longer changed by favourite, archive or status.
 - **Guidelines.** Sections can be deep linked (`#/guidelines?s=<id>`); the contents list uses the same active style as the rest of the app.
 - **Token counts** on Home, Systems and the export pages use one rule.
+- **Scan notes.** The scan bar no longer shows every warning as an error. Notes that lower the counts (unmatched import sources, skipped files, parse errors) are amber with what to do about them; harmless ones (empty files, aliases resolved by convention, partially analysed components) are neutral and say the counts are complete. `pages/Codebase/helpers.ts:scanNotes`, tested by unit tests and in the browser on the webportal scan.
+
+## Value consolidation (codebase upgrade, phase 1)
+
+Written by the session that built it, from checks it ran on 2026-12-03. The page (`#/gv-consolidate`, Governance, after Token Usage) answers "how many colours and font sizes does the product use, which are duplicates, and which could be one". It is read-only: it builds a plan you review and export, and never changes code. Phases 2 to 4 (patch export, template previews, component replacement) are not built.
+
+Browser QA ran on the user's saved webportal-DEV_MASTER scan (3,242 components, Vue). That scan predates style facts, so only colours appear (348 distinct, 770 uses; 144 after merging at Balanced); font sizes, weights and families were checked by tests only. Exports were intercepted in the page; no file was written to disk. Test choices were reset and the scan in view switched back to vue-portal afterwards.
+
+| Feature | Status | Evidence (path:symbol) | Tested | Limitations |
+|---|---|---|---|---|
+| Inventory per family: literals and product variables merged by normalised value, with every spelling, uses, variables, files, components, roles | Implemented | governance/consolidate.ts:collectEntries · tokens.ts (HardcodedValue.spellings) | auto (Vue SFC + SCSS fixture through scanProduct) · browser | Spellings are capped at 8 per value; scans before this change record one example |
+| Same value written more than one way | Implemented | buildFamilyReport (summary.sameValueManyWays) | auto · browser | — |
+| Near-duplicate groups: most used value leads, members within the strictness limit of the leader | Implemented | groupEntries · distance · THRESHOLD | auto (the product's reds split into 3 groups) · browser | Greedy and order-dependent by design; deterministic for the same scan |
+| Colour rules: OKLab ΔE; different opacity never merges; a grey never merges with a tint; tints merge only within 30° of hue | Implemented | distance · sameColourKind (TINT_CHROMA 0.01, MAX_HUE_GAP 30) | auto · browser | Added during QA: before, a 36-value "grey" group swallowed error, info and warning backgrounds |
+| Size, weight and family rules: Balanced merges within 0.5 px (13 and 13.5), Broad within 1 px and one weight step; families only when equal | Implemented | THRESHOLD · STRICTNESS_HELP | auto | Not seen in the browser: the saved scan has no font facts |
+| Strictness: Strict, Balanced, Broad | Implemented | ConsolidationPage.tsx (SegmentedControl) | browser (groups 60 / 77 / 52; after 230 / 145 / 78) | — |
+| Target per group: equal design token, then a close one, then the product's variable, then the most used value; ties go to the token named for the group's role, and "on-" tokens lose ties | Implemented | suggestTarget · systemTargets (up to 3 tokens per value) · ROLE_IN_TOKEN | auto · browser (white → color.surface.default, near-black → color.neutral.950) | Old scans record no CSS property, so no role; the card says when several tokens hold the value |
+| Choose a target, keep a value apart, put it back, reset; saved per scanned source | Implemented | governance/store.ts:setConsolidation · `dsg.governance.consolidation.v1` | browser (stored, survived reload, reset to `{}`) | Focus moves to the group heading after Keep apart |
+| Filters: groups to merge, same value more than one way, every value; hue; search | Implemented | FamilyView | browser (Red: 6 groups including the two error-red families and the error tints) | Hue filter is for colours only |
+| Export plan as Markdown, JSON (`dsg-consolidation` v1) and CSV, with the choices applied | Implemented | planMarkdown · planJson · planCsv | auto · browser (intercepted; white group's chosen target present in JSON) | Logged to the activity timeline and governance history |
+| Old-scan notice | Implemented | ConsolidationPage.tsx (noStyleFacts) · GovernanceHeader | browser | — |
+| Responsive | Implemented | — | browser (440 and 1440 px, no sideways scroll) | Member tables scroll inside the card below about 860 px. Added during QA: an `sr-only` header widened the page |
 
 ## Milestone 12 · Design-to-Code Studio
 

@@ -48,6 +48,7 @@ const pages: Record<RouteId, React.LazyExoticComponent<React.ComponentType<PageP
   'gv-health': lazy(() => import('./pages/Governance/HealthPage')),
   'gv-drift': lazy(() => import('./pages/Governance/DriftPage')),
   'gv-tokens': lazy(() => import('./pages/Governance/TokensPage')),
+  'gv-consolidate': lazy(() => import('./pages/Governance/ConsolidationPage')),
   'gv-duplicates': lazy(() => import('./pages/Governance/DuplicatesPage')),
   'gv-impact': lazy(() => import('./pages/Governance/ImpactPage')),
   'gv-rules': lazy(() => import('./pages/Governance/RulesPage')),

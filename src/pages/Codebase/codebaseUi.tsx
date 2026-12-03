@@ -1,11 +1,11 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, ChevronsUpDown, ExternalLink, FolderSearch, Loader2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, ExternalLink, FolderSearch, Info, Loader2, TriangleAlert } from 'lucide-react'
 import type { PageProps } from '../../App'
 import { codebaseStore } from '../../codebase/store'
 import type { AnalysisStatus, ScanResult, ScanSource, ScanSummary, ScannedComponent } from '../../codebase/types'
 import { Badge, Button, CopyButton, EmptyState, PageHeader, Select } from '../../components/common'
 import { cx } from '../../utils/format'
-import { SOURCE_KIND_LABEL, STATUS_HELP, STATUS_LABEL, cbHref, formatDateTime, middleTruncate, plural, scanOptionLabel, sourceLink } from './helpers'
+import { SOURCE_KIND_LABEL, STATUS_HELP, STATUS_LABEL, cbHref, formatDateTime, middleTruncate, plural, scanNotes, scanOptionLabel, sourceLink, type ScanNote } from './helpers'
 import { CB_ROUTE } from './routes'
 import { useCodebase, type CodebaseContext } from './useCodebase'
 
@@ -68,14 +68,12 @@ export function ScanSwitcher({ summaries, activeId, className }: { summaries: Sc
   )
 }
 
-/** One line that says which scan every number on the page comes from, with anything the engine could not analyse */
+/** One line that says which scan every number on the page comes from, with what the engine could not analyse */
 export function ScanBar({ scan, summaries, className }: { scan: ScanResult; summaries: ScanSummary[]; className?: string }) {
-  const parseErrors = scan.files.filter((f) => f.error)
-  const parts = [
-    parseErrors.length ? `${plural(parseErrors.length, 'file')} could not be parsed` : '',
-    scan.unsupported.length ? `${plural(scan.unsupported.length, 'file or construct', 'files or constructs')} not analysed` : '',
-    scan.warnings.length ? plural(scan.warnings.length, 'warning') : '',
-  ].filter(Boolean)
+  const { gaps, notes } = useMemo(() => scanNotes(scan), [scan])
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const total = gaps.length + notes.length
   return (
     <section aria-label="Scan in view" className={cx('mb-4 rounded-card border border-line bg-surface px-4 py-3', className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -87,24 +85,59 @@ export function ScanBar({ scan, summaries, className }: { scan: ScanResult; summ
           <span className="mx-1.5 text-ink-3" aria-hidden>·</span><span className="tabular">{plural(scan.stats.usages, 'usage')}</span>
           <span className="mx-1.5 text-ink-3" aria-hidden>·</span><span className="tabular">{plural(scan.stats.parsedFiles, 'file')} analysed of {scan.stats.files.toLocaleString()}</span>
         </p>
-        {summaries.length > 1 && <ScanSwitcher summaries={summaries} activeId={scan.id} />}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          {total > 0 && (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setOpen(!open)}
+              className={cx('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500',
+                gaps.length ? 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-line text-ink-2 hover:bg-slate-50')}
+            >
+              {gaps.length ? <TriangleAlert size={12} aria-hidden /> : <Info size={12} aria-hidden />}
+              {gaps.length ? `Counts may be low · ${plural(total, 'scan note')}` : plural(total, 'scan note')}
+              <ChevronDown size={12} aria-hidden className={cx('motion-safe:transition-transform', open && 'rotate-180')} />
+            </button>
+          )}
+          {summaries.length > 1 && <ScanSwitcher summaries={summaries} activeId={scan.id} />}
+        </div>
       </div>
-      {parts.length > 0 && (
-        <details className="mt-2 border-t border-line pt-2 text-[12px] text-ink-2">
-          <summary className="cursor-pointer font-medium text-amber-800">
-            <TriangleAlert size={12} aria-hidden className="mr-1 inline -translate-y-px" />
-            This scan is incomplete in places: {parts.join(', ')}. Counts may be lower than in the real project.
-          </summary>
-          <ul className="scrollbar-thin mt-2 max-h-[180px] space-y-1 overflow-y-auto pl-4">
-            {scan.warnings.map((w, i) => <li key={`w${i}`} className="list-disc">{w}</li>)}
-            {parseErrors.slice(0, 200).map((f) => <li key={`e${f.path}`} className="list-disc"><span className="font-mono text-[11.5px] [overflow-wrap:anywhere]">{f.path}</span>: {f.error}</li>)}
-            {parseErrors.length > 200 && <li className="list-disc">and {(parseErrors.length - 200).toLocaleString()} more files that could not be parsed</li>}
-            {scan.unsupported.slice(0, 200).map((u, i) => <li key={`u${i}`} className="list-disc"><span className="font-mono text-[11.5px] [overflow-wrap:anywhere]">{u.path}</span>: {u.reason}</li>)}
-            {scan.unsupported.length > 200 && <li className="list-disc">and {(scan.unsupported.length - 200).toLocaleString()} more</li>}
-          </ul>
-        </details>
+      {open && (
+        <div id={panelId} className="scrollbar-thin mt-2 max-h-[320px] space-y-3 overflow-y-auto border-t border-line pt-2 text-[12px] text-ink-2">
+          {gaps.length > 0 && <NoteGroup title="May lower the counts" items={gaps} tone="gap" />}
+          {notes.length > 0 && <NoteGroup title={gaps.length ? 'Notes' : 'Notes · the counts are complete'} items={notes} tone="note" />}
+        </div>
       )}
     </section>
+  )
+}
+
+function NoteGroup({ title, items, tone }: { title: string; items: ScanNote[]; tone: 'gap' | 'note' }) {
+  return (
+    <div>
+      <h3 className={cx('text-[11px] font-medium uppercase tracking-wide', tone === 'gap' ? 'text-amber-800' : 'text-ink-3')}>{title}</h3>
+      <ul className="mt-1 space-y-1.5">
+        {items.map((n) => (
+          <li key={n.id} className="flex items-start gap-1.5">
+            {tone === 'gap' ? <TriangleAlert size={12} aria-hidden className="mt-0.5 shrink-0 text-amber-600" /> : <Info size={12} aria-hidden className="mt-0.5 shrink-0 text-ink-4" />}
+            <div className="min-w-0 flex-1">
+              <p className="[overflow-wrap:anywhere]">{n.text}</p>
+              {n.fix && <p className="mt-0.5 text-ink-3">{n.fix}</p>}
+              {n.files && n.files.length > 0 && (
+                <details className="mt-0.5">
+                  <summary className="cursor-pointer text-ink-3 hover:text-ink-2">Show {plural(n.files.length, 'file')}</summary>
+                  <ul className="mt-1 space-y-0.5 pl-1">
+                    {n.files.slice(0, 200).map((f) => <li key={f.path}><span className="font-mono text-[11.5px] [overflow-wrap:anywhere]">{f.path}</span>{tone === 'gap' || new Set(n.files!.map((x) => x.reason)).size > 1 ? <span className="text-ink-3">: {f.reason}</span> : null}</li>)}
+                    {n.files.length > 200 && <li className="text-ink-3">and {(n.files.length - 200).toLocaleString()} more</li>}
+                  </ul>
+                </details>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

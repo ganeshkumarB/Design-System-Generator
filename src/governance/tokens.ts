@@ -57,6 +57,8 @@ export interface HardcodedValue {
   value: string
   /** As first written */
   example: string
+  /** Every way it is written, as found (`#FFF`, `#ffffff`, `white`), at most 8 */
+  spellings?: string[]
   count: number
   components: string[]
   files: string[]
@@ -168,7 +170,7 @@ export function buildTokenIntelligence(scan: ScanResult, ds: DesignSystem | null
     const id = `${family}|${norm}`
     let h = hard.get(id)
     if (!h) {
-      h = { id, family, value: norm, example: lit, count: 0, components: [], files: [], modules: [], props: [] }
+      h = { id, family, value: norm, example: lit, spellings: [], count: 0, components: [], files: [], modules: [], props: [] }
       const verdict = judge(standards, family, lit)
       const match = verdict.kind === 'ok' ? verdict.match : verdict.kind === 'possible' ? verdict.match : undefined
       if (match?.token && match.cssVar) h.suggestion = { source: 'system', name: match.token, cssVar: match.cssVar, value: match.display, match: verdict.kind === 'ok' ? 'exact' : 'close' }
@@ -177,6 +179,7 @@ export function buildTokenIntelligence(scan: ScanResult, ds: DesignSystem | null
       hard.set(id, h)
     }
     h.count += count
+    if (h.spellings && h.spellings.length < 8 && !h.spellings.includes(lit.trim())) h.spellings.push(lit.trim())
     if (!h.components.includes(c.id)) h.components.push(c.id)
     if (!h.files.includes(file)) h.files.push(file)
     for (const m of modulesOf(c)) if (!h.modules.includes(m)) h.modules.push(m)

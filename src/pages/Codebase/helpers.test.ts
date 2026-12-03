@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanResult, ScanSummary, ScannedComponent, UsageSite } from '../../codebase/types'
-import { NO_FILTERS, buildIndex, buildMatrix, cbHref, defaultComparePair, dependencyFacts, diffMarkdown, duplicateRows, fileStem, filterComponents, githubBlobUrl, groupUsages, intensityStep, layoutGraph, levelsFrom, middleTruncate, pageSlice, sortComponents, sourceLink, toCsv, treeFrom, unusedCsv } from './helpers'
+import { NO_FILTERS, buildIndex, buildMatrix, cbHref, defaultComparePair, dependencyFacts, diffMarkdown, duplicateRows, fileStem, filterComponents, githubBlobUrl, groupUsages, intensityStep, layoutGraph, levelsFrom, middleTruncate, pageSlice, scanNotes, sortComponents, sourceLink, toCsv, treeFrom, unusedCsv } from './helpers'
 
 const site = (file: string, line: number, module: string): UsageSite => ({ file, line, column: 1, module, props: [] })
 
@@ -226,5 +226,27 @@ describe('reports and comparison', () => {
     expect(md).toContain('  - Prop added: size')
     expect(md).toContain('| `Button` | 5 | 3 | −2 |')
     expect(md).toContain('## Removed components\n\nNone.')
+  })
+})
+
+describe('scanNotes', () => {
+  const base = { files: [], unsupported: [], warnings: [] } as Pick<ScanResult, 'files' | 'unsupported' | 'warnings'>
+  it('treats empty files, convention imports and partial props as notes, not gaps', () => {
+    const r = scanNotes({ ...base,
+      unsupported: [{ path: 'a/Empty.vue', reason: 'The file is empty' }, { path: 'a/Style.vue', reason: 'No <template> or <script> block was found, so there is no component to analyse' }],
+      warnings: ['Some imports were resolved by convention ("@/…" or bare project paths mapped to the source folder) because no tsconfig/jsconfig paths entry matched them.', "928 components are only partially analysed (props defined in other packages or wrapped by higher-order components); see each component's notes."] })
+    expect(r.gaps).toEqual([])
+    expect(r.notes.map((n) => n.id)).toEqual(['w0', 'w1', 'empty'])
+    expect(r.notes[1].text).toMatch(/Usage counts are not affected/)
+    expect(r.notes[2].files).toHaveLength(2)
+  })
+  it('keeps what lowers counts as gaps, with a fix for unresolved imports', () => {
+    const r = scanNotes({ ...base,
+      files: [{ path: 'a/Bad.vue', hash: 'x', language: 'vue', bytes: 1, parsed: false, error: 'Unexpected token' }] as ScanResult['files'],
+      unsupported: [{ path: 'a/Big.js', reason: 'File is 900 KB, above the 512 KB limit, and was skipped' }],
+      warnings: ['94 import sources could not be matched to a scanned file or a declared dependency ("@packages/utils", …); usages through them are not counted.', 'Something new'] })
+    expect(r.gaps.map((g) => g.id)).toEqual(['w0', 'w1', 'parse', 'skipped'])
+    expect(r.gaps[0].fix).toMatch(/vue.config.js/)
+    expect(r.notes).toEqual([])
   })
 })

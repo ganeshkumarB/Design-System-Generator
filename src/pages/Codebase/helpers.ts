@@ -517,3 +517,55 @@ export const cbHref = {
   reports: (p: { tab?: 'duplicates' | 'unused' } = {}) => withQuery('#/cb-reports', p),
   compare: () => '#/cb-compare',
 }
+
+/* ───────────── Scan notes: what lowers the counts, and what does not ───────────── */
+
+export interface ScanNote {
+  id: string
+  text: string
+  /** What the user can do about it */
+  fix?: string
+  /** Files it is about, when there are several */
+  files?: Array<{ path: string; reason: string }>
+}
+
+export interface ScanNotes {
+  /** Things that make counts lower than in the real project */
+  gaps: ScanNote[]
+  /** Facts worth knowing that leave the counts as they are */
+  notes: ScanNote[]
+}
+
+/** Files with nothing in them to analyse: skipping them loses nothing */
+const NOTHING_TO_ANALYSE = /^(The file is empty|No <template> or <script> block was found)/
+
+/**
+ * Sorts a scan's warnings, parse errors and skipped files into gaps (counts may be low) and notes
+ * (worth knowing, counts unaffected), so the scan bar only warns when the numbers are at stake.
+ */
+export function scanNotes(scan: Pick<ScanResult, 'files' | 'unsupported' | 'warnings'>): ScanNotes {
+  const gaps: ScanNote[] = []
+  const notes: ScanNote[] = []
+  for (const [i, w] of scan.warnings.entries()) {
+    const unresolved = /^(\d+) import sources? could not be matched/.exec(w)
+    if (unresolved) {
+      gaps.push({
+        id: `w${i}`, text: w,
+        fix: 'If these are your own packages, include their folders in the ZIP, or map the alias in jsconfig.json or tsconfig.json "paths". Aliases set only in vue.config.js, Vite or webpack configuration are not read. Imports of npm packages that are not in package.json also appear here.',
+      })
+    } else if (/resolved by convention/.test(w)) {
+      notes.push({ id: `w${i}`, text: w, fix: 'A jsconfig.json or tsconfig.json "paths" entry makes this exact instead of assumed.' })
+    } else if (/only partially analysed/.test(w)) {
+      notes.push({ id: `w${i}`, text: w.replace(/; see each component's notes\.$/, '. Usage counts are not affected; each component lists what is missing.') })
+    } else {
+      gaps.push({ id: `w${i}`, text: w })
+    }
+  }
+  const parseErrors = scan.files.filter((f) => f.error)
+  if (parseErrors.length) gaps.push({ id: 'parse', text: `${plural(parseErrors.length, 'file')} could not be parsed, so their components and usages are missing.`, files: parseErrors.map((f) => ({ path: f.path, reason: f.error! })) })
+  const empty = scan.unsupported.filter((u) => NOTHING_TO_ANALYSE.test(u.reason))
+  const skipped = scan.unsupported.filter((u) => !NOTHING_TO_ANALYSE.test(u.reason))
+  if (skipped.length) gaps.push({ id: 'skipped', text: `${plural(skipped.length, 'file or construct', 'files or constructs')} not analysed.`, files: skipped })
+  if (empty.length) notes.push({ id: 'empty', text: `${plural(empty.length, 'file')} with nothing to analyse (empty, or no template or script) ${empty.length === 1 ? 'was' : 'were'} skipped.`, files: empty })
+  return { gaps, notes }
+}

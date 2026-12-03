@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Archive, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SquareCode, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
+import { Archive, Blend, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SquareCode, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem {
@@ -100,6 +100,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'gv-health', label: 'Component Health', icon: HeartPulse, description: 'Shared, duplicate, unused, untokenised and deprecated components' },
       { id: 'gv-drift', label: 'Design Drift', icon: Diff, description: 'Product styles that differ from the approved system' },
       { id: 'gv-tokens', label: 'Token Usage', icon: Tags, description: 'Where tokens are defined and used, and literals a token could replace' },
+      { id: 'gv-consolidate', label: 'Value Consolidation', icon: Blend, description: 'How many colours and font sizes are used, duplicates, and what near-duplicates could merge into' },
       { id: 'gv-duplicates', label: 'Duplicate Management', icon: CopyCheck, description: 'Evidence for duplicates and which shared component to use' },
       { id: 'gv-impact', label: 'Change Impact', icon: Radar, description: 'What a token or component change reaches before it is approved' },
       { id: 'gv-changes', label: 'Repository Changes', icon: GitPullRequestArrow, description: 'Components, dependencies, tokens and drift between two scans', section: 'Over time' },

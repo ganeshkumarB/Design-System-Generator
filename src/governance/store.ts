@@ -10,11 +10,13 @@ import type { DuplicateMappings, DuplicateMapping } from './duplicates'
 import type { DeprecationMark, Deprecations } from './health'
 import type { GovernanceRules } from './rules'
 import type { GovernanceVersion } from './versions'
+import type { ConsolidationDecisions, ConsolidationFamily } from './consolidate'
 
 const RULES_KEY = 'dsg.governance.rules.v1'
 const MAPPINGS_KEY = 'dsg.governance.mappings.v1'
 const DEPRECATIONS_KEY = 'dsg.governance.deprecations.v1'
 const HISTORY_KEY = 'dsg.governance.history.v1'
+const CONSOLIDATION_KEY = 'dsg.governance.consolidation.v1'
 export const MAX_HISTORY = 500
 
 export type HistoryKind = 'rules' | 'mapping' | 'deprecation' | 'version' | 'restore' | 'approval' | 'report'
@@ -46,6 +48,16 @@ const EMPTY_DEPRECATIONS: Deprecations = {}
 export const rulesStore = keyed<GovernanceRules | null>(RULES_KEY, null)
 export const mappingsStore = keyed<DuplicateMappings>(MAPPINGS_KEY, EMPTY_MAPPINGS)
 export const deprecationsStore = keyed<Deprecations>(DEPRECATIONS_KEY, EMPTY_DEPRECATIONS)
+/** Per scanned source: the strictness, values kept apart and chosen targets on the Consolidation page */
+export type ConsolidationChoices = Partial<Record<ConsolidationFamily, ConsolidationDecisions>>
+const EMPTY_CHOICES: ConsolidationChoices = {}
+export const consolidationStore = keyed<ConsolidationChoices>(CONSOLIDATION_KEY, EMPTY_CHOICES)
+export const useConsolidationChoices = (source: string): ConsolidationChoices => useSyncExternalStore(consolidationStore.subscribe, () => consolidationStore.get(source), () => EMPTY_CHOICES)
+export function setConsolidation(source: string, family: ConsolidationFamily, decisions: ConsolidationDecisions | null): WriteResult {
+  const mine = { ...consolidationStore.get(source) }
+  if (decisions) mine[family] = decisions; else delete mine[family]
+  return consolidationStore.put(source, Object.keys(mine).length ? mine : null)
+}
 
 let historyCache: HistoryEntry[] | null = null
 const historyListeners = new Set<() => void>()
