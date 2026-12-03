@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
+import { Archive, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem {
@@ -28,6 +28,14 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'analyze-image', label: 'Analyze Screenshot', icon: ImageUp, description: 'Extract colours, type, layout and components from screenshots' },
       { id: 'analyses', label: 'Analysis History', icon: History, description: 'Reopen or delete previous analyses' },
       { id: 'extracted', label: 'Extracted Systems', icon: Layers, description: 'Design systems generated from analyses' },
+    ],
+  },
+  {
+    id: 'copilot',
+    label: 'Copilot',
+    icon: MessagesSquare,
+    items: [
+      { id: 'copilot', label: 'Design Copilot', icon: MessagesSquare, description: 'Ask about the project and prepare reviewable component and token changes' },
     ],
   },
   {
@@ -82,6 +90,22 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'cb-reports', label: 'Duplicates & Unused', icon: Copy, description: 'Candidate duplicate and unused components' },
       { id: 'cb-compare', label: 'Compare Scans', icon: GitFork, description: 'What changed between two scans' },
       { id: 'cb-intelligence', label: 'Design System Match', icon: Combine, description: 'Product components beside their design system equivalents', section: 'Intelligence' },
+    ],
+  },
+  {
+    id: 'governance',
+    label: 'Governance',
+    icon: ShieldCheck,
+    items: [
+      { id: 'gv-health', label: 'Component Health', icon: HeartPulse, description: 'Shared, duplicate, unused, untokenised and deprecated components' },
+      { id: 'gv-drift', label: 'Design Drift', icon: Diff, description: 'Product styles that differ from the approved system' },
+      { id: 'gv-tokens', label: 'Token Usage', icon: Tags, description: 'Where tokens are defined and used, and literals a token could replace' },
+      { id: 'gv-duplicates', label: 'Duplicate Management', icon: CopyCheck, description: 'Evidence for duplicates and which shared component to use' },
+      { id: 'gv-impact', label: 'Change Impact', icon: Radar, description: 'What a token or component change reaches before it is approved' },
+      { id: 'gv-changes', label: 'Repository Changes', icon: GitPullRequestArrow, description: 'Components, dependencies, tokens and drift between two scans', section: 'Over time' },
+      { id: 'gv-versions', label: 'Versions & History', icon: Archive, description: 'Snapshots, comparison, restore and the governance change log' },
+      { id: 'gv-rules', label: 'Rules', icon: ListChecks, description: 'Approved palette, scales, variants and naming', section: 'Setup' },
+      { id: 'gv-reports', label: 'Reports', icon: FileChartColumn, description: 'JSON, CSV and Markdown with recommendations' },
     ],
   },
   {

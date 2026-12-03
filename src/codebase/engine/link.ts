@@ -4,7 +4,7 @@
  * components. Anything that cannot be resolved is reported, never guessed.
  */
 import type {
-  CodeA11yFinding, DuplicateGroup, ModuleInfo, PropInfo, ScannedComponent, UnusedComponent, UsageSite, VariantInfo,
+  CodeA11yFinding, CodeToken, DuplicateGroup, ModuleInfo, PackageDependency, PropInfo, ScannedComponent, UnusedComponent, UsageSite, VariantInfo,
 } from '../types'
 import type { ComponentAnalysis, FileAnalysis, ImportRecord, JsxUse } from './analysis'
 import { findDuplicates, type DupInput } from './duplicates'
@@ -23,6 +23,39 @@ export interface LinkResult {
   unused: UnusedComponent[]
   a11y: CodeA11yFinding[]
   warnings: string[]
+  /** Variables defined in the scanned stylesheets, test files excluded */
+  tokens: CodeToken[]
+  packages: PackageDependency[]
+}
+
+/** Token definitions kept per scan */
+export const MAX_CODE_TOKENS = 6000
+
+function tokensOf(files: LinkFile[]): CodeToken[] {
+  const out: CodeToken[] = []
+  for (const f of [...files].sort((a, b) => (a.path < b.path ? -1 : 1))) {
+    if (f.isTest || !f.analysis.tokenDefs) continue
+    for (const d of f.analysis.tokenDefs) {
+      if (out.length >= MAX_CODE_TOKENS) return out
+      out.push({ name: d.name, value: d.value, file: f.path, line: d.line, kind: d.name.startsWith('$') ? 'scss-var' : 'css-var', selector: d.selector })
+    }
+  }
+  return out
+}
+
+function packagesOf(configs: ConfigFile[]): PackageDependency[] {
+  const out: PackageDependency[] = []
+  for (const c of configs) {
+    if (basename(c.path) !== 'package.json') continue
+    let json: Record<string, unknown>
+    try { json = JSON.parse(c.content) as Record<string, unknown> } catch { continue }
+    for (const [field, dev] of [['dependencies', false], ['peerDependencies', false], ['devDependencies', true]] as const) {
+      const d = json[field]
+      if (!d || typeof d !== 'object') continue
+      for (const [name, version] of Object.entries(d as Record<string, unknown>)) out.push({ name, version: typeof version === 'string' ? version : String(version), file: c.path, dev })
+    }
+  }
+  return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.file < b.file ? -1 : 1))
 }
 
 type Target = { file: string; local: string } | { external: string } | null
@@ -407,6 +440,7 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
     const style = resolveStyle(comp.a.style, comp.file.path, imported, moduleSheets, styleIndex)
     if (style) out.style = style
     if (comp.a.semantics?.length) out.semantics = [...comp.a.semantics]
+    if (comp.a.deprecated) out.deprecated = comp.a.deprecated
     out.dependencies = [...comp.deps].sort()
     out.usages.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column))
     out.usageCount = out.usages.length
@@ -553,7 +587,7 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
   if (resolver.conventionHits) {
     warnings.push('Some imports were resolved by convention ("@/…" or bare project paths mapped to the source folder) because no tsconfig/jsconfig paths entry matched them.')
   }
-  return { components: product.map((c) => c.out), modules: moduleList, duplicates: dup.groups, unused, a11y, warnings }
+  return { components: product.map((c) => c.out), modules: moduleList, duplicates: dup.groups, unused, a11y, warnings, tokens: tokensOf(files), packages: packagesOf(configs) }
 }
 
 /** Next.js file-system routes, only inside a detected Next.js app */

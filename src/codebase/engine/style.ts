@@ -93,6 +93,7 @@ const KEEP = new Set([
   'padding', 'padding-x', 'padding-y', 'height', 'min-height', 'width', 'min-width', 'max-width', 'font-size', 'font-weight',
   'line-height', 'letter-spacing', 'text-transform', 'text-decoration', 'color', 'outline', 'outline-offset', 'ring', 'ring-color',
   'display', 'position', 'z-index', 'gap', 'flex-direction', 'cursor', 'transform', 'transition', 'overflow', 'box-shadow-color',
+  'margin', 'margin-x', 'margin-y', 'font-family', 'row-gap', 'column-gap',
 ])
 
 /** Maps longhands onto the property the traits read; undefined for properties that say nothing about the look */
@@ -103,6 +104,8 @@ export function normProp(prop: string, value: string): string | undefined {
   if (p === 'background') return /gradient\(/.test(value) ? 'background-image' : /^url\(/.test(value) ? undefined : 'background-color'
   if (p === 'padding-left' || p === 'padding-right' || p === 'padding-inline' || p === 'padding-inline-start' || p === 'padding-inline-end') return 'padding-x'
   if (p === 'padding-top' || p === 'padding-bottom' || p === 'padding-block' || p === 'padding-block-start' || p === 'padding-block-end') return 'padding-y'
+  if (p === 'margin-left' || p === 'margin-right' || p === 'margin-inline' || p === 'margin-inline-start' || p === 'margin-inline-end') return 'margin-x'
+  if (p === 'margin-top' || p === 'margin-bottom' || p === 'margin-block' || p === 'margin-block-start' || p === 'margin-block-end') return 'margin-y'
   const side = /^border-(top|right|bottom|left|block-end|block-start|inline-start|inline-end)(-(width|style|color))?$/.exec(p)
   if (side) return `border-${({ 'block-end': 'bottom', 'block-start': 'top', 'inline-start': 'left', 'inline-end': 'right' } as Record<string, string>)[side[1]] ?? side[1]}`
   if (p === 'text-decoration-line') return 'text-decoration'
@@ -161,12 +164,31 @@ function lastCompound(selector: string): string | undefined {
 
 const ROOT_SELECTOR = /^(:root|html|body|:host)$/
 
-/** Class rules and variable definitions of a stylesheet */
-export function stylesheetFacts(src: string): { rules: ClassRules; vars: Record<string, string> } {
+/** One `--x: value` or `$x: value` definition, with the selector it sits under (`:root`, `.dark`, empty for SCSS top level) and its line */
+export interface VarDef { name: string; value: string; selector: string; line: number }
+/** Definitions kept per stylesheet; enough for theme files without letting a generated sheet balloon the scan */
+export const MAX_VAR_DEFS = 600
+
+/** 1-based line of an offset, from the sorted offsets where lines start */
+function lineAt(starts: number[], offset: number): number {
+  let lo = 0, hi = starts.length - 1
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= offset) lo = mid; else hi = mid - 1 }
+  return lo + 1
+}
+
+/** Class rules and variable definitions of a stylesheet. `defs` lists every definition, theme overrides under other selectors included. */
+export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRules; vars: Record<string, string>; defs: VarDef[] } {
   const clean = stripComments(src)
   const rules: ClassRules = {}
   const vars: Record<string, string> = {}
   const rootVars: Record<string, string> = {}
+  const defs: VarDef[] = []
+  const starts = [0]
+  for (let i = 0; i < clean.length; i++) if (clean.charCodeAt(i) === 10) starts.push(i + 1)
+  const defLine = (name: string, from: number): number => {
+    const at = clean.indexOf(name, from)
+    return lineAt(starts, at < 0 ? from : at) + lineOffset
+  }
   let keys = 0
   let parsed: Rule[]
   try { parsed = parseRules(clean) } catch { parsed = [] }
@@ -177,6 +199,7 @@ export function stylesheetFacts(src: string): { rules: ClassRules; vars: Record<
         if (!d.prop.startsWith('--')) continue
         const target = ROOT_SELECTOR.test(sel) ? rootVars : vars
         if (!Object.hasOwn(target, d.prop)) target[d.prop] = cleanValue(d.value)
+        if (defs.length < MAX_VAR_DEFS) defs.push({ name: d.prop, value: cleanValue(d.value), selector: sel, line: defLine(d.prop, rule.offset) })
       }
       const compound = lastCompound(sel)
       if (!compound) continue
@@ -190,11 +213,18 @@ export function stylesheetFacts(src: string): { rules: ClassRules; vars: Record<
   }
   for (const k of Object.keys(rules)) if (!declCount(rules[k])) delete rules[k]
   // SCSS variables at the top level: `$radius-md: 6px;`
-  for (const m of clean.matchAll(/^\s*\$([\w-]+)\s*:\s*([^;{}]+);/gm)) if (!Object.hasOwn(vars, `$${m[1]}`)) vars[`$${m[1]}`] = cleanValue(m[2].replace(/!default\s*$/, ''))
-  return { rules, vars: { ...vars, ...rootVars } }
+  for (const m of clean.matchAll(/^\s*\$([\w-]+)\s*:\s*([^;{}]+);/gm)) {
+    const value = cleanValue(m[2].replace(/!default\s*$/, ''))
+    if (!Object.hasOwn(vars, `$${m[1]}`)) vars[`$${m[1]}`] = value
+    if (defs.length < MAX_VAR_DEFS) defs.push({ name: `$${m[1]}`, value, selector: '', line: defLine(`$${m[1]}`, m.index ?? 0) })
+  }
+  return { rules, vars: { ...vars, ...rootVars }, defs }
 }
 
 /** Declarations of a styled-components or emotion template: top-level ones are the base state, `&:hover {…}` and the like set the others */
+/** Stands in for a `${…}` interpolation in a CSS-in-JS template; declarations that contain one are dropped, since their value is only known at runtime */
+export const TEMPLATE_HOLE = '__dsg_expr__'
+
 export function templateDecls(css: string): StateDecls {
   const out: StateDecls = {}
   let parsed: Rule[]
@@ -205,7 +235,7 @@ export function templateDecls(css: string): StateDecls {
       // Only the element itself: `&`, `&:hover`, `&[disabled]`, `&.active`; nested children are not the component's own look
       if (!/^&(?:[:.[][^\s>+~]*)?$/.test(sel) || /::|:(before|after)\b/.test(sel)) continue
       const state = stateOf(sel.slice(1))
-      for (const d of rule.decls) addDecl(out, state, d.prop, d.value)
+      for (const d of rule.decls) if (!d.prop.includes(TEMPLATE_HOLE) && !d.value.includes(TEMPLATE_HOLE)) addDecl(out, state, d.prop, d.value)
     }
   }
   return out
@@ -285,6 +315,12 @@ export function utilityDecl(token: string): { state: StyleState; prop: string; v
     if (!v) return undefined
     return d(m[1] === '' ? 'padding' : 'xlrse'.includes(m[1]) ? 'padding-x' : 'padding-y', v)
   }
+  if ((m = /^m([xytrblse]?)-(.+)$/.exec(util))) {
+    const v = m[2] === 'auto' ? 'auto' : spacing(m[2])
+    if (!v) return undefined
+    return d(m[1] === '' ? 'margin' : 'xlrse'.includes(m[1]) ? 'margin-x' : 'margin-y', neg && v !== 'auto' ? `-${v}` : v)
+  }
+  if ((m = /^font-(sans|serif|mono|\[[^\]]+\])$/.exec(util))) return d('font-family', m[1].startsWith('[') ? arbitrary(m[1]) : `tw:font-${m[1]}`)
   if ((m = /^(h|min-h|size)-(.+)$/.exec(util))) { const v = spacing(m[2]); return v ? d(m[1] === 'min-h' ? 'min-height' : 'height', v) : m[2] === 'full' || m[2] === 'screen' ? d('height', m[2] === 'full' ? '100%' : '100vh') : undefined }
   if ((m = /^text-(xs|sm|base|lg|xl|[2-9]xl|\[[\d.]+(?:px|rem|em)\])$/.exec(util))) return d('font-size', m[1].startsWith('[') ? arbitrary(m[1]) : `tw:text-${m[1]}`)
   if ((m = /^text-(.+)$/.exec(util)) && !/^(left|right|center|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/.test(m[1]) && COLOUR.test(m[1])) return d('color', `tw:${m[1]}`)
@@ -295,7 +331,7 @@ export function utilityDecl(token: string): { state: StyleState; prop: string; v
   if ((m = /^outline(?:-(\d|\[[^\]]+\]))?$/.exec(util))) return d('outline', m[1] ? `${arbitrary(m[1])}${/^\d$/.test(m[1]) ? 'px' : ''}` : '1px')
   if (/^(flex|inline-flex|grid|inline-grid|block|inline-block|inline|hidden|contents)$/.test(util)) return d('display', util === 'hidden' ? 'none' : util)
   if ((m = /^flex-(row|col|row-reverse|col-reverse)$/.exec(util))) return d('flex-direction', m[1].replace('col', 'column'))
-  if ((m = /^gap-(.+)$/.exec(util))) { const v = spacing(m[1]); return v ? d('gap', v) : undefined }
+  if ((m = /^gap-(?:([xy])-)?(.+)$/.exec(util))) { const v = spacing(m[2]); return v ? d(m[1] === 'x' ? 'column-gap' : m[1] === 'y' ? 'row-gap' : 'gap', v) : undefined }
   if (/^(fixed|absolute|relative|sticky)$/.test(util)) return d('position', util)
   if ((m = /^z-(\d+|\[[^\]]+\])$/.exec(util))) return d('z-index', arbitrary(m[1]))
   if ((m = /^cursor-(.+)$/.exec(util))) return d('cursor', m[1])

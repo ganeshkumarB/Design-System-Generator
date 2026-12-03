@@ -129,6 +129,8 @@ export async function scanFiles(files: SourceFile[], options: ScanOptions): Prom
     a11y: linked.a11y,
     unsupported,
     warnings,
+    tokens: linked.tokens,
+    packages: linked.packages,
   }
   result.stats.durationMs = Date.now() - started
   progress({ phase: 'done', done: candidates.length, total: candidates.length })

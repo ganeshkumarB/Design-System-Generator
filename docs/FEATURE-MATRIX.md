@@ -3,7 +3,7 @@
 What exists, how far each feature goes, and how it was checked. A feature is not counted as done because its screen exists.
 
 - **Milestones 1 to 7** were audited independently and read-only against commit `583f1f0`, from the code rather than from the build notes. That audit is reproduced below unchanged except where Milestone 8 altered a finding (listed under "Changes since the audit").
-- **Milestone 8** rows were written by the session that built it, from checks it actually ran.
+- **Milestone 8** and later rows were written by the session that built them, from checks it actually ran.
 
 ## Summary
 
@@ -18,10 +18,12 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 | M7 Figma workflow | 34 | 14 | 1 | 49 |
 | M8 Productization and workspace | 83 | 11 | 1 | 95 |
 | Product expansion: component intelligence and discovery | 58 | 6 | 2 | 66 |
+| M10 Design system governance | 31 | 2 | 1 | 34 |
+| M11 Design Copilot | 40 | 2 | 1 | 43 |
 
 ## How things were checked
 
-- **auto**: a vitest test exercises the logic. 783 tests in 35 files pass (`npm test`).
+- **auto**: a vitest test exercises the logic. 882 tests in 40 files pass (`npm test`).
 - **browser**: the behaviour was driven in the running app (Chromium, dev server) and its result read from the page or from storage. Clicks were mostly dispatched by script, so pointer and touch feel were not judged.
 - **typecheck only**: compiles under `tsc -b`, never executed.
 - **Never verified for any milestone:** real clipboard contents, native file-picker uploads, the contents of downloaded files on disk, screen readers, a full keyboard-only walkthrough, real phones or tablets, browsers other than Chromium, and the Figma runtime.
@@ -36,6 +38,125 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 - **Systems.** Archived projects are marked and offer Restore instead of Open. `updatedAt` is no longer changed by favourite, archive or status.
 - **Guidelines.** Sections can be deep linked (`#/guidelines?s=<id>`); the contents list uses the same active style as the rest of the app.
 - **Token counts** on Home, Systems and the export pages use one rule.
+
+## Milestone 11 · Design Copilot
+
+Written by the session that built it, from checks it ran on 2026-12-03. The copilot is **rule-based**: prompts are matched against ordered keyword and phrase rules (`src/copilot/engine.ts`), answers are computed from project data, and every change is a proposal the user accepts or rejects. No language model is bundled or called, nothing is sent anywhere, and imported source code is never edited. Every reply shows how the prompt was read (rule, matched words, assumptions, words no rule used).
+
+Browser QA ran on the dev server against the user's saved scan of a Vue product (3,242 components in 199 modules). Mutating flows ran on a throwaway duplicate of a design system, and the one test component was removed afterwards.
+
+| Feature | Status | Evidence (path:symbol) | Tested | Limitations |
+|---|---|---|---|---|
+| **1. Copilot workspace** | | | | |
+| Conversation thread and composer (Enter sends, Shift+Enter adds a line) | Implemented | pages/Copilot/CopilotPage.tsx | browser | The thread is a live region (`role="log"`); not tried with a screen reader |
+| Conversation history per design system: new, switch, delete | Implemented | copilot/store.ts:copilotStore · CopilotPage.tsx | browser (new, switch) · typecheck (delete) | localStorage `dsg.copilot.conversations.v1`, 30 conversations of 150 messages at most; decided component proposals drop their node tree |
+| Project selector | Implemented | CopilotPage.tsx (setActive) | browser | Switching project switches the app's active design system, as the top bar does |
+| Context switches for tokens, components and the codebase scan | Implemented | copilot/types.ts:ContextSwitches · engine.ts:respond | auto (codebase off refuses) · browser (render) | — |
+| Codebase scan selector | Implemented | CopilotPage.tsx (codebaseStore.setActive) | browser (render) | Changes the app-wide scan in view, like the Codebase pages |
+| Component in focus (saved, design system or product) | Implemented | CopilotPage.tsx · engine.ts | auto · browser (saved) | Only saved components can be changed; design system and product components are read only |
+| Suggested prompts that follow the context | Implemented | engine.ts:suggestedPrompts · Blocks.tsx:PromptChips | auto · browser | — |
+| How each prompt was read | Implemented | engine.ts (interpretation) · Blocks.tsx:InterpretationView | auto · browser | — |
+| **2. Prompt to component** | | | | |
+| Extract kind, category, shape, look, features, variants, sizes, states, label, icon and options | Implemented | copilot/component.ts:parseComponentPrompt | auto | 23 component kinds; phrasing outside the word lists is reported as unused, not guessed |
+| "Rounded dropdown with search, multi-select and a clear button" | Implemented | component.ts:buildDropdown | auto (valid, all tokens known) · browser (opens, search field, checkboxes, clear) | Fixed during QA: the search field showed a stray "Label" caption |
+| Other kinds built from gallery styles or templates | Implemented | component.ts:startingPoint, buildComponent | auto | Unsupported features become "Not supported" notes rather than silent omissions |
+| Spec table: structure, props, variants, sizes, states, interactions, token dependencies, validation | Implemented | ProposalCard.tsx:SpecTable · component.ts:describeComponent, componentTokenDependencies | auto · browser | — |
+| Editable preview: variant, size and state; edit name, look, shape, features, sizes, variants | Implemented | ProposalCard.tsx:Preview, SpecEditor | browser (shape to pill rebuilt live and saved) | The name is not renamed when the shape changes |
+| Existing similar components named before a new one is added | Implemented | engine.ts:componentReply | browser | Matched by kind and name |
+| Change the component in focus (shape, variant, size, state, label, rename) | Implemented | component.ts:parseModification, applyModifications | auto · browser (square + danger variant, accepted, undone) | Shape changes the main node only (the trigger of a dropdown, not its panel) |
+| Free-form understanding of any wording | Not implemented | — | — | By design: no model. A model adapter can be added (section 7) |
+| **3. Token assistant** | | | | |
+| Neutral palette, spacing up or down, radius, dark theme, primary (or other role) colour, typography scale, contrast fixes | Implemented | copilot/tokens.ts:parseTokenPrompt, applyTokenOperation | auto (every brief example, purity) · browser (spacing) | Defaults stated as assumptions: +25% / −20%, major third ratio, primary when no role is named |
+| Changed tokens, direct versus through references | Implemented | tokens.ts:diffSystems | auto · browser (13 rows, 12 direct, 1 by reference) | — |
+| Affected components: design system, saved and product | Implemented | tokens.ts:affectedComponents | auto · browser | Design system components are matched by the semantic tokens the catalogue lists; product components only when they reference the token's CSS variable |
+| Contrast impact | Implemented | tokens.ts:contrastShifts | auto | — |
+| Editable parameters with a live recalculation | Implemented | ProposalCard.tsx:OperationEditor | browser (factor, contrast fix selection) | — |
+| Colour change without a colour asks which colour | Implemented | engine.ts | auto · browser | — |
+| **4. Codebase assistant** | | | | |
+| Most used component of a kind | Implemented | copilot/codebase.ts:answerCodebaseQuestion | auto · browser (ButtonComponent, 685 usages, with its file and line) | Static usage counts, like the scan |
+| Components of a kind in a module ("dropdown in the dashboard") | Implemented | codebase.ts (modulesInQuestion, path fallback) | auto · browser | When no module has the name, file paths are matched and the answer says so (added during QA; before, it silently answered for the whole codebase) |
+| Duplicates | Implemented | codebase.ts | auto · browser | Governance candidates first, scan groups otherwise |
+| Modules that hard-code colours | Implemented | codebase.ts | auto · browser | Fixed during QA: each module listed files from other modules. Now attributed to the module that defines the component |
+| Components not mapped to the design system | Implemented | codebase.ts | auto · browser | Accepted mappings from Component Intelligence count as mapped |
+| Unused, deprecated, accessibility, drift, where a component is used, summary | Implemented | codebase.ts | auto | — |
+| Every answer names the scan, its date, the method and source paths | Implemented | codebase.ts (caveats, sources) · Blocks.tsx:AnswerView | auto · browser | — |
+| **5. Recommendations** | | | | |
+| From the accessibility audit, design audit, governance, Component Intelligence and code accessibility, each with reasoning and evidence | Implemented | copilot/recommend.ts:buildRecommendations | auto · browser | — |
+| Ordering: priority, then what users feel first (accessibility, consistency, structure, cleanup) | Implemented | recommend.ts | auto | Fixed during QA: contrast failures ranked below "unused components", and each contrast pair was repeated as its own item |
+| Prepare a proposal from a recommendation | Implemented | Blocks.tsx · CopilotPage.tsx:proposeFromRecommendation | browser (contrast fixes) | Only the contrast recommendation carries an operation; the rest link to their page |
+| Accuracy of the suggested fixes | Partial | engine/accessibility (suggestions) | browser | The audit's contrast suggestions recolour the background token (an error hover went from #9a312f to #fff4f2). The proposal now flags fixes that recolour a fill and lets you untick each one |
+| **6. Change preview and approval** | | | | |
+| Current versus proposed, changed properties, affected components, token dependencies, impact | Implemented | ProposalCard.tsx | browser | — |
+| Accept: tokens save a version first; components save to My components | Implemented | ProposalCard.tsx (saveVersion, updateActive · componentLibrary.upsert) | browser (on a duplicate system) | — |
+| Reject and edit before accepting | Implemented | ProposalCard.tsx | browser | — |
+| Undo from the card: restore the version, remove the component, put the original back | Implemented | ProposalCard.tsx | browser | Restoring a version also undoes anything changed after it; the dialog says so |
+| Stale proposals: system changed, component edited, other design system | Partial | ProposalCard.tsx (baseUpdatedAt, updatedAt, systemId) | typecheck | Token previews are recalculated against the current system; not driven in the browser |
+| **7. Local-first, provider-independent architecture** | | | | |
+| Deterministic local provider | Implemented | copilot/provider.ts:localProvider · engine.ts:respond | auto | — |
+| Model adapter: a model may only choose one of the copilot's tools; local tools build every answer and proposal | Implemented | provider.ts:ModelAdapter, modelProvider, COPILOT_TOOLS | auto (fake adapter, unknown tool does nothing) | No adapter is bundled; nothing calls a network |
+| A model sees a summary with counts, never source code | Implemented | provider.ts:contextSummary | auto | — |
+| Never presented as AI | Implemented | CopilotPage.tsx (badge "Local rules · no AI model") · Blocks.tsx | browser | — |
+| **8. QA** | | | | |
+| Regression of M1 to M10 | Implemented | full suite | auto (882 tests) · build · lint (54 warnings, unchanged) | Earlier milestones' pages were not re-driven in the browser |
+
+**Not verified:** deleting a conversation in the browser, stale-proposal and other-system paths, keyboard-only use and screen readers on the copilot page, touch on a real device, and storage-full behaviour.
+
+## Milestone 10 · Design system governance
+
+Written by the session that built it, from checks it ran on 2026-12-03. Everything is computed in the browser from a saved codebase scan and the active design system; nothing is sent anywhere and no source file is ever changed.
+
+QA used four real scans made with the local scanner: `alan2207/bulletproof-react` (444 files, 297 components, Tailwind with a config), `outline/outline` (1,652 components, styled-components), `excalidraw/excalidraw` (326 components, SCSS with CSS variables), and a modified copy of bulletproof-react scanned before and after the edits. The repositories were read statically and never run. Every finding location was checked: it must name a file that exists and, for literal values, the file must contain the value.
+
+| Feature | Status | Evidence (path:symbol) | Tested | Limitations |
+|---|---|---|---|---|
+| **1. Component health** | | | | |
+| Consistency score and token adoption | Implemented | governance/health.ts:buildHealth · drift.ts (summary.consistency) | auto · real repos (63%, 66%, 77% consistency) · browser (render) | Scores reflect the values the scan can see; components with no style facts are listed apart, not scored |
+| Shared, duplicate, unused, inconsistent-variant, token-free and deprecated components | Implemented | health.ts:buildHealth · HealthPage.tsx | auto · real repos · browser (render, metric lists) | Unused and duplicate counts come from the scan and are candidates, not verdicts |
+| Deprecated components and their remaining usages | Implemented | engine/react/analyzer.ts (`@deprecated` JSDoc) · health.ts (app-marked) · store.ts:setDeprecation | auto · modified repo (OldLink with `@deprecated Use Link` detected) | Marking a component deprecated in the app is a record for this workspace; it does not edit the source |
+| Drift by module and a "needs attention" list | Implemented | health.ts (modules, attention) | auto · browser (render) | — |
+| **2. Design drift detection** | | | | |
+| Colour, spacing, typography, radius and shadow drift against the approved values | Implemented | governance/drift.ts:detectDrift · standards.ts:judge · values.ts | auto · real repos (326 to 396 findings each) | Approved values come from the active design system plus the governance rules |
+| Confirmed versus possible findings, with the assumption stated | Implemented | drift.ts:certaintyOf | auto · real repos | Possible: values from global classes, Tailwind scale classes when the project has a Tailwind config (the config is not read), and names that only end in a number. Arbitrary Tailwind values (`p-[13px]`, `text-[#ff00ff]`) are confirmed |
+| Button variant, variant-prop and naming drift | Implemented | drift.ts · rules.ts:namingProblem | auto · real repos (bulletproof's Button variant names) | Naming checks the pattern and banned words the rules set |
+| Each finding names the file, the original value and the approved value | Implemented | drift.ts (locations, approved) · DriftPage.tsx | auto · real repos (no missing file in any repo; see Traceability) | Line numbers are given for the component definition, not for the stylesheet line |
+| Filters, search, deep links and CSV export | Implemented | DriftPage.tsx · shared.ts:gvHref | browser (render, filters) | — |
+| CSS-in-JS interpolations | Partial | engine/react/analyzer.ts (TEMPLATE_HOLE) · engine/style.ts:templateDecls | auto | Declarations whose value depends on `${…}` are dropped rather than guessed (fixed during QA: they were read as `0` and produced false shadow findings on outline). Runtime themes are not resolved |
+| **3. Token usage intelligence** | | | | |
+| Product tokens with definitions (including theme selectors), users and unused tokens | Implemented | governance/tokens.ts:buildTokenIntelligence · engine/css.ts (CodeToken) | auto · excalidraw (277 product tokens) | Only CSS custom properties are read as product tokens; tokens defined in JS theme objects or `tailwind.config` are not (outline shows 0 for that reason) |
+| Undefined token references | Implemented | tokens.ts | auto · outline (61 undefined variables) | A variable defined at runtime or in an unscanned package shows as undefined |
+| Hard-coded values with a suggested token (product token first, then system token) | Implemented | tokens.ts · values.ts:nearest | auto | Suggestions are exact or close matches by value; the user decides |
+| System token usage | Implemented | tokens.ts · TokensPage.tsx | auto · browser (render) | References count the system's exported CSS variable (with or without the `--ds-` prefix). Each token also lists hard-coded copies of its value and the product tokens that resolve to it. Tailwind theme names are not mapped to system tokens |
+| **4. Change impact analysis** | | | | |
+| Impact of changing or removing a system token, a product token or a component | Implemented | governance/impact.ts:analyzeImpact | auto · real repos (product token removal, component rename on the most-used component) | Static usages only, like the scan itself |
+| Direct and indirect components, files, breaking changes and contrast changes | Implemented | impact.ts · ImpactPage.tsx | auto (contrast on a system token change) | Indirect means "renders a component that uses it", followed through the scan's usage graph |
+| Markdown impact report and a recorded approval | Implemented | impact.ts:impactMarkdown · ImpactPage.tsx | auto | Approval is written to the change history only |
+| Approve and apply | Partial | ImpactPage.tsx (updateActive(setTokenValue)) · actions.ts:saveVersion | typecheck · logic auto (setTokenValue) | Only a system token value change can be applied, and only to the design system in this app; a version is saved first so it can be restored. Not driven in the browser, to leave the user's workspace untouched |
+| **5. Version control** | | | | |
+| Snapshots of the system, rules, mappings, deprecations and a compact scan | Implemented | governance/versions.ts:createVersion · store.ts:versionStore (IndexedDB `dsg-governance`) | auto · real repos (0.3 to 1.2 MB each) | At most 30 versions; IndexedDB, so workspace backups do not include them (export them as JSON) |
+| Compare two versions | Implemented | versions.ts:compareVersions, comparisonMarkdown | auto | — |
+| Restore | Implemented | VersionsPage.tsx · versions.ts | typecheck · browser (render only) | Saves an automatic version first, then replaces the system, rules, mappings and deprecations. Not driven in the browser |
+| Export (JSON, Markdown) and change history (CSV) | Implemented | versions.ts:versionMarkdown · store.ts:historyStore | auto · browser (render) | History keeps the last 500 entries |
+| **6. Duplicate management** | | | | |
+| Candidates with evidence per pair (name, props, structure, styling, behaviour) | Implemented | governance/duplicates.ts:duplicateCandidates, compareComponents | auto · real repos | Styling similarity compares resolved values, so a token and its own literal match |
+| Map duplicates to one shared component (a group member or a system component) | Implemented | DuplicatesPage.tsx · store.ts:setMapping | auto (store) · browser (render) | A mapping is a decision record. Nothing is merged or rewritten, automatically or otherwise |
+| **7. Governance rules** | | | | |
+| Rules per design system with on or off, severity and approved lists | Implemented | governance/rules.ts:rulesFromSystem, validateRules · RulesPage.tsx | auto · browser (render, preview counts) | Defaults come from the design system; saved in localStorage, so backups include them |
+| Validation, live preview, reset and JSON export | Implemented | rules.ts · RulesPage.tsx | auto (validate, parse) | Reset asks first |
+| **8. Repository change monitoring** | | | | |
+| Compare two scans: components, dependencies, token references and definitions, drift introduced and resolved | Implemented | governance/changes.ts:repositoryChanges, driftDelta · ChangesPage.tsx | auto · modified repo (see below) | Compares scans you made; it does not watch the repository |
+| Incremental rescan | Implemented | engine/scan.ts (parse cache) · scanner-agent `--cache` | modified repo (442 of 444 files from cache) | — |
+| Continuous monitoring (webhook or schedule) | Not implemented | — | — | No webhook or scheduled integration exists. The page says so. A CI job could run the scanner and import its JSON |
+| **9. Reports** | | | | |
+| JSON, CSV and Markdown reports with recommendations and their evidence | Implemented | governance/report.ts · ReportsPage.tsx | auto · real repos (JSON about 1 MB, Markdown 35 to 67 KB) | Preview is cut at 40,000 characters; the download is complete |
+| CSV formula guard | Implemented | report.ts:csvField | auto | — |
+| **10. QA on real repositories** | | | | |
+| Traceability | Implemented | QA run (temporary test, removed) | real repos | No finding named a missing file. Literal check misses: outline 1 of 305, excalidraw 61 of 387, bulletproof 303 of 375. The misses are expected: values reached through Tailwind classes (`rounded-md` is 6px but `6px` is not in the file) or through a CSS variable defined elsewhere (`--ui-font`) |
+| Change detection on a modified repository | Implemented | QA run | modified repo | Detected: OldLink added (deprecated, "Use Link"), left-pad added, zustand ^4.5.2 to ^5.0.0, Link's classes changed, and four new confirmed findings (`#ff00ff`, `13px` on Link, `7px` and the banned word "Old" on OldLink) with one finding resolved. Fixed during QA: arbitrary Tailwind colours were graded possible |
+| Speed | Implemented | analyze.ts:analyzeGovernance | real repos | 32 to 67 ms per analysis on the scans above |
+
+**Scan format.** Governance needs facts that older scans do not carry (where each style value came from, token definitions, dependencies, `@deprecated`). `ANALYSIS_VERSION` went from 4 to 6, so the scanner's cache re-parses every file once. A saved scan without token definitions gets a notice on every Governance page asking for a rescan; its other numbers still show but miss what the old scan did not record.
+
+**Not verified:** any mutating flow in the browser (save, restore or delete a version, save rules, map duplicates, mark deprecated, approve and apply), file downloads on disk, clipboard contents, keyboard-only use and screen readers on the new pages, and Vue projects (the engine reads them, but QA used React only).
 
 ## Product expansion · Component intelligence and discovery
 

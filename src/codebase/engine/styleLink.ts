@@ -4,7 +4,7 @@
  * in the scan. Utility classes are read as the properties they set. `var(--x)` and `$x` are replaced
  * by their definitions when the scan has them. Every declaration keeps the source it came from.
  */
-import type { ResolvedStyle, StateDecls, StyleSource, StyleSourceKind } from '../types'
+import { styleKey, type DeclValues, type ResolvedStyle, type StateDecls, type StyleSource, type StyleSourceKind, type StyleState } from '../types'
 import type { StyleFacts } from './analysis'
 import { addDecl, mergeDecls, utilityDecl, type ClassRules } from './style'
 
@@ -82,11 +82,28 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   if (!facts) return undefined
   const decls: StateDecls = {}
   const sources: StyleSource[] = []
-  const add = (kind: StyleSourceKind, detail: string, n: number, from?: string) => {
+  /** Value key → index of the source that first contributed it */
+  const origins = new Map<string, number>()
+  const keys = (): Set<string> => {
+    const out = new Set<string>()
+    for (const [state, bucket] of Object.entries(decls) as Array<[StyleState, DeclValues | undefined]>) for (const [prop, values] of Object.entries(bucket ?? {})) for (const v of values) out.add(styleKey(state, prop, v))
+    return out
+  }
+  /** Records one contribution: runs `merge`, then credits every value it added to the source */
+  const add = (kind: StyleSourceKind, detail: string, from: string | undefined, merge: () => number) => {
+    const before = keys()
+    const n = merge()
     if (!n) return
-    const existing = sources.find((s) => s.kind === kind && s.file === from)
-    if (existing) { existing.count += n; if (!existing.detail.split(', ').includes(detail) && existing.detail.length < 140) existing.detail += `, ${detail}` }
-    else sources.push({ kind, ...(from ? { file: from } : {}), detail, count: n })
+    let i = sources.findIndex((s) => s.kind === kind && s.file === from)
+    if (i >= 0) {
+      const existing = sources[i]
+      existing.count += n
+      if (!existing.detail.split(', ').includes(detail) && existing.detail.length < 140) existing.detail += `, ${detail}`
+    } else {
+      sources.push({ kind, ...(from ? { file: from } : {}), detail, count: n })
+      i = sources.length - 1
+    }
+    for (const k of keys()) if (!before.has(k) && !origins.has(k)) origins.set(k, i)
   }
   const classes = new Set<string>()
   const prefixes: string[] = []
@@ -98,34 +115,42 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   const applyRules = (sheet: Sheet, kind: StyleSourceKind, keyFilter?: (key: string) => boolean) => {
     for (const [key, rule] of Object.entries(sheet.rules ?? {})) {
       if (keyFilter ? !keyFilter(key) : !keyMatches(key, classes, prefixes)) continue
-      add(kind, `.${key.split('.').join('.')}`, mergeDecls(decls, rule), sheet.path)
+      add(kind, `.${key.split('.').join('.')}`, sheet.path, () => mergeDecls(decls, rule))
       for (const c of key.split('.')) matched.add(c)
     }
   }
 
   // Own declarations first: they belong to the component without any matching
-  if (facts.styled) add('styled', 'template styles', mergeDecls(decls, facts.styled), file)
+  if (facts.styled) add('styled', 'template styles', file, () => mergeDecls(decls, facts.styled))
   if (facts.inline) {
-    let n = 0
-    for (const [prop, values] of Object.entries(facts.inline)) for (const v of values) if (addDecl(decls, 'base', prop, v)) n++
-    add('inline', 'style attribute', n, file)
+    const inline = facts.inline
+    add('inline', 'style attribute', file, () => {
+      let n = 0
+      for (const [prop, values] of Object.entries(inline)) for (const v of values) if (addDecl(decls, 'base', prop, v)) n++
+      return n
+    })
   }
   if (facts.ownRules) applyRules({ path: file, rules: facts.ownRules }, 'sfc-style')
-  for (const [binding, keys] of Object.entries(facts.moduleKeys ?? {})) {
+  for (const [binding, wanted] of Object.entries(facts.moduleKeys ?? {})) {
     const sheet = modules[binding]
     if (!sheet) continue
-    const all = keys.includes('*')
-    applyRules(sheet, 'css-module', (key) => key.split('.').every((c) => all || keys.includes(c) || classes.has(c)))
+    const all = wanted.includes('*')
+    applyRules(sheet, 'css-module', (key) => key.split('.').every((c) => all || wanted.includes(c) || classes.has(c)))
   }
   for (const sheet of imported) applyRules(sheet, 'stylesheet')
 
   // Utility classes, when the project uses a utility framework
   const unmatched: string[] = []
+  const utilities: string[] = []
   for (const c of classes) {
     if (matched.has(c)) continue
     const u = index.utilities ? utilityDecl(c) : undefined
-    if (u) { if (addDecl(decls, u.state, u.prop, u.value)) add('tailwind', c.length > 40 ? c.slice(0, 40) : c, 1); continue }
+    if (u) { utilities.push(c); continue }
     if (!STATE_CLASS.test(c) && !c.includes(':') && !c.includes('[')) unmatched.push(c)
+  }
+  for (const c of utilities) {
+    const u = utilityDecl(c)!
+    add('tailwind', c.length > 40 ? c.slice(0, 40) : c, undefined, () => (addDecl(decls, u.state, u.prop, u.value) ? 1 : 0))
   }
 
   // Classes still unexplained: rules elsewhere in the scan (global CSS imported by an entry file, usually)
@@ -134,15 +159,31 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
     const skip = new Set([file, ...imported.map((s) => s.path), ...Object.values(modules).map((s) => s.path)])
     for (const hit of index.global(new Set([...left, ...[...classes].filter((c) => STATE_CLASS.test(c))]), prefixes, skip)) {
       if (!hit.key.split('.').some((c) => left.has(c) || prefixes.some((p) => c.startsWith(p)))) continue
-      add('global-class', `.${hit.key}`, mergeDecls(decls, hit.sheet.rules![hit.key]), hit.sheet.path)
+      add('global-class', `.${hit.key}`, hit.sheet.path, () => mergeDecls(decls, hit.sheet.rules![hit.key]))
       for (const c of hit.key.split('.')) left.delete(c)
     }
   }
 
-  // Variables: the component's own, then its stylesheets', then the first definition anywhere in the scan
+  // Variables: the component's own, then its stylesheets', then the first definition anywhere in the scan.
+  // Each resolved value keeps its source, and remembers the variable it was written through.
   const resolve = resolver([facts.ownVars, ...imported.map((s) => s.vars), ...Object.values(modules).map((s) => s.vars)], index)
-  for (const bucket of Object.values(decls)) {
-    for (const [prop, values] of Object.entries(bucket ?? {})) bucket![prop] = [...new Set(values.map(resolve))]
+  const outOrigins: Record<string, number> = {}
+  const viaToken: Record<string, string> = {}
+  for (const [state, bucket] of Object.entries(decls) as Array<[StyleState, DeclValues | undefined]>) {
+    if (!bucket) continue
+    for (const [prop, values] of Object.entries(bucket)) {
+      const next: string[] = []
+      for (const raw of values) {
+        const v = resolve(raw)
+        if (!next.includes(v)) next.push(v)
+        const k = styleKey(state, prop, v)
+        const o = origins.get(styleKey(state, prop, raw))
+        if (o !== undefined && !Object.hasOwn(outOrigins, k)) outOrigins[k] = o
+        const tok = TOKEN_IN_VALUE.exec(raw)
+        if (tok && !Object.hasOwn(viaToken, k)) viaToken[k] = tok[1] ?? `$${tok[2]}`
+      }
+      bucket[prop] = next
+    }
   }
 
   const hasDecls = Object.values(decls).some((b) => b && Object.keys(b).length)
@@ -150,5 +191,10 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   if (!hasDecls && !rest.length) return undefined
   const out: ResolvedStyle = { decls, sources }
   if (rest.length) out.unmatched = rest
+  if (Object.keys(outOrigins).length) out.origins = outOrigins
+  if (Object.keys(viaToken).length) out.viaToken = viaToken
   return out
 }
+
+/** The first variable a raw value is written through */
+const TOKEN_IN_VALUE = /var\(\s*(--[\w-]+)|\$([\w-]+)/

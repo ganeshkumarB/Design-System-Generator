@@ -95,7 +95,29 @@ export interface ResolvedStyle {
   sources: StyleSource[]
   /** Class names the component uses that no scanned stylesheet defines, often from a UI library or global CSS outside the scan */
   unmatched?: string[]
+  /** Where each value came from: `state|prop|value` (as in `decls`) → index into `sources` */
+  origins?: Record<string, number>
+  /** Values written through a variable: `state|prop|value` → the variable as written (`--radius-lg`, `$radius-pill`) */
+  viaToken?: Record<string, string>
 }
+
+/** Key of one value in `ResolvedStyle.decls`, used by `origins` and `viaToken` */
+export const styleKey = (state: StyleState, prop: string, value: string): string => `${state}|${prop}|${value}`
+
+/** A design token defined in the product's own stylesheets: a CSS custom property or an SCSS variable */
+export interface CodeToken {
+  /** As written: `--color-primary`, `$radius-md` */
+  name: string
+  value: string
+  file: string
+  line: number
+  kind: 'css-var' | 'scss-var'
+  /** Selector the definition sits under: `:root`, `.dark`, `[data-theme=dark]`; empty for SCSS variables at the top level */
+  selector: string
+}
+
+/** A dependency declared in a package.json of the scanned project */
+export interface PackageDependency { name: string; version: string; file: string; dev: boolean }
 
 export interface ScannedComponent {
   /** `${file}#${name}`; stable across scans while file and name stay the same */
@@ -131,6 +153,8 @@ export interface ScannedComponent {
   style?: ResolvedStyle
   /** Lines of the definition */
   loc: number
+  /** Text of an `@deprecated` JSDoc tag on the definition */
+  deprecated?: string
   /** Hash of the normalised JSX structure, used for duplicate detection */
   fingerprint: string
   status: AnalysisStatus
@@ -217,6 +241,10 @@ export interface ScanResult {
   /** Files or constructs the engine could not analyse, with the reason */
   unsupported: Array<{ path: string; reason: string }>
   warnings: string[]
+  /** Variables defined in the product's stylesheets. Absent in scans made before token definitions were recorded. */
+  tokens?: CodeToken[]
+  /** Dependencies declared in package.json files. Absent in older scans. */
+  packages?: PackageDependency[]
 }
 
 /** Per-file analysis kept between scans so unchanged files are not parsed again. Opaque outside the engine. */

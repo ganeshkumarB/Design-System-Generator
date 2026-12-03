@@ -88,6 +88,29 @@ export function collapse(text: string, max: number): string {
   return s.length > max ? s.slice(0, max - 1) + '…' : s
 }
 
+const tagText = (block: string): string | undefined => {
+  const m = /@deprecated\b([^@]*)/.exec(block)
+  if (!m) return undefined
+  return collapse(m[1].replace(/\*\/[\s\S]*$/, '').replace(/^\s*\*+ ?/gm, ''), 160) || 'Marked @deprecated'
+}
+
+/**
+ * Text of an `@deprecated` tag in the JSDoc block directly above a declaration (1-based `line`).
+ * Blank lines and decorators may sit between the comment and the declaration; anything else ends the search.
+ */
+export function deprecatedAbove(lines: string[], line: number): string | undefined {
+  const own = lines[line - 1] ?? ''
+  const inline = /\/\*\*([\s\S]*?)\*\//.exec(own)
+  if (inline && inline.index < own.search(/\S/) + 1 + inline[0].length) { const t = tagText(inline[1]); if (t) return t }
+  let i = line - 2
+  for (let guard = 0; i >= 0 && guard < 8 && /^\s*(@[\w.]+.*)?$/.test(lines[i]); guard++) i--
+  if (i < 0 || !/\*\/\s*$/.test(lines[i])) return undefined
+  const end = i
+  while (i >= 0 && end - i < 60 && !lines[i].includes('/**')) i--
+  if (i < 0) return undefined
+  return tagText(lines.slice(i, end + 1).join('\n'))
+}
+
 /** Yield to the event loop so a worker can post progress and a UI thread stays responsive */
 export function nextTick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0))

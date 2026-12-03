@@ -3,10 +3,10 @@
  * file; everything that needs other files (import resolution, usages, modules) happens in the link phase.
  */
 import type { A11ySeverity, AnalysisStatus, ComponentKind, DeclValues, Language, PropInfo, SourceFile, StateDecls, TokenRef, VariantInfo } from '../types'
-import type { ClassRules } from './style'
+import type { ClassRules, VarDef } from './style'
 
 /** Bump when the shape or the extraction rules change, so stale cache entries are re-parsed */
-export const ANALYSIS_VERSION = 4
+export const ANALYSIS_VERSION = 6
 
 /** One JSX element (or equivalent render edge) whose tag is a binding rather than an HTML element */
 export interface JsxUse {
@@ -88,6 +88,8 @@ export interface ComponentAnalysis {
   semantics?: string[]
   /** Other local names that resolve to this component (`const Fancy = memo(Plain)`) */
   aliases?: string[]
+  /** Text of an `@deprecated` JSDoc tag above the definition */
+  deprecated?: string
   fingerprint: string
   /** Number of JSX elements in the definition; duplicates ignore trivially small components */
   jsxCount: number
@@ -159,6 +161,8 @@ export interface FileAnalysis {
   /** Stylesheets: class rules by the class names they select, and `--var` / `$var` definitions */
   classRules?: ClassRules
   customProps?: Record<string, string>
+  /** Every variable definition in the file with its selector and line (stylesheets and Vue <style> blocks) */
+  tokenDefs?: VarDef[]
   /** CSS module imports: local binding → source (`import styles from './Button.module.css'`) */
   styleBindings?: Record<string, string>
   /** Vue options objects defined at the top level, by local binding, so components that mix them in get their props */

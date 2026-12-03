@@ -56,7 +56,9 @@ Exit codes: `0` success, `1` the folder could not be read or the scan failed, `2
 ## Output
 
 A `ScanResult` JSON (`"$format": "dsg-scan"`, see `src/codebase/types.ts`): files, components with props,
-variants, usage sites, the style declarations each component's classes and stylesheets carry, modules, duplicates, unused components with a confidence level, static
+variants, usage sites, the style declarations each component's classes and stylesheets carry (with where each value came from and the CSS variable it was read through), CSS custom property definitions, the dependencies declared in `package.json`, `@deprecated` notes, modules, duplicates, unused components with a confidence level, static
 accessibility findings, and the list of anything that could not be analysed.
+
+Governance in the app needs a scan from this version of the tool (analysis version 6). An older scan still imports, but the Governance pages ask for a new one.
 
 The cache file is separate (`"$format": "dsg-scan-cache"`) and only useful to this tool.

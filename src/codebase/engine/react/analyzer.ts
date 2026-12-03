@@ -8,12 +8,12 @@ import type { ComponentKind, PropInfo, SourceFile, VariantInfo } from '../../typ
 import { emptyAnalysis, type ComponentAnalysis, type FileAnalysis, type JsxUse, type LanguageAnalyzer } from '../analysis'
 import { STYLE_EXTENSIONS, languageOf } from '../excludes'
 import { optionExports } from '../vue/options'
-import { basename, collapse, dirname, extname, hashContent, pascalCase } from '../util'
+import { basename, collapse, deprecatedAbove, dirname, extname, hashContent, pascalCase } from '../util'
 import { attrsOf, checkElement, finishA11y, newA11yState, type JsxFrame } from './a11y'
 import { calleeName, eachChild, isCapitalized, isExpressionWrapper, jsxNamePath, keyName, objectProp, some, staticKeys, stringValue, unwrap, type N } from './ast'
 import { emptyProps, propsFromPropTypes, propsFromType, propsOfNamed, typeValuesOf, type PropsResult, type TypeEnv } from './props'
 import { bagToRefs, collectClasses, collectCssVars, collectHex, type TokenBag } from './tokens'
-import { addClasses, addDecl, inlineValue, kebab, stateOf, templateDecls } from '../style'
+import { addClasses, addDecl, inlineValue, kebab, stateOf, templateDecls, TEMPLATE_HOLE } from '../style'
 import type { StyleFacts } from '../analysis'
 import type { StateDecls, StyleState } from '../../types'
 
@@ -266,6 +266,8 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
     out.unsupported = 'Angular components are not analysed yet'
     return out
   }
+  const hasDeprecated = src.includes('@deprecated')
+  let srcLines: string[] | undefined
   let ast: N
   try {
     ast = parseSource(file.path, src)
@@ -1077,7 +1079,10 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
     const style: StyleFacts = { classes: [...classes].slice(0, 120) }
     if (compModuleKeys[ci].size) style.moduleKeys = Object.fromEntries([...compModuleKeys[ci]].map(([b, k]) => [b, [...k].sort()]))
     if (d.kind === 'styled' && d.root?.type === 'TaggedTemplateExpression') {
-      const css = d.root.quasi.quasis.map((q: N) => q.value.cooked ?? q.value.raw ?? '').join('0')
+      // An interpolation in a value becomes a hole (that declaration is dropped); one standing alone between
+      // declarations (a mixin such as `${focusRing}`) becomes a separator, so the next declaration survives
+      const parts: string[] = d.root.quasi.quasis.map((q: N) => q.value.cooked ?? q.value.raw ?? '')
+      const css = parts.reduce((acc, part, i) => (i === 0 ? part : acc + (/(^|[;{}])\s*$/.test(acc) ? ';' : TEMPLATE_HOLE) + part), '')
       const decls = templateDecls(css)
       if (Object.keys(decls).length) style.styled = decls
     }
@@ -1109,6 +1114,10 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
     if (Object.keys(res.refs).length) comp.propTypeRefs = res.refs
     if (res.propsRefs.length) comp.propsRefs = res.propsRefs
     if (d.aliases.length) comp.aliases = d.aliases
+    if (hasDeprecated) {
+      const dep = deprecatedAbove(srcLines ??= src.split('\n'), comp.line)
+      if (dep) comp.deprecated = dep
+    }
     if (style.classes.length || style.moduleKeys || style.styled || style.inline) comp.style = style
     if (compSemantics[ci].size) comp.semantics = [...compSemantics[ci]].sort()
     out.components.push(comp)

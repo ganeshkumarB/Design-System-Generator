@@ -11,10 +11,10 @@ import { analyzeScript } from '../react/analyzer'
 import { calleeName, keyName, objectProp, stringValue, unwrap, type N } from '../react/ast'
 import { literalValues, type TypeEnv } from '../react/props'
 import { bagToRefs, collectClasses, collectCssVars, collectHex, type TokenBag } from '../react/tokens'
-import { addClasses, addDecl, mergeDecls, stylesheetFacts } from '../style'
+import { addClasses, addDecl, mergeDecls, stylesheetFacts, type VarDef } from '../style'
 import type { StyleFacts } from '../analysis'
 import type { StateDecls } from '../../types'
-import { basename, dirname, hashContent, normTag, pascalCase } from '../util'
+import { basename, deprecatedAbove, dirname, hashContent, normTag, pascalCase } from '../util'
 import { PropsBuilder, defaultText, emitsFromRuntime, mixinRefs, text, typeArg, typeEnv, typeRefName, walk } from './options'
 import { lineIndex, maskOutside, position, splitBlocks, walkTemplate, type Attr } from './sfc'
 
@@ -410,12 +410,14 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
 
   const ownRules: NonNullable<StyleFacts['ownRules']> = {}
   const ownVars: Record<string, string> = {}
+  const tokenDefs: VarDef[] = []
   for (const st of styles) {
     if (typeof st.attrs.src === 'string') continue
     const css = src.slice(st.start, st.end)
     const lang = typeof st.attrs.lang === 'string' ? st.attrs.lang.toLowerCase() : 'css'
     if (lang === 'css' || lang === 'scss' || lang === 'less' || lang === 'postcss' || lang === 'pcss') {
-      const facts = stylesheetFacts(css)
+      const facts = stylesheetFacts(css, at(st.start).line - 1)
+      tokenDefs.push(...facts.defs)
       for (const [key, decls] of Object.entries(facts.rules)) mergeDecls(Object.hasOwn(ownRules, key) ? ownRules[key] : (ownRules[key] = {}), decls)
       for (const [k, v] of Object.entries(facts.vars)) if (!Object.hasOwn(ownVars, k)) ownVars[k] = v
     }
@@ -481,6 +483,17 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   if (Object.keys(inline).length) style.inline = inline.base ?? {}
   if (Object.keys(ownRules).length) style.ownRules = ownRules
   if (Object.keys(ownVars).length) style.ownVars = ownVars
+  if (tokenDefs.length) out.tokenDefs = tokenDefs
+  if (src.includes('@deprecated')) {
+    const lines = src.split('\n')
+    let dep = deprecatedAbove(lines, site.line)
+    if (!dep) {
+      // `<script setup>` has no definition to sit above: a leading JSDoc block in the script counts
+      const first = /^\s*\/\*\*([\s\S]*?)\*\//.exec(src.slice(setupBlock?.start ?? scripts[0]?.start ?? 0, setupBlock?.end ?? scripts[0]?.end ?? 0))
+      if (first && /@deprecated\b/.test(first[1])) dep = deprecatedAbove(['/**' + first[1] + '*/', ''], 2)
+    }
+    if (dep) comp.deprecated = dep
+  }
   if (style.classes.length || style.inline || style.ownRules) comp.style = style
   if (semantics.size) comp.semantics = [...semantics].sort()
   // Another component can mix in or extend this one by importing its default export, which is bound to compName

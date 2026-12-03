@@ -158,7 +158,8 @@ const jaccard = (a: string[], b: string[]) => {
 const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
 /** Common spellings of the same variant across codebases and the design system */
 const VARIANT_SYNONYMS: Record<string, string> = { sm: 'small', md: 'medium', lg: 'large', xs: 'extrasmall', xl: 'extralarge', danger: 'destructive', error: 'destructive', default: 'primary', solid: 'primary', outlined: 'outline', text: 'ghost', link: 'ghost', tertiary: 'ghost' }
-const variantKey = (v: string) => { const n = norm(v); return VARIANT_SYNONYMS[n] ?? n }
+/** A variant value in a comparable spelling: `sm` and `small` meet, as do `danger` and `destructive` */
+export const variantKey = (v: string) => { const n = norm(v); return VARIANT_SYNONYMS[n] ?? n }
 
 const ROLE_ELEMENTS: Partial<Record<ComponentRole, string[]>> = { button: ['button', 'a'], input: ['input', 'textarea', 'label'], select: ['select'], table: ['table'], dialog: ['dialog'], navigation: ['nav', 'a'], checkbox: ['input'], radio: ['input'], card: ['div', 'article', 'section'], badge: ['span'], avatar: ['img', 'span'], tabs: ['button'], pagination: ['nav', 'button', 'a'], breadcrumb: ['nav', 'ol', 'a'] }
 

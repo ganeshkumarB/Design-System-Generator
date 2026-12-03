@@ -36,6 +36,7 @@ export function analyzeStyles(file: SourceFile): FileAnalysis {
   const facts = stylesheetFacts(file.content)
   if (Object.keys(facts.rules).length) out.classRules = facts.rules
   if (Object.keys(facts.vars).length) out.customProps = facts.vars
+  if (facts.defs.length) out.tokenDefs = facts.defs
 
   let rules: Rule[]
   try { rules = parseRules(src) } catch { rules = [] }
