@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Archive, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
+import { Archive, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SquareCode, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem {
@@ -124,6 +124,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Package,
     items: [
       { id: 'handoff', label: 'Handoff', icon: Package, description: 'Totals, audit summary and every export' },
+      { id: 'code-studio', label: 'Code Studio', icon: SquareCode, description: 'Generate, preview, check and export component code and tokens' },
       { id: 'css', label: 'CSS Variables', icon: FileCode2, description: 'Custom properties for every theme', section: 'Formats' },
       { id: 'json', label: 'JSON Export', icon: FileJson2, description: 'W3C design tokens and app format' },
       { id: 'tailwind', label: 'Tailwind', icon: Wind, description: 'Tailwind v4 theme stylesheet' },

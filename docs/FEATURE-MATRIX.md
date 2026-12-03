@@ -20,10 +20,11 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 | Product expansion: component intelligence and discovery | 58 | 6 | 2 | 66 |
 | M10 Design system governance | 31 | 2 | 1 | 34 |
 | M11 Design Copilot | 40 | 2 | 1 | 43 |
+| M12 Design-to-Code Studio | 29 | 1 | 1 | 31 |
 
 ## How things were checked
 
-- **auto**: a vitest test exercises the logic. 882 tests in 40 files pass (`npm test`).
+- **auto**: a vitest test exercises the logic. 1,267 tests in 41 files pass (`npm test`).
 - **browser**: the behaviour was driven in the running app (Chromium, dev server) and its result read from the page or from storage. Clicks were mostly dispatched by script, so pointer and touch feel were not judged.
 - **typecheck only**: compiles under `tsc -b`, never executed.
 - **Never verified for any milestone:** real clipboard contents, native file-picker uploads, the contents of downloaded files on disk, screen readers, a full keyboard-only walkthrough, real phones or tablets, browsers other than Chromium, and the Figma runtime.
@@ -38,6 +39,57 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 - **Systems.** Archived projects are marked and offer Restore instead of Open. `updatedAt` is no longer changed by favourite, archive or status.
 - **Guidelines.** Sections can be deep linked (`#/guidelines?s=<id>`); the contents list uses the same active style as the rest of the app.
 - **Token counts** on Home, Systems and the export pages use one rule.
+
+## Milestone 12 · Design-to-Code Studio
+
+Written by the session that built it, from checks it ran on 2026-12-03. The studio (`#/code-studio`, under Export) turns component definitions into code, tokens, docs and ZIP packages with **deterministic templates**: no language model, no network call, no paid API. Imported repository code is never run; generated files are parsed to check them, and the preview frame runs no script. Exports only download, so nothing in a connected repository is overwritten.
+
+Browser QA ran on the dev server with the user's design system (Harbor Logistics, light and dark themes) and an empty component library, so gallery and template components were the sources. Downloads were intercepted in the page and their ZIP bytes read there; no file was written to disk. Test snapshots were removed afterwards.
+
+| Feature | Status | Evidence (path:symbol) | Tested | Limitations |
+|---|---|---|---|---|
+| **1. Studio page** | | | | |
+| Three panels: sources (saved, gallery, templates; search; arrow keys), live preview, code and configuration | Implemented | pages/CodeStudio/CodeStudioPage.tsx · SourceList.tsx | browser (1440 and 375 px; no sideways scroll at 375) | Panels stack below 1024 px |
+| Resizable panels, saved per viewer | Implemented | Splitter.tsx · `dsg.codestudio.layout.v1` | browser (arrow keys, Home, End, limits 340 to 760) | Pointer drag was not driven by hand; hidden below 1024 px |
+| Full-screen preview: Escape closes it, focus stays inside | Implemented | PreviewPanel.tsx (keepFocusInside) | browser | Added during QA: before, Tab reached controls hidden under the overlay |
+| Toolbar: framework, language, styling, viewport, theme, status | Implemented | CodeStudioPage.tsx | browser | Language is hidden for HTML; CSS Modules is hidden for HTML, and switching to HTML with CSS Modules switches to CSS with a notice |
+| **2. Code generation** | | | | |
+| React + TypeScript with props, defaults, variants, sizes, states, ARIA and token references | Implemented | codestudio/generate.ts:generateComponent (reuses component-generator generateCode) | auto (all 80 catalogue definitions) · browser | Uses the existing generator's output; it does not add new behaviour to components |
+| React + JavaScript, with a `.d.ts` beside it | Implemented | strip.ts:stripTypes, declarationsFor | auto (every definition re-parses as JSX; type-only imports removed) · browser | Enums, optional parameters and angle-bracket casts are refused rather than guessed; none occur in the catalogue |
+| Plain CSS | Implemented | generate.ts | auto · browser | — |
+| CSS Modules | Implemented | generate.ts:cssModuleSource · classNames.ts:wrapClassNames | auto (every class literal maps to a module class) · browser | Needs a bundler that handles `*.module.css` |
+| Tailwind v4 utilities, with state variants in `cg-states.css` | Partial | tailwind.ts:convertToTailwind · tailwindRuntime.ts:loadTailwind | auto (compiled output equals the stylesheet per class, effective root value per variant × size, against the real compiler) · browser (computed styles identical to CSS mode) | 7 of 75 catalogue components are refused, each with the reason: tabs, underline tabs, segmented tabs, pagination, numbered pagination, floating labels, gradient. Tailwind would apply their rules in a different order than the stylesheet |
+| Static HTML + CSS or Tailwind | Implemented | generate.ts | auto · browser | No script, so interactive behaviour (tabs switching, menus opening) is not included; the docs say so |
+| HTML + CSS Modules | Not implemented | generate.ts:settingsSupport | auto (refused) | By design: HTML has no import to map class names through |
+| Unsupported output is marked where the code is read | Implemented | CodePanel.tsx (unsupported note) · PreviewPanel.tsx | browser | Added during QA: before, refused Tailwind code was shown without a warning beside it. The note offers "Use plain CSS" |
+| Same input gives the same files, across sessions | Implemented | stableIds.ts:withStableIds | auto (two builds of every catalogue item are identical) · browser (export, reload, Changes reports identical) | Fixed during QA: gallery and template definitions had random ids and timestamps, so every session exported a different definition JSON. Catalogue items now carry derived ids and the 1970 epoch as their timestamp |
+| **3. Token exports** | | | | |
+| CSS variables with aliases kept as `var()`, base theme on `:root`, other themes on `[data-theme]` | Implemented | tokens.ts:exportLinkedCss | auto · browser (dark theme in the frame) | Colours, typography, spacing, radius, shadows, breakpoints, sizing, borders, z-index and component tokens (button, input, card) are all present |
+| Resolved CSS, W3C JSON and Tailwind v4 `@theme` | Implemented | engine/exporters (exportCss, exportJson, exportTailwindV4), reused | auto | The `@theme` has no component tokens, because Tailwind has no namespace for them; they stay in tokens.css |
+| TypeScript or JavaScript object: values, CSS variable names, themes, references | Implemented | tokens.ts:exportTokensTs | auto | — |
+| Per-component token subset that follows aliases through every theme | Implemented | tokens.ts:tokensUsedBy, closeOverReferences | auto | — |
+| **4. Live preview** | | | | |
+| Live (rendered from the definition) and Generated output (the exported files in a sandboxed frame) | Implemented | PreviewPanel.tsx · preview.ts:pickMarkup, previewDocument | browser (`sandbox="allow-same-origin"`, 0 scripts) | The frame loads Google Fonts, so fonts fall back offline |
+| Desktop 1280, tablet 768 and mobile 390, scaled down to fit | Implemented | PreviewPanel.tsx (useWidth) | browser | Starts on mobile when the window is under 768 px |
+| Variant, size and state pickers; light and dark | Implemented | PreviewPanel.tsx | browser (hover held, dark: same computed colours in CSS and Tailwind output) | Fixed during QA: the frame painted dark-theme components on white, because it used a token name that does not exist |
+| Refreshes on change; error and loading states | Implemented | CodeStudioPage.tsx · ErrorBoundary | browser (Tailwind loading, unsupported) | The compiler-failure state was not forced in the browser |
+| **5. Documentation** | | | | |
+| Description, variant previews, usage, variants, sizes, states, props, accessibility, files, installation, dependencies, tokens, example | Implemented | docs.ts:buildDocs | auto · browser (11 sections) | Fixed during QA: a note rendered with a literal ">" because the app's Markdown has no blockquotes |
+| **6. Export builder** | | | | |
+| One component: source, styles, types, token subset, docs, definition, preview page | Implemented | package.ts:buildComponentPackage | auto (all 8 setting combinations × every catalogue item) · browser (7 entries, valid ZIP) | — |
+| Full system: components, tokens, theme helpers, shared state variants, barrel, package.json, docs, README | Implemented | package.ts:buildSystemPackage | auto (8 combinations, ZIP round trip) · browser (10 entries with an empty library) | Includes saved components only; the dialog now says so when the library is empty (added during QA) |
+| Validation before packaging, then a confirmation when there are errors, left-out components or changed files | Implemented | validate.ts:validateFiles · CodeStudioPage.tsx (ExportSummary) | auto (negative cases for every check) · browser | "Download anyway" when checks fail |
+| ZIP writer | Implemented | zip.ts:createZip | auto (CRC, Unicode names, round trip with the codebase reader) · browser | Stored, not compressed |
+| **7. Settings** | | | | |
+| React or HTML; TypeScript or JavaScript; CSS, CSS Modules or Tailwind; remembered | Implemented | store.ts:useStudioSettings · `dsg.codestudio.settings.v1` | auto · browser | Only the 8 combinations the tests cover are offered |
+| **8. Validation** | | | | |
+| Syntax (TS, JS, CSS, JSON, HTML tag balance), imports, undefined tokens, dependencies, unsupported output, accessibility | Implemented | validate.ts · CodePanel.tsx (Checks) | auto · browser | Checks parse files; they never run them. The accessibility check reads the definition and the CSS, not a rendered page |
+| Diff against the last export with the same settings | Implemented | diff.ts:diffLines · store.ts:snapshotStore, compareWithSnapshot · CodePanel.tsx (Changes) | auto · browser (added, removed, changed, line diff) | 40 snapshots of 400,000 characters at most, in localStorage. The Changes tab shows the selected component; a system export lists its changed files in the dialog |
+| Never overwrites repository files | Implemented | — | — | By design: the studio has no write path |
+| **9. QA** | | | | |
+| Regression of M1 to M11 | Implemented | full suite | auto (1,267 tests in 41 files) · build · lint (54 warnings, unchanged, none in new files) | Earlier milestones' pages were not re-driven in the browser |
+
+**Not verified:** the downloaded ZIPs opened in a real project and built with Vite, Next.js or a Tailwind setup; pointer dragging of the panel handles; the compiler-failure state; screen readers; touch on a real device; storage-full behaviour for snapshots.
 
 ## Milestone 11 · Design Copilot
 

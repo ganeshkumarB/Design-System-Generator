@@ -52,3 +52,17 @@ export async function copyText(text: string): Promise<boolean> {
     return false
   }
 }
+
+/** Save bytes (a ZIP archive, say) as a file; recorded in the activity timeline like text exports */
+export function downloadBytes(filename: string, bytes: Uint8Array, mime = 'application/octet-stream') {
+  logActivity({ kind: 'export', title: '', count: 1, group: 'export', foldWithin: 4000, foldTitle: (c) => (c === 1 ? `Exported ${filename}` : `Exported ${c} files`), detail: c_detail(filename) })
+  const blob = new Blob([bytes.slice().buffer as ArrayBuffer], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

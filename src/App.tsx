@@ -60,6 +60,7 @@ const pages: Record<RouteId, React.LazyExoticComponent<React.ComponentType<PageP
   'cg-templates': lazy(() => import('./pages/ComponentGenerator/ComponentTemplatesPage')),
   'cg-composition': lazy(() => import('./pages/ComponentGenerator/CompositionBuilderPage')),
   'cg-export': lazy(() => import('./pages/ComponentGenerator/CodeExportPage')),
+  'code-studio': lazy(() => import('./pages/CodeStudio/CodeStudioPage')),
   'figma-overview': lazy(() => import('./pages/Figma/FigmaOverviewPage')),
   'figma-import': lazy(() => import('./pages/Figma/FigmaImportPage')),
   'figma-export': lazy(() => import('./pages/Figma/FigmaExportPage')),
