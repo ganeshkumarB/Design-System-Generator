@@ -43,19 +43,20 @@ Exit codes: `0` success, `1` the folder could not be read or the scan failed, `2
 
 ## What is read
 
-- Source: `.tsx .ts .jsx .js .mjs .cjs .mts .cts` and stylesheets `.css .scss .sass .less .pcss .styl`.
+- Source: `.tsx .ts .jsx .js .mjs .cjs .mts .cts`, Vue single-file components `.vue`, and stylesheets
+  `.css .scss .sass .less .pcss .styl`.
 - Configuration, as data only: `tsconfig*.json` / `jsconfig*.json` (path aliases) and `package.json`
   (workspace package names, declared dependencies, Next.js detection).
 - Skipped before reading: `node_modules`, `.git`, build output (`dist`, `build`, `out`, `.next`, `.nuxt`,
   `.turbo`, `.cache`, `coverage`, `storybook-static`), `vendor`, generated files (`*.generated.*`,
   `__generated__`), minified files, `*.d.ts`, source maps, lockfiles, binary assets, symbolic links, and
   files over 512 KB (listed under `unsupported` in the output).
-- `.vue`, `.svelte`, `.astro` and Angular components are recognised and listed as not analysed.
+- `.svelte`, `.astro` and Angular components are recognised and listed as not analysed.
 
 ## Output
 
 A `ScanResult` JSON (`"$format": "dsg-scan"`, see `src/codebase/types.ts`): files, components with props,
-variants and usage sites, modules, duplicates, unused components with a confidence level, static
+variants, usage sites, the style declarations each component's classes and stylesheets carry, modules, duplicates, unused components with a confidence level, static
 accessibility findings, and the list of anything that could not be analysed.
 
 The cache file is separate (`"$format": "dsg-scan-cache"`) and only useful to this tool.

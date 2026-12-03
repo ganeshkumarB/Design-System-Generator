@@ -13,6 +13,9 @@ import { attrsOf, checkElement, finishA11y, newA11yState, type JsxFrame } from '
 import { calleeName, eachChild, isCapitalized, isExpressionWrapper, jsxNamePath, keyName, objectProp, some, staticKeys, stringValue, unwrap, type N } from './ast'
 import { emptyProps, propsFromPropTypes, propsFromType, propsOfNamed, typeValuesOf, type PropsResult, type TypeEnv } from './props'
 import { bagToRefs, collectClasses, collectCssVars, collectHex, type TokenBag } from './tokens'
+import { addClasses, addDecl, inlineValue, kebab, stateOf, templateDecls } from '../style'
+import type { StyleFacts } from '../analysis'
+import type { StateDecls, StyleState } from '../../types'
 
 const CLASS_HELPERS = new Set(['clsx', 'cn', 'cx', 'classNames', 'classnames', 'twMerge', 'twJoin', 'cva', 'tv'])
 const LAZY_HELPERS = new Set(['lazy', 'dynamic', 'loadable'])
@@ -237,6 +240,25 @@ function parseSource(path: string, src: string): N {
   }) as unknown as N
 }
 
+const SEMANTIC_ATTRS = ['aria-modal', 'aria-haspopup', 'aria-expanded', 'aria-selected', 'aria-current', 'aria-pressed', 'aria-checked', 'aria-controls', 'href', 'onClick']
+
+const attrValue = (a: N | undefined): N | undefined => (a?.value?.type === 'JSXExpressionContainer' ? unwrap(a.value.expression) : a?.value)
+
+/** Static entries of a `style` or `sx` object; nested `'&:hover': {…}` objects set that state */
+function inlineStyle(obj: N, target: StateDecls, state: StyleState, depth: number): void {
+  if (obj?.type !== 'ObjectExpression' || depth > 1) return
+  for (const p of obj.properties) {
+    if (p.type !== 'ObjectProperty' || p.computed) continue
+    const key = p.key.type === 'Identifier' ? p.key.name : p.key.type === 'StringLiteral' ? p.key.value : undefined
+    if (!key) continue
+    const v = unwrap(p.value)
+    if (v.type === 'ObjectExpression') { if (/^&?:|^&\[|^&\./.test(key)) inlineStyle(v, target, stateOf(key.replace(/^&/, '')), depth + 1); continue }
+    const prop = key.startsWith('--') ? key : kebab(key)
+    if (v.type === 'NumericLiteral') addDecl(target, state, prop, inlineValue(prop, v.value))
+    else { const text = stringValue(v); if (text !== undefined) addDecl(target, state, prop, text) }
+  }
+}
+
 export function analyzeScript(file: SourceFile): FileAnalysis {
   const out = emptyAnalysis(languageOf(file.path))
   const src = file.content
@@ -339,7 +361,11 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
       case 'ImportDeclaration': {
         const source: string = stmt.source.value
         if (source.includes('?')) return
-        if (STYLE_EXTENSIONS.includes(extname(source))) { if (!out.styleImports.includes(source)) out.styleImports.push(source); return }
+        if (STYLE_EXTENSIONS.includes(extname(source))) {
+          if (!out.styleImports.includes(source)) out.styleImports.push(source)
+          for (const s of stmt.specifiers) if (s.type !== 'ImportSpecifier') (out.styleBindings ??= {})[s.local.name] = source
+          return
+        }
         for (const s of stmt.specifiers) {
           const typeOnly = stmt.importKind === 'type' || s.importKind === 'type' || stmt.importKind === 'typeof'
           const local: string = s.local.name
@@ -556,6 +582,14 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
   const compMaps: Array<Map<string, string[]>> = drafts.map(() => new Map())
   const compMapUses: Array<Array<[string, string]>> = drafts.map(() => [])
   const compAccessed: Array<Set<string>> = drafts.map(() => new Set())
+  const compClassNames: Array<Set<string>> = drafts.map(() => new Set())
+  const compModuleKeys: Array<Map<string, Set<string>>> = drafts.map(() => new Map())
+  const compInline: StateDecls[] = drafts.map(() => ({}))
+  const compSemantics: Array<Set<string>> = drafts.map(() => new Set())
+  /** Class names in top-level constants, written in a class context (`cva(…)`) or not (`const sizes = { sm: 'h-8' }`) */
+  const moduleClassNamesCtx = new Map<string, Set<string>>()
+  const moduleClassNamesAny = new Map<string, Set<string>>()
+  const styleBindings = out.styleBindings ?? {}
   const propsParam: Array<string | undefined> = drafts.map((d) => {
     const p = d.fn?.params[0]
     const inner = p?.type === 'AssignmentPattern' ? p.left : p
@@ -585,6 +619,12 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
     return b
   }
   const onString = (text: string) => {
+    const classContext = st.attr === 'className' || st.attr === 'class' || st.classDepth > 0
+    if (st.comp >= 0) { if (classContext) addClasses(compClassNames[st.comp], text) }
+    else if (st.top) {
+      const map = classContext ? moduleClassNamesCtx : st.classDepth === 0 ? moduleClassNamesAny : undefined
+      if (map) { let set = map.get(st.top); if (!set) { set = new Set(); map.set(st.top, set) } addClasses(set, text) }
+    }
     if (text.length < 4) return
     if (st.comp < 0 && st.top && st.classDepth === 0) {
       let cb = moduleClasses.get(st.top)
@@ -672,6 +712,20 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
       }
     }
     checkElement(a11y, el, frame, frames, ci)
+    if (ci >= 0) {
+      for (const name of ['style', 'sx']) {
+        const v = attrs.get(name)?.value
+        if (v?.type === 'JSXExpressionContainer') inlineStyle(unwrap(v.expression), compInline[ci], 'base', 0)
+      }
+      if (html) {
+        const sem = compSemantics[ci]
+        const role = stringValue(attrValue(attrs.get('role')))
+        if (role) sem.add(`role=${role}`)
+        for (const a of SEMANTIC_ATTRS) if (attrs.has(a)) sem.add(a)
+        const type = stringValue(attrValue(attrs.get('type')))
+        if (type && (tag === 'input' || tag === 'button')) sem.add(`type=${type}`)
+      }
+    }
 
     const prevAttr = st.attr
     st.jsxDepth++
@@ -700,6 +754,11 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
       cur = unwrap(cur.object)
     }
     const rootName = cur.type === 'Identifier' ? cur.name : cur.type === 'ThisExpression' ? 'this' : ''
+    if (st.comp >= 0 && rootName && Object.hasOwn(styleBindings, rootName) && !compLocals[st.comp].has(rootName)) {
+      const keys = compModuleKeys[st.comp].get(rootName) ?? new Set<string>()
+      keys.add(names[0] ?? '*')
+      compModuleKeys[st.comp].set(rootName, keys)
+    }
     if (rootName && names.length) {
       const full = [rootName, ...names]
       const ti = full.findIndex((s, i) => i <= 2 && (s === 'theme' || s === 'tokens'))
@@ -853,6 +912,7 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
           }
         }
         if (st.comp >= 0 && /^use[A-Z0-9]/.test(name)) compHooks[st.comp].add(name)
+        if (st.comp >= 0 && name === 'createPortal') compSemantics[st.comp].add('portal')
         if (name === 'createElement' && node.arguments[0]) {
           const first = unwrap(node.arguments[0])
           const path = memberNames(first)
@@ -1010,6 +1070,24 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
     if (d.styled?.comp) jsx.push({ tag: d.styled.comp.join('.'), root: d.styled.comp[0], members: d.styled.comp.slice(1), line: d.site.loc.start.line, column: d.site.loc.start.column + 1, props: [], via: 'hoc' })
     if (d.wraps) jsx.push({ tag: d.wraps, root: d.wraps, members: [], line: d.wrapNode!.loc.start.line, column: d.wrapNode!.loc.start.column + 1, props: [], via: 'hoc' })
 
+    // Style facts: class names from the component and the constants it uses, CSS module keys, own declarations
+    const classes = new Set(compClassNames[ci])
+    for (const [binding, set] of moduleClassNamesCtx) if (compRefs[ci].has(binding) && !compLocals[ci].has(binding)) for (const c of set) classes.add(c)
+    for (const binding of compClassRefs[ci]) if (!compLocals[ci].has(binding)) for (const c of moduleClassNamesAny.get(binding) ?? []) classes.add(c)
+    const style: StyleFacts = { classes: [...classes].slice(0, 120) }
+    if (compModuleKeys[ci].size) style.moduleKeys = Object.fromEntries([...compModuleKeys[ci]].map(([b, k]) => [b, [...k].sort()]))
+    if (d.kind === 'styled' && d.root?.type === 'TaggedTemplateExpression') {
+      const css = d.root.quasi.quasis.map((q: N) => q.value.cooked ?? q.value.raw ?? '').join('0')
+      const decls = templateDecls(css)
+      if (Object.keys(decls).length) style.styled = decls
+    }
+    if (Object.keys(compInline[ci]).length) style.inline = compInline[ci].base ?? {}
+    for (const [state, decls] of Object.entries(compInline[ci]) as Array<[StyleState, Record<string, string[]>]>) {
+      if (state === 'base') continue
+      const target = (style.styled ??= {})
+      for (const [prop, values] of Object.entries(decls)) for (const v of values) addDecl(target, state, prop, v)
+    }
+
     const sig = compSig[ci].join('|')
     const comp: ComponentAnalysis = {
       name: d.name,
@@ -1031,6 +1109,8 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
     if (Object.keys(res.refs).length) comp.propTypeRefs = res.refs
     if (res.propsRefs.length) comp.propsRefs = res.propsRefs
     if (d.aliases.length) comp.aliases = d.aliases
+    if (style.classes.length || style.moduleKeys || style.styled || style.inline) comp.style = style
+    if (compSemantics[ci].size) comp.semantics = [...compSemantics[ci]].sort()
     out.components.push(comp)
   })
 

@@ -12,6 +12,7 @@ import { moduleOf, type ModuleRef } from './modules'
 import { mergeRefs } from './react/tokens'
 import { Resolver, type ConfigFile } from './resolve'
 import { basename, dirname, joinPath, normTag } from './util'
+import { resolveStyle, StyleIndex, type Sheet } from './styleLink'
 
 export interface LinkFile { path: string; analysis: FileAnalysis; isTest: boolean }
 
@@ -335,6 +336,11 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
   }
 
   // ── Props and variants that live in other files; style files ─────────────────
+  const sheets: Sheet[] = []
+  for (const f of files) if (!f.isTest && (f.analysis.classRules || f.analysis.customProps)) sheets.push({ path: f.path, rules: f.analysis.classRules, vars: f.analysis.customProps })
+  const sheetByPath = new Map(sheets.map((s) => [s.path, s]))
+  const UTILITY_DEPS = ['tailwindcss', '@tailwindcss/vite', '@tailwindcss/postcss', 'unocss', '@unocss/vite', 'windicss', 'twind']
+  const styleIndex = new StyleIndex(sheets, !resolver.hasPackageJson || UTILITY_DEPS.some((d) => resolver.declaredDeps.has(d)))
   for (const comp of comps) {
     if (comp.test) continue
     const info = infos.get(comp.file.path)!
@@ -384,6 +390,23 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
       if (!out.styleFiles.includes(path)) out.styleFiles.push(path)
       if (r.kind === 'file') out.tokenRefs = mergeRefs(out.tokenRefs, infos.get(r.path)?.file.analysis.tokens ?? [])
     }
+    const bindings = comp.file.analysis.styleBindings ?? {}
+    const moduleSheets: Record<string, Sheet> = {}
+    const moduleSources = new Set(Object.values(bindings))
+    for (const [binding, spec] of Object.entries(bindings)) {
+      const r = resolver.resolve(comp.file.path, spec)
+      if (r.kind === 'file') moduleSheets[binding] = sheetByPath.get(r.path) ?? { path: r.path }
+    }
+    const imported: Sheet[] = []
+    for (const spec of comp.file.analysis.styleImports) {
+      if (moduleSources.has(spec)) continue
+      const r = resolver.resolve(comp.file.path, spec)
+      const sheet = r.kind === 'file' ? sheetByPath.get(r.path) : undefined
+      if (sheet) imported.push(sheet)
+    }
+    const style = resolveStyle(comp.a.style, comp.file.path, imported, moduleSheets, styleIndex)
+    if (style) out.style = style
+    if (comp.a.semantics?.length) out.semantics = [...comp.a.semantics]
     out.dependencies = [...comp.deps].sort()
     out.usages.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column))
     out.usageCount = out.usages.length

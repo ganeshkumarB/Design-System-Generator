@@ -2,10 +2,11 @@
  * Per-file analysis: the cacheable, plain-JSON output of phase one. It holds only facts visible inside one
  * file; everything that needs other files (import resolution, usages, modules) happens in the link phase.
  */
-import type { A11ySeverity, AnalysisStatus, ComponentKind, Language, PropInfo, SourceFile, TokenRef, VariantInfo } from '../types'
+import type { A11ySeverity, AnalysisStatus, ComponentKind, DeclValues, Language, PropInfo, SourceFile, StateDecls, TokenRef, VariantInfo } from '../types'
+import type { ClassRules } from './style'
 
 /** Bump when the shape or the extraction rules change, so stale cache entries are re-parsed */
-export const ANALYSIS_VERSION = 3
+export const ANALYSIS_VERSION = 4
 
 /** One JSX element (or equivalent render edge) whose tag is a binding rather than an HTML element */
 export interface JsxUse {
@@ -82,6 +83,9 @@ export interface ComponentAnalysis {
   jsx: JsxUse[]
   /** Vue: local bindings this component mixes in (`mixins: [A]`, `extends: B`); the linker merges their props */
   mixins?: string[]
+  /** Class names, own declarations and semantic attributes; resolved against stylesheets by the linker */
+  style?: StyleFacts
+  semantics?: string[]
   /** Other local names that resolve to this component (`const Fancy = memo(Plain)`) */
   aliases?: string[]
   fingerprint: string
@@ -89,6 +93,21 @@ export interface ComponentAnalysis {
   jsxCount: number
   status: AnalysisStatus
   notes: string[]
+}
+
+/** What one component's source says about its look, before stylesheets are matched */
+export interface StyleFacts {
+  /** Class tokens written in class contexts, utility prefixes kept (`hover:bg-blue-600`); a token ending in `-` is a prefix from a template (`btn-${variant}`) */
+  classes: string[]
+  /** CSS module members read in class contexts: import binding → keys (`*` when the key is computed) */
+  moduleKeys?: Record<string, string[]>
+  /** styled-components / emotion template declarations */
+  styled?: StateDecls
+  /** Static `style` / `sx` object entries */
+  inline?: DeclValues
+  /** Vue: class rules and variables of the file's own <style> blocks */
+  ownRules?: ClassRules
+  ownVars?: Record<string, string>
 }
 
 /** A Vue options object (a component definition or a mixin) as other files see it, for mixin merging */
@@ -137,6 +156,11 @@ export interface FileAnalysis {
   a11y: FileA11y[]
   /** Global component registrations: `app.component('MyButton', MyButton)`, `Vue.component(…)` */
   registrations?: Array<{ name: string; local: string; line: number }>
+  /** Stylesheets: class rules by the class names they select, and `--var` / `$var` definitions */
+  classRules?: ClassRules
+  customProps?: Record<string, string>
+  /** CSS module imports: local binding → source (`import styles from './Button.module.css'`) */
+  styleBindings?: Record<string, string>
   /** Vue options objects defined at the top level, by local binding, so components that mix them in get their props */
   vueOptions?: Record<string, VueOptions>
 }

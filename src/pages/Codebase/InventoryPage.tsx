@@ -8,6 +8,10 @@ import { readQueryParamOnce } from '../../hooks/useQueryParam'
 import { useToast } from '../../hooks/useToast'
 import { cx } from '../../utils/format'
 import { ComponentDetailDialog } from './ComponentDetail'
+import { CategoryBadge } from './ClassificationPanel'
+import { CATEGORIES, CATEGORY_BY_ID, categoryCounts, classifyScan, withOverrides, type CategoryId, type Classification } from '../../codebase/classify'
+import { useCategoryOverrides } from '../../codebase/categoryStore'
+import { sourceKey } from '../../codebase/store'
 import { CheckFilter, Chip, FilePath, Pager, ScanBar, ScanGate, StatusBadge, type HeaderText } from './codebaseUi'
 import { inventoryCsv, inventoryJson, inventoryMarkdown } from './deps'
 import { KIND_LABEL, NO_FILTERS, emptyScanDescription, STATUS_LABEL, activeFilterCount, defaultDir, elementList, exportLabel, fileStem, filterComponents, moduleName, pageSlice, plural, sortComponents, variantSummary, type InventoryFilters, type ScanIndex, type SortKey, type SortState } from './helpers'
@@ -22,6 +26,7 @@ const GALLERY_PAGE = 48
 
 const COLUMNS: Array<{ key: SortKey; label: string; numeric?: boolean; width: string }> = [
   { key: 'name', label: 'Component', width: 'w-[200px]' },
+  { key: 'category', label: 'Category', width: 'w-[200px]' },
   { key: 'file', label: 'Source file', width: 'w-[260px]' },
   { key: 'kind', label: 'Type', width: 'w-[104px]' },
   { key: 'export', label: 'Export', width: 'w-[104px]' },
@@ -37,6 +42,7 @@ const COLUMN_HELP: Partial<Record<SortKey, string>> = {
   dependencies: 'Components this one renders, from the project and from packages',
   tokens: 'Distinct token references and colour literals',
   usages: 'Places in the scanned code where the component is rendered',
+  category: 'Category detected from the source, or the one you set',
 }
 
 function ModulesCell({ c, index }: { c: ScannedComponent; index: ScanIndex }) {
@@ -50,10 +56,10 @@ function ModulesCell({ c, index }: { c: ScannedComponent; index: ScanIndex }) {
   )
 }
 
-function InventoryTable({ rows, index, sort, onSort, onOpen, selectedId }: { rows: ScannedComponent[]; index: ScanIndex; sort: SortState; onSort: (k: SortKey) => void; onOpen: (id: string) => void; selectedId: string | null }) {
+function InventoryTable({ rows, index, classes, sort, onSort, onOpen, selectedId }: { rows: ScannedComponent[]; index: ScanIndex; classes: Map<string, Classification>; sort: SortState; onSort: (k: SortKey) => void; onOpen: (id: string) => void; selectedId: string | null }) {
   return (
     <div className="scrollbar-thin max-h-[calc(100vh-200px)] min-h-[240px] overflow-auto" tabIndex={0} role="region" aria-label="Component inventory table">
-      <table className="w-full min-w-[1480px] table-fixed border-separate border-spacing-0 text-left text-[12.5px]">
+      <table className="w-full min-w-[1680px] table-fixed border-separate border-spacing-0 text-left text-[12.5px]">
         <caption className="sr-only">Components in the scan. Column headers sort the table.</caption>
         <thead>
           <tr>
@@ -93,6 +99,7 @@ function InventoryTable({ rows, index, sort, onSort, onOpen, selectedId }: { row
                     {c.name}
                   </button>
                 </th>
+                <td className={cell}><CategoryBadge k={classes.get(c.id)} /></td>
                 <td className={cell}><FilePath path={c.file} max={34} className="block truncate" /></td>
                 <td className={cx(cell, 'text-ink-2')}>{KIND_LABEL[c.kind]}</td>
                 <td className={cx(cell, 'text-ink-2')} title={c.exportName && c.exportName !== 'default' ? `Exported as ${c.exportName}` : undefined}>{exportLabel(c)}</td>
@@ -112,7 +119,7 @@ function InventoryTable({ rows, index, sort, onSort, onOpen, selectedId }: { row
   )
 }
 
-function GalleryCard({ c, index, onOpen }: { c: ScannedComponent; index: ScanIndex; onOpen: (id: string) => void }) {
+function GalleryCard({ c, index, k, onOpen }: { c: ScannedComponent; index: ScanIndex; k: Classification | undefined; onOpen: (id: string) => void }) {
   const elements = elementList(c)
   const modules = c.modules.map((m) => moduleName(index, m))
   return (
@@ -123,6 +130,7 @@ function GalleryCard({ c, index, onOpen }: { c: ScannedComponent; index: ScanInd
         </h3>
         <StatusBadge status={c.status} notes={c.notes} />
       </div>
+      <p className="mt-1.5 min-w-0"><CategoryBadge k={k} /></p>
       <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-3">
         <span className="shrink-0">{KIND_LABEL[c.kind]}</span><span aria-hidden>·</span><FilePath path={c.file} max={30} className="min-w-0 truncate" />
       </p>
@@ -156,6 +164,37 @@ function GalleryCard({ c, index, onOpen }: { c: ScannedComponent; index: ScanInd
   )
 }
 
+/** Category filter with counts: the taxonomy stays visible, empty categories are disabled */
+function CategoryStrip({ value, counts, total, onChange }: { value: InventoryFilters['category']; counts: Map<CategoryId | 'none', number>; total: number; onChange: (v: InventoryFilters['category']) => void }) {
+  const items: Array<{ id: InventoryFilters['category']; letter?: string; label: string; count: number; title: string }> = [
+    { id: 'all', label: 'All categories', count: total, title: 'Show every component' },
+    ...CATEGORIES.map((c) => ({ id: c.id, letter: c.letter, label: c.label, count: counts.get(c.id) ?? 0, title: c.description })),
+    { id: 'none', label: 'Unclassified', count: counts.get('none') ?? 0, title: 'Components whose evidence is too weak or split to place in a category' },
+  ]
+  return (
+    <div role="group" aria-label="Filter by category" className="mb-3 flex flex-wrap gap-1.5">
+      {items.map((it) => {
+        const on = value === it.id
+        return (
+          <button
+            key={it.id}
+            type="button"
+            aria-pressed={on}
+            disabled={!it.count && !on}
+            title={it.title}
+            onClick={() => onChange(on && it.id !== 'all' ? 'all' : it.id)}
+            className={cx('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium disabled:cursor-not-allowed disabled:opacity-45', on ? 'border-accent-300 bg-accent-50 text-accent-800' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink')}
+          >
+            {it.letter && <span aria-hidden className="font-mono text-[10.5px] text-ink-3">{it.letter}</span>}
+            {it.label}
+            <span className="tabular text-ink-3">{it.count.toLocaleString()}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onGo: PageProps['onGo'] }) {
   const { toast } = useToast()
   const resultId = useId()
@@ -165,16 +204,23 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
   const [filters, setFilters] = useState<InventoryFilters>(() => {
     const m = readQueryParamOnce('m')
     const q = readQueryParamOnce('q')
-    return { ...NO_FILTERS, module: m && index.moduleById.has(m) ? m : 'all', query: q ?? '' }
+    const cat = readQueryParamOnce('cat')
+    const category = cat === 'none' || CATEGORY_BY_ID.has(cat as CategoryId) ? (cat as CategoryId | 'none') : 'all'
+    return { ...NO_FILTERS, module: m && index.moduleById.has(m) ? m : 'all', query: q ?? '', category }
   })
+  const detected = useMemo(() => classifyScan(scan), [scan])
+  const overrides = useCategoryOverrides(sourceKey(scan))
+  const classes = useMemo(() => withOverrides(detected, overrides), [detected, overrides])
+  const counts = useMemo(() => categoryCounts(classes), [classes])
+  const iconIds = useMemo(() => new Set([...classes].filter(([, k]) => k.category === 'icon').map(([id]) => id)), [classes])
   const [sort, setSort] = useState<SortState>({ key: 'usages', dir: 'desc' })
   const [page, setPage] = useState(1)
   const [linkMissing, setLinkMissing] = useState(() => !!linkedId && !index.byId.has(linkedId))
 
   // Typing stays instant; the 2,000-row filter runs on the deferred value
   const deferredFilters = useDeferredValue(filters)
-  const filtered = useMemo(() => filterComponents(scan.components, deferredFilters, index), [scan, deferredFilters, index])
-  const sorted = useMemo(() => sortComponents(filtered, sort), [filtered, sort])
+  const filtered = useMemo(() => filterComponents(scan.components, deferredFilters, index, classes), [scan, deferredFilters, index, classes])
+  const sorted = useMemo(() => sortComponents(filtered, sort, classes), [filtered, sort, classes])
   const size = view === 'table' ? TABLE_PAGE : GALLERY_PAGE
   const slice = useMemo(() => pageSlice(sorted, page, size), [sorted, page, size])
   const stale = deferredFilters !== filters
@@ -237,6 +283,7 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
         <CheckFilter label="Unused" checked={filters.unusedOnly} onChange={(v) => patch({ unusedOnly: v })} />
         {filterCount > 0 && <Button size="sm" variant="ghost" onClick={() => { setFilters(NO_FILTERS); setPage(1) }}>Clear {plural(filterCount, 'filter')}</Button>}
       </section>
+      <CategoryStrip value={filters.category} counts={counts} total={scan.components.length} onChange={(category) => patch({ category })} />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p id={resultId} role="status" className="tabular text-[12.5px] text-ink-2">
@@ -262,7 +309,7 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
         <EmptyState icon={<SearchX size={18} aria-hidden />} title="No component matches these filters" description="Try a shorter search or remove a filter." action={<Button size="sm" onClick={() => { setFilters(NO_FILTERS); setPage(1) }}>Clear filters</Button>} />
       ) : view === 'table' ? (
         <section aria-describedby={resultId} aria-busy={stale} className={cx('overflow-hidden rounded-card border border-line bg-surface shadow-card', stale && 'opacity-70')}>
-          <InventoryTable key={slice.page} rows={slice.items} index={index} sort={sort} onSort={onSort} onOpen={setSelectedId} selectedId={selectedId} />
+          <InventoryTable key={slice.page} rows={slice.items} index={index} classes={classes} sort={sort} onSort={onSort} onOpen={setSelectedId} selectedId={selectedId} />
           <Pager {...slice} total={sorted.length} noun="Inventory" onPage={setPage} />
         </section>
       ) : (
@@ -272,13 +319,13 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
             <span>Summaries are built from source code. Components are not rendered because the app never runs your code.</span>
           </p>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {slice.items.map((c) => <GalleryCard key={c.id} c={c} index={index} onOpen={setSelectedId} />)}
+            {slice.items.map((c) => <GalleryCard key={c.id} c={c} index={index} k={classes.get(c.id)} onOpen={setSelectedId} />)}
           </ul>
           <div className="mt-3 overflow-hidden rounded-card border border-line bg-surface [&>nav]:border-t-0"><Pager {...slice} total={sorted.length} noun="Gallery" onPage={setPage} /></div>
         </section>
       )}
 
-      <ComponentDetailDialog scan={scan} index={index} component={selected} onClose={() => setSelectedId(null)} onGo={onGo} onSelect={setSelectedId} />
+      <ComponentDetailDialog scan={scan} index={index} classification={selected ? classes.get(selected.id) : undefined} iconIds={iconIds} component={selected} onClose={() => setSelectedId(null)} onGo={onGo} onSelect={setSelectedId} />
     </>
   )
 }

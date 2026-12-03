@@ -68,6 +68,35 @@ export interface UsageSite extends SourceLocation {
 
 export type AnalysisStatus = 'analyzed' | 'partial' | 'unresolved'
 
+/** Interaction state a declaration applies to, read from the selector or utility prefix */
+export type StyleState = 'base' | 'hover' | 'focus' | 'active' | 'disabled'
+/** CSS property → the distinct values found for it (several when variants set it differently) */
+export type DeclValues = Record<string, string[]>
+export type StateDecls = Partial<Record<StyleState, DeclValues>>
+
+export type StyleSourceKind = 'tailwind' | 'stylesheet' | 'css-module' | 'styled' | 'sfc-style' | 'inline' | 'global-class'
+export interface StyleSource {
+  kind: StyleSourceKind
+  /** Stylesheet or component file the declarations come from */
+  file?: string
+  /** What matched: class names, module keys, or the attribute */
+  detail: string
+  /** Declarations contributed */
+  count: number
+}
+
+/**
+ * The visual declarations that apply to a component, collected from its own source and the stylesheets
+ * it uses. Values are as written, with `var(--x)` and SCSS `$x` replaced by their definitions when the
+ * scan contains them. Nothing is computed by a browser, so cascade order and specificity are not applied.
+ */
+export interface ResolvedStyle {
+  decls: StateDecls
+  sources: StyleSource[]
+  /** Class names the component uses that no scanned stylesheet defines, often from a UI library or global CSS outside the scan */
+  unmatched?: string[]
+}
+
 export interface ScannedComponent {
   /** `${file}#${name}`; stable across scans while file and name stay the same */
   id: string
@@ -96,6 +125,10 @@ export interface ScannedComponent {
   hooks: string[]
   /** HTML elements rendered directly, tag → count */
   elements: Record<string, number>
+  /** Static semantic attributes in the markup: `role=dialog`, `aria-modal`, `aria-haspopup`, `type=checkbox`, `portal` */
+  semantics?: string[]
+  /** Visual declarations from the component's classes, styles and stylesheets */
+  style?: ResolvedStyle
   /** Lines of the definition */
   loc: number
   /** Hash of the normalised JSX structure, used for duplicate detection */

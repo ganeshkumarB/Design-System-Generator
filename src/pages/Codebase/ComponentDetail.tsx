@@ -4,9 +4,12 @@ import type { PageProps } from '../../App'
 import type { ScanResult, ScannedComponent, TokenRefKind, UsageSite } from '../../codebase/types'
 import { Badge, Button, CopyButton, Dialog } from '../../components/common'
 import { Chip, ComponentLink, GoLink, SourceRef, StatusBadge } from './codebaseUi'
+import { CategorySection, VisualStyleSection } from './ClassificationPanel'
+import type { Classification } from '../../codebase/classify'
 import { KIND_LABEL, STATUS_HELP, TOKEN_KIND_LABEL, cbHref, elementList, exportLabel, groupUsages, moduleName, plural, type ScanIndex } from './helpers'
 
 const SITES_PER_MODULE = 25
+const EMPTY_IDS = new Set<string>()
 const TOKEN_ORDER: TokenRefKind[] = ['hex-literal', 'css-var', 'theme-path', 'tailwind-class']
 
 function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
@@ -61,7 +64,7 @@ function UsageModule({ scan, index, module, sites }: { scan: ScanResult; index: 
   )
 }
 
-function Detail({ scan, index, component: c, onGo, onSelect }: { scan: ScanResult; index: ScanIndex; component: ScannedComponent; onGo: PageProps['onGo']; onSelect: (id: string) => void }) {
+function Detail({ scan, index, component: c, classification, iconIds, onGo, onSelect }: { scan: ScanResult; index: ScanIndex; component: ScannedComponent; classification?: Classification; iconIds: Set<string>; onGo: PageProps['onGo']; onSelect: (id: string) => void }) {
   const usageGroups = useMemo(() => groupUsages(c.usages), [c])
   const tokens = useMemo(() => TOKEN_ORDER.map((kind) => ({ kind, refs: c.tokenRefs.filter((t) => t.kind === kind).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)) })).filter((g) => g.refs.length), [c])
   const deps = c.dependencies.map((id) => index.byId.get(id)).filter((d): d is ScannedComponent => !!d)
@@ -98,6 +101,9 @@ function Detail({ scan, index, component: c, onGo, onSelect }: { scan: ScanResul
         <Item label="Lines"><span className="tabular">{c.loc.toLocaleString()}</span></Item>
       </dl>
       {unused && <p className="-mt-1 mb-4 text-[12.5px] text-ink-2">Reported as unused ({unused.confidence} confidence): {unused.reason}</p>}
+
+      <CategorySection scan={scan} component={c} classification={classification} />
+      <VisualStyleSection scan={scan} component={c} classification={classification} iconIds={iconIds} />
 
       <Section title="Renders" count={elements.length}>
         {elements.length === 0
@@ -204,7 +210,7 @@ function Detail({ scan, index, component: c, onGo, onSelect }: { scan: ScanResul
 }
 
 /** Component detail in the app's dialog: focus is trapped, Escape closes it and focus returns to the control that opened it */
-export function ComponentDetailDialog({ scan, index, component, onClose, onGo, onSelect }: { scan: ScanResult; index: ScanIndex; component: ScannedComponent | null; onClose: () => void; onGo: PageProps['onGo']; onSelect: (id: string) => void }) {
+export function ComponentDetailDialog({ scan, index, component, classification, iconIds = EMPTY_IDS, onClose, onGo, onSelect }: { scan: ScanResult; index: ScanIndex; component: ScannedComponent | null; classification?: Classification; iconIds?: Set<string>; onClose: () => void; onGo: PageProps['onGo']; onSelect: (id: string) => void }) {
   return (
     <Dialog
       open={!!component}
@@ -213,7 +219,7 @@ export function ComponentDetailDialog({ scan, index, component, onClose, onGo, o
       title={component ? <span className="flex flex-wrap items-center gap-2"><Link2 size={15} aria-hidden className="text-ink-3" /><span className="[overflow-wrap:anywhere]">{component.name}</span></span> : ''}
       description={component ? `${KIND_LABEL[component.kind]} component, ${plural(component.usageCount, 'usage')} in ${plural(component.modules.length, 'module')}` : undefined}
     >
-      {component && <Detail key={component.id} scan={scan} index={index} component={component} onGo={onGo} onSelect={onSelect} />}
+      {component && <Detail key={component.id} scan={scan} index={index} component={component} classification={classification} iconIds={iconIds} onGo={onGo} onSelect={onSelect} />}
     </Dialog>
   )
 }

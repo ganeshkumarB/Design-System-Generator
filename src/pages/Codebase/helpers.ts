@@ -3,6 +3,7 @@
  * component × module matrix, dependency graph layout and export text. Nothing
  * here touches React or the DOM, so all of it is unit tested.
  */
+import { CATEGORIES, type CategoryId, type Classification } from '../../codebase/classify'
 import type { AnalysisStatus, ComponentKind, DuplicateGroup, ModuleInfo, ScanDiff, ScanResult, ScanSource, ScanSummary, ScannedComponent, TokenRefKind, UnusedComponent, UsageSite } from '../../codebase/types'
 
 /* ───────────── Labels and formatting ───────────── */
@@ -127,15 +128,17 @@ export interface InventoryFilters {
   exportedOnly: boolean
   hasVariants: boolean
   unusedOnly: boolean
+  /** Category from classification; `none` is the unclassified group */
+  category: CategoryId | 'none' | 'all'
 }
-export const NO_FILTERS: InventoryFilters = { query: '', module: 'all', kind: 'all', status: 'all', exportedOnly: false, hasVariants: false, unusedOnly: false }
+export const NO_FILTERS: InventoryFilters = { query: '', module: 'all', kind: 'all', status: 'all', exportedOnly: false, hasVariants: false, unusedOnly: false, category: 'all' }
 
 export function activeFilterCount(f: InventoryFilters): number {
-  return (f.query.trim() ? 1 : 0) + (f.module !== 'all' ? 1 : 0) + (f.kind !== 'all' ? 1 : 0) + (f.status !== 'all' ? 1 : 0) + (f.exportedOnly ? 1 : 0) + (f.hasVariants ? 1 : 0) + (f.unusedOnly ? 1 : 0)
+  return (f.query.trim() ? 1 : 0) + (f.module !== 'all' ? 1 : 0) + (f.kind !== 'all' ? 1 : 0) + (f.status !== 'all' ? 1 : 0) + (f.exportedOnly ? 1 : 0) + (f.hasVariants ? 1 : 0) + (f.unusedOnly ? 1 : 0) + (f.category !== 'all' ? 1 : 0)
 }
 
 /** The module filter matches components defined in the module or used in it */
-export function filterComponents(components: ScannedComponent[], f: InventoryFilters, index: Pick<ScanIndex, 'haystack' | 'unusedIds'>): ScannedComponent[] {
+export function filterComponents(components: ScannedComponent[], f: InventoryFilters, index: Pick<ScanIndex, 'haystack' | 'unusedIds'>, classes?: Map<string, Classification>): ScannedComponent[] {
   const terms = f.query.toLowerCase().split(/\s+/).filter(Boolean)
   return components.filter((c) => {
     if (f.module !== 'all' && c.module !== f.module && !c.modules.includes(f.module)) return false
@@ -144,6 +147,7 @@ export function filterComponents(components: ScannedComponent[], f: InventoryFil
     if (f.exportedOnly && !c.exported) return false
     if (f.hasVariants && c.variants.length === 0) return false
     if (f.unusedOnly && !(c.usageCount === 0 || index.unusedIds.has(c.id))) return false
+    if (f.category !== 'all' && classes && (classes.get(c.id)?.category ?? 'none') !== f.category) return false
     if (terms.length) {
       const hay = index.haystack.get(c.id) ?? `${c.name} ${c.file}`.toLowerCase()
       if (!terms.every((t) => hay.includes(t))) return false
@@ -152,15 +156,17 @@ export function filterComponents(components: ScannedComponent[], f: InventoryFil
   })
 }
 
-export type SortKey = 'name' | 'file' | 'kind' | 'export' | 'usages' | 'modules' | 'dependencies' | 'variants' | 'props' | 'tokens' | 'status'
+export type SortKey = 'name' | 'category' | 'file' | 'kind' | 'export' | 'usages' | 'modules' | 'dependencies' | 'variants' | 'props' | 'tokens' | 'status'
 export type SortDir = 'asc' | 'desc'
 export interface SortState { key: SortKey; dir: SortDir }
 
 const STATUS_ORDER: Record<AnalysisStatus, number> = { analyzed: 0, partial: 1, unresolved: 2 }
 export const exportLabel = (c: ScannedComponent) => (!c.exported ? 'Not exported' : c.exportName === 'default' ? 'Default' : 'Named')
 
-const sortValue: Record<SortKey, (c: ScannedComponent) => string | number> = {
+const CATEGORY_ORDER = new Map(CATEGORIES.map((c, i) => [c.id, i]))
+const sortValue: Record<SortKey, (c: ScannedComponent, classes?: Map<string, Classification>) => string | number> = {
   name: (c) => c.name.toLowerCase(),
+  category: (c, classes) => { const k = classes?.get(c.id); return k?.category ? CATEGORY_ORDER.get(k.category)! * 100 + (1 - k.confidence.score) : 9999 },
   file: (c) => c.file.toLowerCase(),
   kind: (c) => c.kind,
   export: (c) => exportLabel(c),
@@ -173,11 +179,11 @@ const sortValue: Record<SortKey, (c: ScannedComponent) => string | number> = {
   status: (c) => STATUS_ORDER[c.status],
 }
 /** Numbers read best largest first; text reads best A to Z */
-export const defaultDir = (key: SortKey): SortDir => (['name', 'file', 'kind', 'export', 'status'].includes(key) ? 'asc' : 'desc')
+export const defaultDir = (key: SortKey): SortDir => (['name', 'category', 'file', 'kind', 'export', 'status'].includes(key) ? 'asc' : 'desc')
 
 /** Stable: ties fall back to name, then file, so the order never jumps between renders */
-export function sortComponents(components: ScannedComponent[], sort: SortState): ScannedComponent[] {
-  const get = sortValue[sort.key]
+export function sortComponents(components: ScannedComponent[], sort: SortState, classes?: Map<string, Classification>): ScannedComponent[] {
+  const get = (c: ScannedComponent) => sortValue[sort.key](c, classes)
   const sign = sort.dir === 'asc' ? 1 : -1
   return [...components].sort((a, b) => {
     const x = get(a), y = get(b)

@@ -11,6 +11,9 @@ import { analyzeScript } from '../react/analyzer'
 import { calleeName, keyName, objectProp, stringValue, unwrap, type N } from '../react/ast'
 import { literalValues, type TypeEnv } from '../react/props'
 import { bagToRefs, collectClasses, collectCssVars, collectHex, type TokenBag } from '../react/tokens'
+import { addClasses, addDecl, mergeDecls, stylesheetFacts } from '../style'
+import type { StyleFacts } from '../analysis'
+import type { StateDecls } from '../../types'
 import { basename, dirname, hashContent, normTag, pascalCase } from '../util'
 import { PropsBuilder, defaultText, emitsFromRuntime, mixinRefs, text, typeArg, typeEnv, typeRefName, walk } from './options'
 import { lineIndex, maskOutside, position, splitBlocks, walkTemplate, type Attr } from './sfc'
@@ -127,13 +130,20 @@ export function attrProp(raw: string): string | undefined {
 }
 
 const QUOTED = /'([^']*)'|"([^"]*)"|`([^`$]*)`/g
-function classTokens(attr: Attr, bag: TokenBag): void {
+function classTokens(attr: Attr, bag: TokenBag, names: Set<string>): void {
   if (attr.value === undefined) return
-  if (attr.name === 'class') { collectClasses(attr.value, bag); return }
+  if (attr.name === 'class') { collectClasses(attr.value, bag); addClasses(names, attr.value); return }
   QUOTED.lastIndex = 0
   let m: RegExpExecArray | null
-  while ((m = QUOTED.exec(attr.value))) collectClasses(m[1] ?? m[2] ?? m[3] ?? '', bag)
+  while ((m = QUOTED.exec(attr.value))) { const text = m[1] ?? m[2] ?? m[3] ?? ''; collectClasses(text, bag); addClasses(names, text) }
+  // `:class="{ active: isActive, 'is-open': open }"`: unquoted object keys are class names too
+  for (const k of attr.value.matchAll(/[{,]\s*([A-Za-z_][\w-]*)\s*:/g)) addClasses(names, k[1])
+  // `` `pill pill--${tone}` ``: the static parts are classes, and `pill--` is a prefix for any `pill--…` class
+  for (const t of attr.value.matchAll(/`([^`]*\$\{[^`]*)`/g)) addClasses(names, t[1].replace(/\$\{[^}]*\}/g, ' '))
+  for (const k of attr.value.matchAll(/\$style\.([\w-]+)|\$style\[\s*['"]([\w-]+)['"]\s*\]/g)) addClasses(names, k[1] ?? k[2])
 }
+
+const VUE_SEMANTIC = new Set(['aria-modal', 'aria-haspopup', 'aria-expanded', 'aria-selected', 'aria-current', 'aria-pressed', 'aria-checked', 'aria-controls', 'href', '@click', 'v-on:click'])
 
 export function analyzeVue(file: SourceFile): FileAnalysis {
   const out = emptyAnalysis('vue')
@@ -346,6 +356,9 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   const uses: JsxUse[] = []
   const elements: Record<string, number> = {}
   const tokens: TokenBag = new Map()
+  const classNames = new Set<string>()
+  const semantics = new Set<string>()
+  const inline: StateDecls = {}
   const sig: string[] = []
   let tagCount = 0
   const self = normTag(compName)
@@ -362,8 +375,16 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
         sig.push(open ? `${lower}(` : lower)
         tagCount++
         for (const a of tag.attrs) {
-          if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') classTokens(a, tokens)
-          else if ((a.name === 'style' || a.name === ':style') && a.value) { collectCssVars(a.value, tokens); collectHex(a.value, tokens) }
+          if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') classTokens(a, tokens, classNames)
+          else if ((a.name === 'style' || a.name === ':style') && a.value) {
+            collectCssVars(a.value, tokens); collectHex(a.value, tokens)
+            if (a.name === 'style') for (const decl of a.value.split(';')) { const i = decl.indexOf(':'); if (i > 0) addDecl(inline, 'base', decl.slice(0, i), decl.slice(i + 1)) }
+          }
+          if (/^[a-z][a-z0-9]*$/.test(tag.name)) {
+            if (a.name === 'role' && a.value) semantics.add(`role=${a.value.trim()}`)
+            else if (VUE_SEMANTIC.has(a.name) || VUE_SEMANTIC.has(a.name.replace(/^:|^v-bind:/, ''))) semantics.add(a.name.replace(/^:|^v-bind:/, '').replace(/^@click$|^v-on:click$/, 'onClick'))
+            else if (a.name === 'type' && a.value && (lower === 'input' || lower === 'button')) semantics.add(`type=${a.value.trim()}`)
+          }
         }
         let name = tag.name
         if (normTag(name) === 'component') {
@@ -372,7 +393,7 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
           if (is.name === 'is') name = is.value.replace(/^vue:/, '')
           else if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(is.value.trim())) name = is.value.trim()
           else return
-        } else if (BUILTINS.has(normTag(name))) return
+        } else if (BUILTINS.has(normTag(name))) { if (normTag(name) === 'teleport') semantics.add('portal'); return }
         const isComponent = /^[A-Z]/.test(name) || name.includes('-') || name.includes('.')
         if (!isComponent) { if (/^[a-z][a-z0-9]*$/.test(lower)) elements[lower] = (elements[lower] ?? 0) + 1; return }
         const parts = name.split('.')
@@ -387,9 +408,17 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
     }
   } else if (!/\brender\s*\(|\bh\(/.test(scriptSrc)) note('There is no <template> block; components rendered from a render function are not counted')
 
+  const ownRules: NonNullable<StyleFacts['ownRules']> = {}
+  const ownVars: Record<string, string> = {}
   for (const st of styles) {
     if (typeof st.attrs.src === 'string') continue
     const css = src.slice(st.start, st.end)
+    const lang = typeof st.attrs.lang === 'string' ? st.attrs.lang.toLowerCase() : 'css'
+    if (lang === 'css' || lang === 'scss' || lang === 'less' || lang === 'postcss' || lang === 'pcss') {
+      const facts = stylesheetFacts(css)
+      for (const [key, decls] of Object.entries(facts.rules)) mergeDecls(Object.hasOwn(ownRules, key) ? ownRules[key] : (ownRules[key] = {}), decls)
+      for (const [k, v] of Object.entries(facts.vars)) if (!Object.hasOwn(ownVars, k)) ownVars[k] = v
+    }
     collectCssVars(css, tokens)
     collectHex(css, tokens)
     const APPLY = /@apply\s+([^;]+);/g
@@ -448,6 +477,12 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   if (res.propsRefs.length) comp.propsRefs = res.propsRefs
   if (compName !== compName0) comp.aliases = [compName0]
   if (mixins.length) comp.mixins = mixins
+  const style: StyleFacts = { classes: [...classNames].slice(0, 120) }
+  if (Object.keys(inline).length) style.inline = inline.base ?? {}
+  if (Object.keys(ownRules).length) style.ownRules = ownRules
+  if (Object.keys(ownVars).length) style.ownVars = ownVars
+  if (style.classes.length || style.inline || style.ownRules) comp.style = style
+  if (semantics.size) comp.semantics = [...semantics].sort()
   // Another component can mix in or extend this one by importing its default export, which is bound to compName
   if (out.vueOptions && defaultLocalName && out.vueOptions[defaultLocalName] && defaultLocalName !== compName) {
     out.vueOptions[compName] = out.vueOptions[defaultLocalName]
