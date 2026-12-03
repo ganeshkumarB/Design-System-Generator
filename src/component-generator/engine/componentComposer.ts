@@ -14,6 +14,8 @@ export const LOADING_STYLE: StyleProps = { cursor: 'default', opacity: '{opacity
 /** Kinds that take focus and therefore need focus and disabled states */
 export const INTERACTIVE_KINDS: NodeKind[] = ['button', 'icon-button', 'link', 'input', 'textarea', 'select', 'checkbox', 'radio', 'toggle', 'tabs', 'menu', 'pagination']
 export const isInteractiveKind = (kind: NodeKind) => INTERACTIVE_KINDS.includes(kind)
+/** Kinds whose `iconSize` sizes the icon inside them, not the element's own box */
+export const ICON_HOST_KINDS: NodeKind[] = ['button', 'link', 'badge', 'input', 'alert', 'toast']
 /** Kinds that can hold children */
 export const CONTAINER_KINDS: NodeKind[] = ['card', 'stack', 'grid', 'box', 'dialog', 'collapsible', 'dropdown', 'alert', 'toast']
 export const isContainerKind = (kind: NodeKind) => CONTAINER_KINDS.includes(kind)

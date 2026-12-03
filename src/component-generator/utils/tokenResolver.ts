@@ -7,7 +7,7 @@
 import type { DesignSystem, Theme } from '../../types/designSystem'
 import { resolvePath, buildTokenIndex } from '../../engine/tokenModel'
 import { getTheme, toVarName } from '../../engine/resolve'
-import type { ComponentDefinition, ComponentNode, ResponsiveStyle, StateOverrides, StyleProps } from '../types/component.types'
+import type { ComponentDefinition, ComponentNode, GradientValue, ResponsiveStyle, StateOverrides, StyleProps } from '../types/component.types'
 
 const REF_GLOBAL = /\{([a-z0-9.-]+)\}/gi
 const REF_WHOLE = /^\{([a-z0-9.-]+)\}$/i
@@ -60,7 +60,35 @@ const DIRECT: Array<[keyof StyleProps, string]> = [
   ['flex', 'flex'], ['padding', 'padding'], ['margin', 'margin'], ['background', 'background'], ['color', 'color'],
   ['borderWidth', 'border-width'], ['borderColor', 'border-color'], ['borderStyle', 'border-style'], ['radius', 'border-radius'], ['shadow', 'box-shadow'],
   ['fontWeight', 'font-weight'], ['textAlign', 'text-align'], ['gap', 'gap'], ['opacity', 'opacity'], ['cursor', 'cursor'],
+  ['outline', 'outline'], ['outlineOffset', 'outline-offset'], ['transform', 'transform'], ['transition', 'transition'], ['textDecoration', 'text-decoration'],
 ]
+
+/** True for a gradient with a known type and at least two stops that each carry a colour */
+export function isGradient(value: unknown): value is GradientValue {
+  if (typeof value !== 'object' || value === null) return false
+  const g = value as Partial<GradientValue>
+  return (g.type === 'linear' || g.type === 'radial') && Array.isArray(g.stops) && g.stops.length >= 2 && g.stops.every((s) => !!s && typeof s.color === 'string' && s.color.trim() !== '')
+}
+
+/** `linear-gradient(135deg, a, b 60%)` with every stop colour passed through `map`; empty string when the gradient is unusable */
+export function gradientToCss(gradient: GradientValue, map: (v: string) => string): string {
+  if (!isGradient(gradient)) return ''
+  const stops = gradient.stops.map((s) => (typeof s.position === 'number' && Number.isFinite(s.position) ? `${map(s.color.trim())} ${Math.max(0, Math.min(100, s.position))}%` : map(s.color.trim())))
+  if (gradient.type === 'radial') return `radial-gradient(circle at center, ${stops.join(', ')})`
+  const angle = typeof gradient.angle === 'number' && Number.isFinite(gradient.angle) ? gradient.angle : 135
+  return `linear-gradient(${angle}deg, ${stops.join(', ')})`
+}
+
+/**
+ * Merge one style layer over another the way the generated CSS cascades: later keys win, and a later
+ * `background` without its own gradient clears an earlier gradient (the shorthand resets `background-image`).
+ */
+export function layerStyle(under: StyleProps, over: StyleProps | undefined): StyleProps {
+  if (!over) return under
+  const out: StyleProps = { ...under, ...over }
+  if (over.background !== undefined && over.backgroundGradient === undefined) delete out.backgroundGradient
+  return out
+}
 
 interface TypographyCss { 'font-family'?: string; 'font-size': string; 'font-weight': string; 'line-height': string; 'letter-spacing': string; 'text-transform'?: string }
 
@@ -88,6 +116,14 @@ function toCss(style: StyleProps, map: (v: string) => string, ds: DesignSystem |
     if (v === undefined || v === '') continue
     out[prop] = map(String(v))
   }
+  if (style.backgroundGradient) {
+    const g = gradientToCss(style.backgroundGradient, map)
+    if (g) out['background-image'] = g
+  }
+  if (style.backdropFilter) {
+    out['-webkit-backdrop-filter'] = map(style.backdropFilter)
+    out['backdrop-filter'] = map(style.backdropFilter)
+  }
   if ((style.borderWidth !== undefined || style.borderColor !== undefined) && style.borderStyle === undefined) out['border-style'] = 'solid'
   if (style.justify) out['justify-content'] = JUSTIFY[style.justify]
   if (style.align) out['align-items'] = ALIGN[style.align]
@@ -106,6 +142,23 @@ function toCss(style: StyleProps, map: (v: string) => string, ds: DesignSystem |
   return out
 }
 
+/** One side of a 1 to 4 value box shorthand (`padding`, `margin`); spaces inside `calc()` do not split */
+export function boxSide(value: string | undefined, side: 'top' | 'right' | 'bottom' | 'left'): string | undefined {
+  if (!value) return undefined
+  const parts: string[] = []
+  let depth = 0
+  let cur = ''
+  for (const ch of value.trim()) {
+    if (ch === '(') depth++
+    if (ch === ')') depth = Math.max(0, depth - 1)
+    if (/\s/.test(ch) && depth === 0) { if (cur) parts.push(cur); cur = '' } else cur += ch
+  }
+  if (cur) parts.push(cur)
+  if (parts.length === 0) return undefined
+  const [t, r = t, b = t, l = r] = parts
+  return { top: t, right: r, bottom: b, left: l }[side]
+}
+
 /** Kebab-case CSS property map with every token resolved to its value for the theme */
 export function resolveStyle(ds: DesignSystem, theme: Theme, style: StyleProps): Record<string, string> {
   return toCss(style, (v) => resolveTokenValue(ds, theme, v), ds, theme, false)
@@ -121,7 +174,10 @@ export function styleToCssDeclarations(style: StyleProps, opts: { vars: true; ds
 
 function refsInStyle(style: StyleProps | undefined, out: string[]) {
   if (!style) return
-  for (const v of Object.values(style)) if (typeof v === 'string') for (const p of refsInValue(v)) if (!out.includes(p)) out.push(p)
+  for (const v of Object.values(style)) {
+    if (typeof v === 'string') { for (const p of refsInValue(v)) if (!out.includes(p)) out.push(p) }
+    else if (isGradient(v)) for (const stop of v.stops) for (const p of refsInValue(stop.color)) if (!out.includes(p)) out.push(p)
+  }
 }
 function refsInResponsive(style: Partial<ResponsiveStyle> | undefined, out: string[]) {
   if (!style) return

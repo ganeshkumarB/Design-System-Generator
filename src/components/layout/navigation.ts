@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
+import { Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem {
@@ -62,11 +62,26 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'components', label: 'Library', icon: Blocks, description: 'Live component library' },
       { id: 'playground', label: 'Playground', icon: FlaskConical, description: 'Configure one component live, edit its colours and copy the code' },
-      { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens', section: 'Component Generator' },
+      { id: 'cg-gallery', label: 'Discovery Gallery', icon: GalleryHorizontalEnd, description: 'Browse rendered component styles, then customize one', section: 'Component Generator' },
+      { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens' },
       { id: 'cg-library', label: 'My Components', icon: Library, description: 'Saved custom components' },
       { id: 'cg-templates', label: 'Component Templates', icon: LayoutTemplate, description: 'Start from a template' },
       { id: 'cg-composition', label: 'Composition Builder', icon: Boxes, description: 'Combine components into larger ones' },
       { id: 'cg-export', label: 'Code Export', icon: FileOutput, description: 'React, CSS and HTML for custom components' },
+    ],
+  },
+  {
+    id: 'codebase',
+    label: 'Codebase',
+    icon: FolderGit2,
+    items: [
+      { id: 'cb-sources', label: 'Sources & Scans', icon: FolderGit2, description: 'Connect a product codebase by ZIP, GitHub or the local scanner' },
+      { id: 'cb-inventory', label: 'Component Inventory', icon: Rows3, description: 'Every component found in the product code, with usage' },
+      { id: 'cb-modules', label: 'Module Usage Map', icon: Grid3x3, description: 'Which product modules use which components' },
+      { id: 'cb-dependencies', label: 'Dependencies', icon: Network, description: 'What each component renders and what renders it' },
+      { id: 'cb-reports', label: 'Duplicates & Unused', icon: Copy, description: 'Candidate duplicate and unused components' },
+      { id: 'cb-compare', label: 'Compare Scans', icon: GitFork, description: 'What changed between two scans' },
+      { id: 'cb-intelligence', label: 'Design System Match', icon: Combine, description: 'Product components beside their design system equivalents', section: 'Intelligence' },
     ],
   },
   {

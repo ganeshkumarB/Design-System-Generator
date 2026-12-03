@@ -8,16 +8,16 @@
  */
 import type { DesignSystem } from '../../types/designSystem'
 import { slugify } from '../../utils/id'
-import type { ComponentDefinition, ComponentNode, GeneratedCode, GeneratedFile, IconName, InteractionTrigger, PropDef, StateOverrides, StyleProps } from '../types/component.types'
-import { FOCUS_RING, flatten, isInteractiveKind, resolveRefs } from './componentComposer'
+import type { ComponentDefinition, ComponentNode, GeneratedCode, GeneratedFile, IconName, InteractionTrigger, NodeKind, PropDef, StateOverrides, StyleProps } from '../types/component.types'
+import { FOCUS_RING, ICON_HOST_KINDS, flatten, isInteractiveKind, resolveRefs } from './componentComposer'
 import { pascalName } from './componentFactory'
 import { exportConfig } from '../../engine/exportConfig'
 
 /** File name (without extension) for a component's React source, following the export settings */
 export const componentFileBase = (slug: string) => (exportConfig().componentFileCase === 'kebab' ? slug : pascalName(slug))
-import { breakpointsFor, usedLayers } from './responsiveEngine'
+import { breakpointsFor, effectiveStyle, usedLayers } from './responsiveEngine'
 import { serializeComponent } from '../utils/componentSerializer'
-import { styleToCssDeclarations, tokenToCssVar } from '../utils/tokenResolver'
+import { boxSide, isGradient, styleToCssDeclarations, tokenToCssVar } from '../utils/tokenResolver'
 
 // ----------------------------------------------------------------- element model
 
@@ -113,13 +113,20 @@ interface Gen {
   refs: Array<{ name: string; type: string }>
   handlers: Map<string, Handler[]>
   /** Target node id → controlling expression per role */
-  controls: Map<string, { open?: string; pressed?: string; checked?: string; activeTab?: string; value?: string; page?: string; ref?: string }>
+  controls: Map<string, { open?: string; pressed?: string; checked?: string; activeTab?: string; value?: string; page?: string; ref?: string; tip?: string }>
   icons: Set<IconName>
   usesUseId: boolean
   usesKeyboardEvent: boolean
   usesTabKeyDown: boolean
   extraProps: Array<{ name: string; type: string; doc: string }>
 }
+
+/** Buttons and icon buttons may carry a tooltip bubble */
+export const hasTooltip = (n: ComponentNode): boolean => (n.kind === 'button' || n.kind === 'icon-button') && Boolean(n.content.tooltip?.trim())
+/** Inputs with a label drawn inside the field (single-line inputs without a leading icon) */
+export const isFloatingLabel = (n: ComponentNode): boolean => n.kind === 'input' && n.content.labelMode === 'floating' && Boolean(n.content.label?.trim()) && !hasLeadingIcon(n)
+/** Single-line inputs with an icon before the text */
+export const hasLeadingIcon = (n: ComponentNode): boolean => n.kind === 'input' && Boolean(n.content.icon) && (n.content.iconPlacement ?? 'left') === 'left'
 
 const TRIGGER_EVENT: Record<InteractionTrigger, Handler['event']> = { click: 'onClick', change: 'onChange', focus: 'onFocus', 'keydown-enter': 'onKeyDown' }
 
@@ -175,6 +182,7 @@ function prepare(def: ComponentDefinition): Gen {
     if (n.kind === 'toggle' && !n.interactions?.some((i) => i.type === 'toggle-checked')) { const v = addState(gen, 'checked', String(n.content.value === true)); control(gen, n.id).checked = v.name }
     if (n.kind === 'checkbox' || n.kind === 'radio') if (!n.interactions?.some((i) => i.type === 'toggle-checked')) { const v = addState(gen, 'checked', String(n.content.value === true)); control(gen, n.id).checked = v.name }
     if (n.kind === 'dialog') { const r = addRef(gen, 'dialogRef', 'HTMLDialogElement'); control(gen, n.id).ref = r }
+    if (hasTooltip(n)) { const v = addState(gen, 'tipOpen', 'false'); control(gen, n.id).tip = v.name; gen.usesUseId = true; gen.usesKeyboardEvent = true }
   }
   // Declared interactions
   for (const n of nodes) {
@@ -338,7 +346,18 @@ function buildNode(gen: Gen, node: ComponentNode, isRoot: boolean): Child {
     case 'button':
     case 'icon-button': {
       const children = node.kind === 'icon-button' ? (node.content.icon ? [iconEl(gen, node.content.icon, `${cls}-icon`)] : []) : labelWithIcons(gen, node, cls)
-      return el('button', { type: 'button', ...commonAttrs(gen, node, isRoot, !iconOnly && Boolean(node.content.label)), ...triggerAttrs(gen, node), disabled: disabledAttr }, [...children, ...kids])
+      const button = el('button', { type: 'button', ...commonAttrs(gen, node, isRoot, !iconOnly && Boolean(node.content.label)), ...triggerAttrs(gen, node), disabled: disabledAttr }, [...children, ...kids])
+      if (!c.tip) return button
+      const setter = gen.states.find((s) => s.name === c.tip)!.setter
+      const tipId: AttrValue = { jsx: `\`\${uid}-${gen.domId.get(node.id)}-tip\``, html: `${gen.domId.get(node.id)}-tip` }
+      button.attrs['aria-describedby'] = tipId
+      const bubble = el('span', { class: `${cls}-tip`, role: 'tooltip', id: tipId, 'data-placement': node.content.tooltipPlacement ?? 'top', hidden: { jsx: `!(${c.tip} || state === 'hover' || state === 'focus')`, html: true } }, [boundChild(gen, node, 'tooltip', node.content.tooltip)!])
+      return el('span', {
+        class: `${cls}-tipwrap`,
+        onMouseEnter: { jsx: `() => ${setter}(true)`, html: null }, onMouseLeave: { jsx: `() => ${setter}(false)`, html: null },
+        onFocus: { jsx: `() => ${setter}(true)`, html: null }, onBlur: { jsx: `() => ${setter}(false)`, html: null },
+        onKeyDown: { jsx: `(e: KeyboardEvent<HTMLSpanElement>) => { if (e.key === 'Escape') ${setter}(false) }`, html: null },
+      }, [button, bubble])
     }
     case 'link': return el('a', { href: boundValue(gen, node, 'href', node.content.href ?? '#'), ...commonAttrs(gen, node, isRoot, Boolean(node.content.label)), 'aria-disabled': ariaDisabled }, [...labelWithIcons(gen, node, cls), ...kids])
     case 'input':
@@ -355,15 +374,18 @@ function buildNode(gen: Gen, node: ComponentNode, isRoot: boolean): Child {
         const valueAttrs: Record<string, AttrValue | undefined> = c.value
           ? { value: { jsx: c.value, html: null }, onChange: { jsx: `(e) => ${gen.states.find((s) => s.name === c.value)!.setter}(e.target.value)`, html: null } }
           : { defaultValue: node.content.value !== undefined ? boundValue(gen, node, 'value', String(node.content.value)) : undefined }
-        const placeholder = boundValue(gen, node, 'placeholder', node.content.placeholder)
+        // A floating label needs an empty placeholder so `:placeholder-shown` tells empty from filled
+        const placeholder = isFloatingLabel(node) ? ' ' : boundValue(gen, node, 'placeholder', node.content.placeholder)
         controlEl = node.kind === 'textarea'
           ? el('textarea', { ...controlAttrs, placeholder, rows: '3', ...valueAttrs })
           : el('input', { type: 'text', ...controlAttrs, placeholder, ...valueAttrs })
         if (c.value && node.kind === 'textarea') { controlEl.selfClosing = true }
       }
-      if (!node.content.label) return controlEl
+      const field: El = hasLeadingIcon(node) ? el('span', { class: `${cls}-field` }, [iconEl(gen, node.content.icon!, `${cls}-icon`), controlEl]) : controlEl
+      if (!node.content.label) return field
       const labelChild = boundChild(gen, node, 'label', node.content.label)!
-      return el('label', { class: `${cls}-wrap`, for: inputId }, [el('span', { class: `${cls}-label` }, [labelChild]), controlEl])
+      if (isFloatingLabel(node)) return el('label', { class: `${cls}-wrap`, for: inputId, 'data-label': 'floating' }, [controlEl, el('span', { class: `${cls}-label` }, [labelChild])])
+      return el('label', { class: `${cls}-wrap`, for: inputId }, [el('span', { class: `${cls}-label` }, [labelChild]), field])
     }
     case 'checkbox':
     case 'radio': {
@@ -568,30 +590,65 @@ const STATE_SELECTORS: Record<keyof StateOverrides, (s: string) => string> = {
 }
 const STATE_ORDER: Array<keyof StateOverrides> = ['hover', 'focus', 'active', 'loading', 'disabled']
 
-function stateRules(selector: string, states: StateOverrides | undefined, ds: DesignSystem | undefined, indent: string): string[] {
+/**
+ * Declarations for one style layer of a node of `kind`. `transition` is taken out and collected in `motion`
+ * (emitted under `prefers-reduced-motion: no-preference`), and icon hosts do not take the icon size as their own box.
+ */
+function declsFor(style: StyleProps, kind: NodeKind, ds: DesignSystem | undefined, selector: string, motion: Array<[string, string]>): Record<string, string> {
+  const decls = styleToCssDeclarations(style, { vars: true, ds })
+  if (style.iconSize !== undefined && ICON_HOST_KINDS.includes(kind)) {
+    if (style.width === undefined) delete decls.width
+    if (style.height === undefined) delete decls.height
+  }
+  if (decls.transition !== undefined) { motion.push([selector, decls.transition]); delete decls.transition }
+  return decls
+}
+
+function stateRules(selector: string, states: StateOverrides | undefined, ds: DesignSystem | undefined, indent: string, kind: NodeKind, motion: Array<[string, string]>): string[] {
   const out: string[] = []
   for (const state of STATE_ORDER) {
     const style = states?.[state]
     if (!style) continue
-    const decls = styleToCssDeclarations(style, { vars: true, ds })
-    if (state === 'focus' && decls['box-shadow']) decls.outline = 'none'
+    const decls = declsFor(style, kind, ds, STATE_SELECTORS[state](selector), motion)
+    if (state === 'focus' && decls['box-shadow'] && decls['box-shadow'] !== 'none' && decls.outline === undefined) decls.outline = 'none'
     const r = rule(STATE_SELECTORS[state](selector), decls, indent)
     if (r) out.push(r)
   }
   return out
 }
 
-function helperRules(gen: Gen, nodes: ComponentNode[], ds: DesignSystem | undefined): string[] {
+function helperRules(gen: Gen, nodes: ComponentNode[], ds: DesignSystem | undefined, motion: Array<[string, string]>): string[] {
   const out: string[] = []
   const ring = tokenToCssVar(FOCUS_RING)
   const focus = (sel: string, radius = 'var(--radius-sm)') => rule(`${sel}:focus-visible`, { outline: 'none', 'box-shadow': ring, 'border-radius': radius })!
   const label = styleToCssDeclarations({ typography: 'label' }, { vars: true, ds })
   for (const n of nodes) {
     const cls = `.${gen.classOf.get(n.id)!}`
+    if (hasTooltip(n)) {
+      out.push(
+        rule(`${cls}-tipwrap`, { position: 'relative', display: 'inline-flex' })!,
+        rule(`${cls}-tip`, { ...styleToCssDeclarations({ typography: 'caption' }, { vars: true, ds }), position: 'absolute', left: '50%', bottom: 'calc(100% + var(--spacing-2))', transform: 'translateX(-50%)', 'z-index': 'var(--z-tooltip)', padding: 'var(--spacing-1) var(--spacing-2)', 'border-radius': 'var(--tooltip-radius)', background: 'var(--color-background-inverse)', color: 'var(--color-text-inverse)', 'white-space': 'nowrap', 'pointer-events': 'none' })!,
+        rule(`${cls}-tip[data-placement="bottom"]`, { bottom: 'auto', top: 'calc(100% + var(--spacing-2))' })!,
+      )
+    }
     switch (n.kind) {
       case 'button': case 'icon-button': case 'link': out.push(rule(`${cls} > svg`, { flex: '0 0 auto', width: 'var(--cg-icon-size, var(--sizing-icon-sm))', height: 'var(--cg-icon-size, var(--sizing-icon-sm))' })!); break
       case 'input': case 'textarea': case 'select':
-        if (n.content.label) out.push(rule(`${cls}-wrap`, { display: 'grid', gap: 'var(--spacing-1)', width: '100%' })!, rule(`${cls}-label`, { ...label, color: 'var(--color-text-secondary)' })!)
+        if (isFloatingLabel(n)) {
+          const look = effectiveStyle(gen.def, n, { variantId: gen.def.defaultVariantId, sizeId: gen.def.defaultSizeId, state: 'default', viewportWidth: 0 }, ds)
+          out.push(
+            rule(`${cls}-wrap[data-label="floating"]`, { position: 'relative', display: 'block', width: '100%' })!,
+            rule(`${cls}-wrap[data-label="floating"] ${cls}-label`, { ...styleToCssDeclarations({ typography: look.typography ?? 'body' }, { vars: true, ds }), position: 'absolute', top: '50%', left: tokenToCssVar(boxSide(look.padding, 'left') ?? '{spacing.3}'), transform: 'translateY(-50%)', 'transform-origin': 'left top', color: 'var(--color-text-tertiary)', 'pointer-events': 'none' })!,
+            rule(`${cls}:focus + ${cls}-label, ${cls}:not(:placeholder-shown) + ${cls}-label`, { top: 'var(--spacing-1)', transform: 'scale(0.75)' })!,
+            rule(`${cls}:focus + ${cls}-label`, { color: 'var(--color-interactive-primary)' })!,
+          )
+          motion.push([`${cls}-wrap[data-label="floating"] ${cls}-label`, 'top 150ms ease, transform 150ms ease, color 150ms ease'])
+        } else if (n.content.label) out.push(rule(`${cls}-wrap`, { display: 'grid', gap: 'var(--spacing-1)', width: '100%' })!, rule(`${cls}-label`, { ...label, color: 'var(--color-text-secondary)' })!)
+        if (hasLeadingIcon(n)) out.push(
+          rule(`${cls}-field`, { position: 'relative', display: 'flex', 'align-items': 'center', width: '100%' })!,
+          rule(`${cls}-icon`, { position: 'absolute', left: 'var(--spacing-3)', width: 'var(--sizing-icon-sm)', height: 'var(--sizing-icon-sm)', color: 'var(--color-text-tertiary)', 'pointer-events': 'none' })!,
+          rule(`${cls}-field > ${cls}`, { 'padding-left': 'calc(var(--spacing-3) * 2 + var(--sizing-icon-sm))' })!,
+        )
         out.push(rule(`${cls}::placeholder`, { color: 'var(--color-text-tertiary)' })!)
         break
       case 'checkbox': case 'radio': out.push(rule(`${cls}-control`, { width: 'var(--sizing-icon-sm)', height: 'var(--sizing-icon-sm)', margin: '0', 'accent-color': 'var(--color-interactive-primary)' })!, focus(`${cls}-control`)); break
@@ -605,10 +662,24 @@ function helperRules(gen: Gen, nodes: ComponentNode[], ds: DesignSystem | undefi
         )
         break
       case 'tabs':
-        out.push(
+        if (n.content.tabStyle === 'pill') out.push(
+          rule(`${cls} [role="tab"]`, { appearance: 'none', background: 'transparent', border: '0', 'border-radius': 'var(--radius-full)', padding: 'var(--spacing-1) var(--spacing-3)', color: 'inherit', font: 'inherit', cursor: 'pointer' })!,
+          rule(`${cls} [role="tab"]:hover`, { background: 'var(--color-background-muted)', color: 'var(--color-text-primary)' })!,
+          rule(`${cls} [role="tab"][aria-selected="true"]`, { background: 'var(--color-interactive-primary)', color: 'var(--color-text-on-primary)' })!,
+          focus(`${cls} [role="tab"]`, 'var(--radius-full)'),
+        )
+        else if (n.content.tabStyle === 'segmented') out.push(
+          rule(`${cls} [role="tab"]`, { appearance: 'none', flex: '1 1 auto', background: 'transparent', border: '0', 'border-radius': 'var(--radius-sm)', padding: 'var(--spacing-1) var(--spacing-3)', color: 'inherit', font: 'inherit', cursor: 'pointer' })!,
+          rule(`${cls} [role="tab"]:hover`, { color: 'var(--color-text-primary)' })!,
+          rule(`${cls} [role="tab"][aria-selected="true"]`, { background: 'var(--color-surface-default)', color: 'var(--color-text-primary)', 'box-shadow': 'var(--shadow-xs)' })!,
+          focus(`${cls} [role="tab"]`),
+        )
+        else out.push(
           rule(`${cls} [role="tab"]`, { appearance: 'none', background: 'transparent', border: '0', 'border-bottom': 'var(--border-strong) solid transparent', 'margin-bottom': 'calc(var(--border-default) * -1)', padding: 'var(--spacing-2) var(--spacing-3)', color: 'inherit', font: 'inherit', cursor: 'pointer' })!,
           rule(`${cls} [role="tab"][aria-selected="true"]`, { color: 'var(--color-interactive-primary)', 'border-bottom-color': 'var(--color-interactive-primary)' })!,
           focus(`${cls} [role="tab"]`),
+        )
+        out.push(
           rule(`${cls}-panel`, { padding: 'var(--spacing-4) 0', color: 'var(--color-text-primary)' })!,
           focus(`${cls}-panel`),
         )
@@ -652,7 +723,7 @@ function helperRules(gen: Gen, nodes: ComponentNode[], ds: DesignSystem | undefi
         out.push(rule(`${cls}`, { 'border-collapse': 'separate', 'border-spacing': '0', overflow: 'hidden' })!, rule(`${cls} th, ${cls} td`, { padding: 'var(--spacing-2) var(--spacing-3)', 'text-align': 'left', 'border-bottom': 'var(--border-default) solid var(--color-border-subtle)' })!, rule(`${cls} th`, { color: 'var(--color-text-secondary)', 'font-weight': 'var(--text-label-weight)', background: 'var(--color-background-subtle)' })!, rule(`${cls} tbody tr:last-child td`, { 'border-bottom': '0' })!)
         break
       case 'dialog':
-        out.push(rule(`${cls}::backdrop`, { background: 'rgb(0 0 0 / var(--opacity-backdrop))' })!, rule(`${cls}-title`, { ...styleToCssDeclarations({ typography: 'h3' }, { vars: true, ds }), margin: '0' })!)
+        out.push(rule(`${cls}:not([open])`, { display: 'none' })!, rule(`${cls}::backdrop`, { background: 'rgb(0 0 0 / var(--opacity-backdrop))' })!, rule(`${cls}-title`, { ...styleToCssDeclarations({ typography: 'h3' }, { vars: true, ds }), margin: '0' })!)
         break
       case 'collapsible': out.push(rule(`${cls}-summary`, { cursor: 'pointer', 'font-weight': 'var(--text-label-weight)' })!, focus(`${cls}-summary`))
         break
@@ -670,32 +741,39 @@ function cssSource(gen: Gen, ds: DesignSystem | undefined): string {
   const blocks: string[] = []
   blocks.push(`/* ${def.name} (${root})\n * Generated by Design System Generator. Every value points at a token variable:\n * load tokens.css (Tokens → Export → CSS) before this file.\n * Variants: ${def.variants.map((v) => `${root}--${slugify(v.name)}`).join(', ')}\n * Sizes: ${def.sizes.map((s) => `${root}--${slugify(s.name)}`).join(', ')}\n */`)
   blocks.push(rule(`${root}, ${root} *, ${root} *::before, ${root} *::after`, { 'box-sizing': 'border-box' })!)
+  const motion: Array<[string, string]> = []
+  const rootKind = def.root.kind
   for (const n of nodes) {
     const sel = `.${gen.classOf.get(n.id)!}`
-    const r = rule(sel, styleToCssDeclarations(n.style?.base ?? {}, { vars: true, ds }))
+    const r = rule(sel, declsFor(n.style?.base ?? {}, n.kind, ds, sel, motion))
     if (r) blocks.push(r)
-    blocks.push(...stateRules(sel, n.states, ds, ''))
+    blocks.push(...stateRules(sel, n.states, ds, '', n.kind, motion))
   }
   for (const v of def.variants) {
     const sel = `${root}--${slugify(v.name)}`
-    const r = rule(sel, styleToCssDeclarations(v.style.base, { vars: true, ds }))
+    const r = rule(sel, declsFor(v.style.base, rootKind, ds, sel, motion))
     if (r) blocks.push(r)
-    blocks.push(...stateRules(sel, v.states, ds, ''))
+    blocks.push(...stateRules(sel, v.states, ds, '', rootKind, motion))
   }
   for (const s of def.sizes) {
-    const r = rule(`${root}--${slugify(s.name)}`, styleToCssDeclarations(s.style, { vars: true, ds }))
+    const sel = `${root}--${slugify(s.name)}`
+    const r = rule(sel, declsFor(s.style, rootKind, ds, sel, motion))
     if (r) blocks.push(r)
   }
-  blocks.push(...helperRules(gen, nodes, ds))
+  blocks.push(...helperRules(gen, nodes, ds, motion))
   blocks.push(rule(`${root} [hidden]`, { display: 'none !important' })!)
   for (const layer of usedLayers(def)) {
     const inner: string[] = []
-    for (const n of nodes) { const r = rule(`.${gen.classOf.get(n.id)!}`, styleToCssDeclarations(n.style?.[layer] ?? {}, { vars: true, ds }), '  '); if (r) inner.push(r) }
-    for (const v of def.variants) { const r = rule(`${root}--${slugify(v.name)}`, styleToCssDeclarations(v.style[layer] ?? {}, { vars: true, ds }), '  '); if (r) inner.push(r) }
+    for (const n of nodes) { const sel = `.${gen.classOf.get(n.id)!}`; const r = rule(sel, declsFor(n.style?.[layer] ?? {}, n.kind, ds, sel, motion), '  '); if (r) inner.push(r) }
+    for (const v of def.variants) { const sel = `${root}--${slugify(v.name)}`; const r = rule(sel, declsFor(v.style[layer] ?? {}, rootKind, ds, sel, motion), '  '); if (r) inner.push(r) }
     if (inner.length) blocks.push(`@media (min-width: ${bps[layer]}px) {\n${inner.join('\n')}\n}`)
   }
   const interactive = nodes.filter((n) => isInteractiveKind(n.kind)).map((n) => `.${gen.classOf.get(n.id)!}`)
-  if (interactive.length) blocks.push(`@media (prefers-reduced-motion: no-preference) {\n${rule(interactive.join(', '), { transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease' }, '  ')}\n}`)
+  // Motion only for users who allow it: the default control transition first, then transitions set in the definition
+  const motionRules: string[] = []
+  if (interactive.length) motionRules.push(rule(interactive.join(', '), { transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease' }, '  ')!)
+  for (const [sel, value] of motion) motionRules.push(rule(sel, { transition: value }, '  ')!)
+  if (motionRules.length) blocks.push(`@media (prefers-reduced-motion: no-preference) {\n${motionRules.join('\n')}\n}`)
   return blocks.join('\n\n') + '\n'
 }
 
@@ -733,7 +811,8 @@ function docsSource(gen: Gen, def: ComponentDefinition): string {
 
 function tokenList(def: ComponentDefinition): string[] {
   const out: string[] = []
-  const visit = (s: StyleProps | undefined) => { for (const v of Object.values(s ?? {})) if (typeof v === 'string') for (const m of v.matchAll(/\{([a-z0-9.-]+)\}/gi)) if (!out.includes(m[1])) out.push(m[1]) }
+  const scan = (v: string) => { for (const m of v.matchAll(/\{([a-z0-9.-]+)\}/gi)) if (!out.includes(m[1])) out.push(m[1]) }
+  const visit = (s: StyleProps | undefined) => { for (const v of Object.values(s ?? {})) { if (typeof v === 'string') scan(v); else if (isGradient(v)) for (const stop of v.stops) scan(stop.color) } }
   for (const v of def.variants) { visit(v.style.base); visit(v.style.md); visit(v.style.lg); for (const s of Object.values(v.states)) visit(s) }
   for (const s of def.sizes) visit(s.style)
   for (const n of flatten(def.root)) { visit(n.style?.base); visit(n.style?.md); visit(n.style?.lg); for (const s of Object.values(n.states ?? {})) visit(s) }

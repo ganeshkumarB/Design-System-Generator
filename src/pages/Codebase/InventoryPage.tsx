@@ -1,0 +1,288 @@
+import { useDeferredValue, useId, useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronsUpDown, Download, SearchX } from 'lucide-react'
+import type { PageProps } from '../../App'
+import type { AnalysisStatus, ComponentKind, ScannedComponent } from '../../codebase/types'
+import { Badge, Button, EmptyState, Menu, PageHeader, SearchInput, SegmentedControl, Select } from '../../components/common'
+import { downloadText } from '../../utils/download'
+import { readQueryParamOnce } from '../../hooks/useQueryParam'
+import { useToast } from '../../hooks/useToast'
+import { cx } from '../../utils/format'
+import { ComponentDetailDialog } from './ComponentDetail'
+import { CheckFilter, Chip, FilePath, Pager, ScanBar, ScanGate, StatusBadge, type HeaderText } from './codebaseUi'
+import { inventoryCsv, inventoryJson, inventoryMarkdown } from './deps'
+import { KIND_LABEL, NO_FILTERS, STATUS_LABEL, activeFilterCount, defaultDir, elementList, exportLabel, fileStem, filterComponents, moduleName, pageSlice, plural, sortComponents, variantSummary, type InventoryFilters, type ScanIndex, type SortKey, type SortState } from './helpers'
+import { readInventoryView, writeInventoryView, type CodebaseContext, type InventoryView } from './useCodebase'
+
+const HEADER: HeaderText = {
+  title: 'Component inventory',
+  description: 'Every component found in the scanned code, with where it is defined, how often it is used and what it depends on.',
+}
+const TABLE_PAGE = 100
+const GALLERY_PAGE = 48
+
+const COLUMNS: Array<{ key: SortKey; label: string; numeric?: boolean; width: string }> = [
+  { key: 'name', label: 'Component', width: 'w-[200px]' },
+  { key: 'file', label: 'Source file', width: 'w-[260px]' },
+  { key: 'kind', label: 'Type', width: 'w-[104px]' },
+  { key: 'export', label: 'Export', width: 'w-[104px]' },
+  { key: 'usages', label: 'Usages', numeric: true, width: 'w-[84px]' },
+  { key: 'modules', label: 'Modules', width: 'w-[190px]' },
+  { key: 'dependencies', label: 'Deps', numeric: true, width: 'w-[72px]' },
+  { key: 'variants', label: 'Variants', width: 'w-[200px]' },
+  { key: 'props', label: 'Props', numeric: true, width: 'w-[72px]' },
+  { key: 'tokens', label: 'Tokens', numeric: true, width: 'w-[78px]' },
+  { key: 'status', label: 'Status', width: 'w-[110px]' },
+]
+const COLUMN_HELP: Partial<Record<SortKey, string>> = {
+  dependencies: 'Components this one renders, from the project and from packages',
+  tokens: 'Distinct token references and colour literals',
+  usages: 'Places in the scanned code where the component is rendered',
+}
+
+function ModulesCell({ c, index }: { c: ScannedComponent; index: ScanIndex }) {
+  if (c.modules.length === 0) return <span className="text-ink-3">None</span>
+  const names = c.modules.map((m) => moduleName(index, m))
+  return (
+    <span title={names.join(', ')} className="flex min-w-0 items-center gap-1">
+      <span className="truncate">{names.slice(0, 2).join(', ')}</span>
+      {names.length > 2 && <span className="tabular shrink-0 text-ink-3">+{names.length - 2}<span className="sr-only"> more: {names.slice(2).join(', ')}</span></span>}
+    </span>
+  )
+}
+
+function InventoryTable({ rows, index, sort, onSort, onOpen, selectedId }: { rows: ScannedComponent[]; index: ScanIndex; sort: SortState; onSort: (k: SortKey) => void; onOpen: (id: string) => void; selectedId: string | null }) {
+  return (
+    <div className="scrollbar-thin max-h-[calc(100vh-200px)] min-h-[240px] overflow-auto" tabIndex={0} role="region" aria-label="Component inventory table">
+      <table className="w-full min-w-[1480px] table-fixed border-separate border-spacing-0 text-left text-[12.5px]">
+        <caption className="sr-only">Components in the scan. Column headers sort the table.</caption>
+        <thead>
+          <tr>
+            {COLUMNS.map((col, i) => {
+              const active = sort.key === col.key
+              const Icon = !active ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
+              return (
+                <th
+                  key={col.key}
+                  scope="col"
+                  aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  className={cx('sticky top-0 z-20 border-b border-line bg-surface-2 p-0 text-[11.5px] font-semibold text-ink-2', col.width, i === 0 && 'left-0 z-30 border-r')}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSort(col.key)}
+                    title={COLUMN_HELP[col.key] ?? `Sort by ${col.label.toLowerCase()}`}
+                    className={cx('flex h-9 w-full items-center gap-1 px-3 hover:bg-slate-100 hover:text-ink', col.numeric && 'justify-end', active && 'text-ink')}
+                  >
+                    {col.label}
+                    <Icon size={12} aria-hidden className={active ? 'text-accent-700' : 'text-ink-3'} />
+                  </button>
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((c) => {
+            const variants = variantSummary(c)
+            const selected = c.id === selectedId
+            const cell = 'border-b border-line px-3 py-1.5 align-middle'
+            return (
+              <tr key={c.id} className={cx('group', selected ? 'bg-accent-50' : 'hover:bg-surface-2')}>
+                <th scope="row" className={cx(cell, 'sticky left-0 z-10 border-r font-medium', selected ? 'bg-accent-50' : 'bg-surface group-hover:bg-surface-2')}>
+                  <button type="button" onClick={() => onOpen(c.id)} title={`Open details for ${c.name}`} className="block max-w-full truncate rounded-[4px] text-left text-ink underline decoration-line-strong underline-offset-2 hover:text-accent-800 hover:decoration-accent-600">
+                    {c.name}
+                  </button>
+                </th>
+                <td className={cell}><FilePath path={c.file} max={34} className="block truncate" /></td>
+                <td className={cx(cell, 'text-ink-2')}>{KIND_LABEL[c.kind]}</td>
+                <td className={cx(cell, 'text-ink-2')} title={c.exportName && c.exportName !== 'default' ? `Exported as ${c.exportName}` : undefined}>{exportLabel(c)}</td>
+                <td className={cx(cell, 'tabular text-right', c.usageCount === 0 ? 'font-semibold text-amber-800' : 'text-ink')}>{c.usageCount.toLocaleString()}</td>
+                <td className={cx(cell, 'text-ink-2')}><ModulesCell c={c} index={index} /></td>
+                <td className={cx(cell, 'tabular text-right text-ink-2')}>{c.dependencies.length + c.externalDependencies.length}</td>
+                <td className={cx(cell, 'text-ink-2')}>{variants ? <span title={variants} className="block truncate font-mono text-[11.5px]">{variants}</span> : <span className="text-ink-3">None</span>}</td>
+                <td className={cx(cell, 'tabular text-right text-ink-2')}>{c.props.length}</td>
+                <td className={cx(cell, 'tabular text-right text-ink-2')}>{c.tokenRefs.length}</td>
+                <td className={cell}><StatusBadge status={c.status} notes={c.notes} /></td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function GalleryCard({ c, index, onOpen }: { c: ScannedComponent; index: ScanIndex; onOpen: (id: string) => void }) {
+  const elements = elementList(c)
+  const modules = c.modules.map((m) => moduleName(index, m))
+  return (
+    <li className="flex min-w-0 flex-col rounded-card border border-line bg-surface p-4 shadow-card">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0 text-[13.5px] font-semibold leading-5">
+          <button type="button" onClick={() => onOpen(c.id)} className="block max-w-full truncate rounded-[4px] text-left text-ink underline decoration-line-strong underline-offset-2 hover:text-accent-800 hover:decoration-accent-600" title={`Open details for ${c.name}`}>{c.name}</button>
+        </h3>
+        <StatusBadge status={c.status} notes={c.notes} />
+      </div>
+      <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-3">
+        <span className="shrink-0">{KIND_LABEL[c.kind]}</span><span aria-hidden>·</span><FilePath path={c.file} max={30} className="min-w-0 truncate" />
+      </p>
+      <dl className="mt-3 flex flex-1 flex-col gap-2.5 text-[12px]">
+        <div>
+          <dt className="mb-1 text-[11.5px] font-medium text-ink-3">Renders</dt>
+          <dd className="flex flex-wrap gap-1">
+            {elements.length === 0 ? <span className="text-ink-2">No HTML elements directly</span> : elements.slice(0, 8).map(([tag, n]) => <Chip key={tag} mono>{tag}{n > 1 && <span className="tabular ml-1 text-ink-3">×{n}</span>}</Chip>)}
+            {elements.length > 8 && <span className="tabular self-center text-ink-3">+{elements.length - 8}</span>}
+          </dd>
+        </div>
+        <div>
+          <dt className="mb-1 text-[11.5px] font-medium text-ink-3">Variants</dt>
+          <dd className="flex flex-col gap-1">
+            {c.variants.length === 0 ? <span className="text-ink-2">None declared</span> : c.variants.slice(0, 3).map((v) => (
+              <span key={v.prop} className="flex flex-wrap items-center gap-1">
+                <span className="font-mono text-[11.5px] text-ink-2">{v.prop}</span>
+                {v.values.slice(0, 5).map((x) => <Chip key={x} mono>{x}</Chip>)}
+                {v.values.length > 5 && <span className="tabular text-ink-3">+{v.values.length - 5}</span>}
+              </span>
+            ))}
+            {c.variants.length > 3 && <span className="tabular text-ink-3">+{c.variants.length - 3} more variant props</span>}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 border-t border-line pt-2.5 text-[12px] text-ink-2">
+        <span className={cx('tabular font-semibold', c.usageCount === 0 ? 'text-amber-800' : 'text-ink')}>{plural(c.usageCount, 'usage')}</span>
+        {modules.length > 0 ? <> in <span title={modules.join(', ')}>{modules.slice(0, 2).join(', ')}{modules.length > 2 && <span className="tabular text-ink-3"> +{modules.length - 2}</span>}</span></> : c.usageCount === 0 ? <>, not used in the scanned code</> : null}
+      </p>
+    </li>
+  )
+}
+
+function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onGo: PageProps['onGo'] }) {
+  const { toast } = useToast()
+  const resultId = useId()
+  const [view, setView] = useState<InventoryView>(readInventoryView)
+  const [linkedId] = useState(() => readQueryParamOnce('c'))
+  const [selectedId, setSelectedId] = useState<string | null>(linkedId)
+  const [filters, setFilters] = useState<InventoryFilters>(() => {
+    const m = readQueryParamOnce('m')
+    const q = readQueryParamOnce('q')
+    return { ...NO_FILTERS, module: m && index.moduleById.has(m) ? m : 'all', query: q ?? '' }
+  })
+  const [sort, setSort] = useState<SortState>({ key: 'usages', dir: 'desc' })
+  const [page, setPage] = useState(1)
+  const [linkMissing, setLinkMissing] = useState(() => !!linkedId && !index.byId.has(linkedId))
+
+  // Typing stays instant; the 2,000-row filter runs on the deferred value
+  const deferredFilters = useDeferredValue(filters)
+  const filtered = useMemo(() => filterComponents(scan.components, deferredFilters, index), [scan, deferredFilters, index])
+  const sorted = useMemo(() => sortComponents(filtered, sort), [filtered, sort])
+  const size = view === 'table' ? TABLE_PAGE : GALLERY_PAGE
+  const slice = useMemo(() => pageSlice(sorted, page, size), [sorted, page, size])
+  const stale = deferredFilters !== filters
+
+  const patch = (p: Partial<InventoryFilters>) => { setFilters((f) => ({ ...f, ...p })); setPage(1) }
+  const onSort = (key: SortKey) => { setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: defaultDir(key) })); setPage(1) }
+  const changeView = (v: InventoryView) => { setView(v); writeInventoryView(v); setPage(1) }
+  const selected = selectedId ? index.byId.get(selectedId) ?? null : null
+
+  const moduleOptions = useMemo(() => [{ value: 'all', label: 'All modules' }, ...[...scan.modules].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name }))], [scan])
+  const kindOptions = useMemo(() => { const present = new Set(scan.components.map((c) => c.kind)); return [{ value: 'all', label: 'All types' }, ...(Object.keys(KIND_LABEL) as ComponentKind[]).filter((k) => present.has(k)).map((k) => ({ value: k, label: KIND_LABEL[k] }))] }, [scan])
+  const statusOptions = [{ value: 'all', label: 'Any status' }, ...(Object.keys(STATUS_LABEL) as AnalysisStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))]
+  const filterCount = activeFilterCount(filters)
+
+  const stem = fileStem(scan.source.label)
+  const exportAs = (ext: 'json' | 'csv' | 'md') => {
+    try {
+      const filename = `${stem}-components.${ext}`
+      if (ext === 'json') downloadText(filename, inventoryJson(scan), 'application/json')
+      else if (ext === 'csv') downloadText(filename, inventoryCsv(scan), 'text/csv')
+      else downloadText(filename, inventoryMarkdown(scan), 'text/markdown')
+      toast({ title: `Downloaded ${filename}`, description: `All ${plural(scan.components.length, 'component')} in the scan, without the filters on screen.` })
+    } catch (err) {
+      toast({ title: 'Export failed', description: err instanceof Error ? err.message : 'The file could not be created.', variant: 'error' })
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        {...HEADER}
+        actions={
+          <Menu
+            label="Export inventory"
+            trigger={(props) => <Button {...props} icon={<Download size={14} aria-hidden />}>Export</Button>}
+            items={[
+              { id: 'json', label: 'JSON', onSelect: () => exportAs('json') },
+              { id: 'csv', label: 'CSV', onSelect: () => exportAs('csv') },
+              { id: 'md', label: 'Markdown', onSelect: () => exportAs('md') },
+            ]}
+          />
+        }
+      />
+      <ScanBar scan={scan} summaries={summaries} />
+
+      {linkMissing && (
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12.5px] text-ink">
+          <p>The linked component is not in this scan. It may have been renamed, moved or removed, or the link belongs to another scan.</p>
+          <Button size="xs" onClick={() => setLinkMissing(false)}>Dismiss</Button>
+        </div>
+      )}
+
+      <section aria-label="Filters" className="mb-3 flex flex-wrap items-center gap-2">
+        <SearchInput value={filters.query} onChange={(v) => patch({ query: v })} placeholder="Search name, file path or prop" ariaLabel="Search components by name, file path or prop name" className="w-full sm:w-[280px]" />
+        <Select aria-label="Module" selectSize="sm" className="w-[170px] max-w-full" value={filters.module} onChange={(e) => patch({ module: e.target.value })} options={moduleOptions} />
+        <Select aria-label="Component type" selectSize="sm" className="w-[150px] max-w-full" value={filters.kind} onChange={(e) => patch({ kind: e.target.value as InventoryFilters['kind'] })} options={kindOptions} />
+        <Select aria-label="Analysis status" selectSize="sm" className="w-[140px] max-w-full" value={filters.status} onChange={(e) => patch({ status: e.target.value as InventoryFilters['status'] })} options={statusOptions} />
+        <CheckFilter label="Exported only" checked={filters.exportedOnly} onChange={(v) => patch({ exportedOnly: v })} />
+        <CheckFilter label="Has variants" checked={filters.hasVariants} onChange={(v) => patch({ hasVariants: v })} />
+        <CheckFilter label="Unused" checked={filters.unusedOnly} onChange={(v) => patch({ unusedOnly: v })} />
+        {filterCount > 0 && <Button size="sm" variant="ghost" onClick={() => { setFilters(NO_FILTERS); setPage(1) }}>Clear {plural(filterCount, 'filter')}</Button>}
+      </section>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p id={resultId} role="status" className="tabular text-[12.5px] text-ink-2">
+          {filtered.length === scan.components.length
+            ? plural(scan.components.length, 'component')
+            : `${filtered.length.toLocaleString()} of ${plural(scan.components.length, 'component')} match`}
+          {filters.module !== 'all' && <span> (defined or used in {moduleName(index, filters.module)})</span>}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {view === 'gallery' && (
+            <>
+              <Select aria-label="Sort by" selectSize="sm" className="w-[150px]" value={sort.key} onChange={(e) => { const key = e.target.value as SortKey; setSort({ key, dir: defaultDir(key) }); setPage(1) }} options={COLUMNS.map((c) => ({ value: c.key, label: `Sort: ${c.label}` }))} />
+              <Button size="sm" onClick={() => { setSort((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' })); setPage(1) }} icon={sort.dir === 'asc' ? <ArrowUp size={13} aria-hidden /> : <ArrowDown size={13} aria-hidden />}>{sort.dir === 'asc' ? 'Ascending' : 'Descending'}</Button>
+            </>
+          )}
+          <SegmentedControl<InventoryView> ariaLabel="View" value={view} onChange={changeView} options={[{ value: 'table', label: 'Table' }, { value: 'gallery', label: 'Gallery' }]} />
+        </div>
+      </div>
+
+      {scan.components.length === 0 ? (
+        <EmptyState title="No components were found in this scan" description="The scan finished, but no React components were recognised in the files it analysed. Check the scan notes above for files that could not be read." />
+      ) : filtered.length === 0 ? (
+        <EmptyState icon={<SearchX size={18} aria-hidden />} title="No component matches these filters" description="Try a shorter search or remove a filter." action={<Button size="sm" onClick={() => { setFilters(NO_FILTERS); setPage(1) }}>Clear filters</Button>} />
+      ) : view === 'table' ? (
+        <section aria-describedby={resultId} aria-busy={stale} className={cx('overflow-hidden rounded-card border border-line bg-surface shadow-card', stale && 'opacity-70')}>
+          <InventoryTable key={slice.page} rows={slice.items} index={index} sort={sort} onSort={onSort} onOpen={setSelectedId} selectedId={selectedId} />
+          <Pager {...slice} total={sorted.length} noun="Inventory" onPage={setPage} />
+        </section>
+      ) : (
+        <section aria-describedby={resultId} aria-busy={stale} className={cx(stale && 'opacity-70')}>
+          <p className="mb-3 flex items-start gap-2 text-[12.5px] leading-[1.5] text-ink-2">
+            <Badge>Source summary</Badge>
+            <span>Summaries are built from source code. Components are not rendered because the app never runs your code.</span>
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {slice.items.map((c) => <GalleryCard key={c.id} c={c} index={index} onOpen={setSelectedId} />)}
+          </ul>
+          <div className="mt-3 overflow-hidden rounded-card border border-line bg-surface [&>nav]:border-t-0"><Pager {...slice} total={sorted.length} noun="Gallery" onPage={setPage} /></div>
+        </section>
+      )}
+
+      <ComponentDetailDialog scan={scan} index={index} component={selected} onClose={() => setSelectedId(null)} onGo={onGo} onSelect={setSelectedId} />
+    </>
+  )
+}
+
+export default function InventoryPage({ onNavigate, onGo }: PageProps) {
+  return <ScanGate header={HEADER} onNavigate={onNavigate}>{(ctx) => <InventoryBody key={ctx.scan.id} {...ctx} onGo={onGo} />}</ScanGate>
+}

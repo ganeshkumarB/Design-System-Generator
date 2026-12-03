@@ -9,8 +9,9 @@ import { NAV_GROUPS } from '../components/layout/navigation'
 import { buildTokenIndex } from '../engine/tokenModel'
 import { componentCatalog } from '../engine/componentCatalog'
 import { effectiveGuidelines } from '../engine/guidelines'
+import type { ScanResult } from '../codebase/types'
 
-export type SearchKind = 'project' | 'page' | 'token' | 'component' | 'template' | 'doc' | 'setting'
+export type SearchKind = 'project' | 'page' | 'token' | 'component' | 'variant' | 'style' | 'template' | 'codebase' | 'module' | 'file' | 'doc' | 'setting'
 
 export interface SearchItem {
   id: string
@@ -27,7 +28,16 @@ export interface SearchItem {
   swatch?: string
   /** Archived projects stay findable by name but are left out of the empty-query defaults */
   archived?: boolean
+  /** Style family for component styles (Buttons, Cards ...): the palette's style filter */
+  style?: string
+  /** Label and value pairs for the palette's preview pane */
+  facts?: Array<[string, string]>
+  /** A component the preview pane can render: the app's own definitions only, never scanned product code */
+  render?: { from: 'gallery' | 'template' | 'custom'; id: string }
 }
+
+/** The fields of a gallery style or component template the index needs */
+export interface StyleSource { id: string; name: string; category: string; group?: string; description: string }
 
 export interface SearchContext {
   systems: DesignSystem[]
@@ -35,6 +45,20 @@ export interface SearchContext {
   activeTheme: Theme
   customComponents: ComponentDefinition[]
   templates: SystemTemplate[]
+  /** Component Generator templates */
+  componentTemplates?: StyleSource[]
+  /** Discovery gallery styles */
+  gallery?: StyleSource[]
+  /** The codebase scan in view, if any */
+  scan?: ScanResult | null
+}
+
+export interface SearchOptions {
+  limitPerKind?: number
+  /** Only these kinds. With an empty query this lists them instead of the projects and pages. */
+  kinds?: readonly SearchKind[]
+  /** Only component styles of this family */
+  style?: string
 }
 
 export interface SearchGroup {
@@ -45,20 +69,27 @@ export interface SearchGroup {
   total: number
 }
 
-export const KIND_ORDER: readonly SearchKind[] = ['project', 'page', 'token', 'component', 'template', 'doc', 'setting']
+export const KIND_ORDER: readonly SearchKind[] = ['project', 'page', 'token', 'component', 'variant', 'style', 'template', 'codebase', 'module', 'file', 'doc', 'setting']
 
 export const KIND_LABEL: Record<SearchKind, string> = {
   project: 'Projects',
   page: 'Pages',
   token: 'Tokens',
   component: 'Components',
+  variant: 'Variants',
+  style: 'Component styles',
   template: 'Templates',
+  codebase: 'Codebase components',
+  module: 'Product modules',
+  file: 'Source files',
   doc: 'Documentation',
   setting: 'Settings',
 }
 
 /** Applied to typed queries when the caller passes no limit; the empty-query defaults are not cut */
 export const DEFAULT_LIMIT_PER_KIND = 8
+/** Applied when a category filter narrows the results to a few kinds */
+export const FILTERED_LIMIT_PER_KIND = 60
 
 const SETTINGS: ReadonlyArray<{ id: string; title: string; keywords: string }> = [
   { id: 'general', title: 'General settings', keywords: 'preferences' },
@@ -98,11 +129,56 @@ export function buildSearchIndex(ctx: SearchContext): SearchItem[] {
     })
   }
 
+  const variants: SearchItem[] = []
   for (const c of componentCatalog()) {
-    out.push({ id: `component:${c.id}`, kind: 'component', title: c.name, subtitle: `${c.category} · ${c.description}`, keywords: c.id, href: `#/components?c=${encodeURIComponent(c.id)}` })
+    const href = `#/components?c=${encodeURIComponent(c.id)}`
+    out.push({ id: `component:${c.id}`, kind: 'component', title: c.name, subtitle: `${c.category} · ${c.description}`, keywords: c.id, href, facts: [['Category', c.category], ['Variants', c.variants.join(', ') || 'None'], ['Sizes', c.sizes.join(', ') || 'None']] })
+    for (const v of c.variants) variants.push({ id: `variant:${c.id}:${v}`, kind: 'variant', title: `${c.name} · ${v}`, subtitle: 'Design system component', href, facts: [['Component', c.name], ['Variant', v]] })
   }
   for (const c of ctx.customComponents) {
-    out.push({ id: `component:custom:${c.id}`, kind: 'component', title: c.name, subtitle: c.description ? `Custom component · ${c.description}` : 'Custom component', keywords: [c.slug, c.category, ...c.tags].join(' '), href: `#/cg-builder?id=${encodeURIComponent(c.id)}` })
+    const href = `#/cg-builder?id=${encodeURIComponent(c.id)}`
+    out.push({ id: `component:custom:${c.id}`, kind: 'component', title: c.name, subtitle: c.description ? `Custom component · ${c.description}` : 'Custom component', keywords: [c.slug, c.category, ...c.tags].join(' '), href, render: { from: 'custom', id: c.id } })
+    for (const v of c.variants ?? []) variants.push({ id: `variant:custom:${c.id}:${v.id}`, kind: 'variant', title: `${c.name} · ${v.name}`, subtitle: 'Custom component', href, facts: [['Component', c.name], ['Variant', v.name]], render: { from: 'custom', id: c.id } })
+  }
+
+  const scan = ctx.scan
+  if (scan) {
+    const moduleName = new Map(scan.modules.map((m) => [m.id, m.name]))
+    for (const c of scan.components) {
+      const href = `#/cb-inventory?c=${encodeURIComponent(c.id)}`
+      for (const v of c.variants) for (const value of v.values) variants.push({ id: `variant:codebase:${c.id}:${v.prop}:${value}`, kind: 'variant', title: `${c.name} · ${value}`, subtitle: `Codebase · ${v.prop} · ${c.file}`, href, facts: [['Component', c.name], ['Prop', v.prop], ['Value', value], ['File', c.file]] })
+    }
+    out.push(...variants)
+    variants.length = 0
+    for (const c of scan.components) {
+      out.push({
+        id: `codebase:${c.id}`, kind: 'codebase', title: c.name, subtitle: `${c.file} · ${c.usageCount} ${c.usageCount === 1 ? 'use' : 'uses'}`, keywords: [moduleName.get(c.module) ?? '', c.exportName ?? ''].join(' '),
+        href: `#/cb-inventory?c=${encodeURIComponent(c.id)}`,
+        facts: [
+          ['File', `${c.file}:${c.line}`], ['Module', moduleName.get(c.module) ?? 'None'], ['Uses', String(c.usageCount)],
+          ['Props', c.props.length ? c.props.map((p) => p.name).slice(0, 12).join(', ') + (c.props.length > 12 ? ` and ${c.props.length - 12} more` : '') : 'None found'],
+          ['Variants', c.variants.length ? c.variants.map((v) => `${v.prop}: ${v.values.join(', ')}`).join('; ') : 'None found'],
+          ['Analysis', c.status === 'analyzed' ? 'Complete' : c.status === 'partial' ? 'Partial' : 'Unresolved'],
+        ],
+      })
+    }
+    for (const m of scan.modules) {
+      out.push({ id: `module:${m.id}`, kind: 'module', title: m.name, subtitle: `${m.path} · ${m.components.length} components`, href: `#/cb-modules?m=${encodeURIComponent(m.id)}`, facts: [['Path', m.path], ['Files', String(m.files)], ['Components defined', String(m.components.length)], ['Components used', String(m.uses.length)]] })
+    }
+    const perFile = new Map<string, number>()
+    for (const c of scan.components) perFile.set(c.file, (perFile.get(c.file) ?? 0) + 1)
+    for (const f of scan.files) {
+      const n = perFile.get(f.path) ?? 0
+      out.push({ id: `file:${f.path}`, kind: 'file', title: f.path, subtitle: n ? `${n} ${n === 1 ? 'component' : 'components'}` : f.language, href: `#/cb-inventory?q=${encodeURIComponent(f.path)}`, facts: [['Language', f.language], ['Components', String(n)], ['Analysis', f.parsed ? 'Parsed' : f.error ? `Not parsed: ${f.error}` : 'Not parsed']] })
+    }
+  }
+  out.push(...variants)
+
+  for (const g of ctx.gallery ?? []) {
+    out.push({ id: `style:gallery:${g.id}`, kind: 'style', title: g.name, subtitle: `Gallery · ${g.group ?? g.category} · ${g.description}`, keywords: g.id, style: g.category, href: `#/cg-builder?gallery=${encodeURIComponent(g.id)}`, facts: [['Family', g.group ?? g.category], ['Source', 'Discovery gallery']], render: { from: 'gallery', id: g.id } })
+  }
+  for (const t of ctx.componentTemplates ?? []) {
+    out.push({ id: `style:template:${t.id}`, kind: 'style', title: t.name, subtitle: `Component template · ${t.description}`, keywords: `${t.id} ${t.category}`, style: t.category, href: `#/cg-builder?template=${encodeURIComponent(t.id)}`, facts: [['Family', t.category], ['Source', 'Component template']], render: { from: 'template', id: t.id } })
   }
 
   for (const t of ctx.templates) {
@@ -186,13 +262,19 @@ function group(items: SearchItem[], limit: number): SearchGroup[] {
 /**
  * Case-insensitive search. Every whitespace-separated term must appear in the title,
  * subtitle or keywords. Order within a kind: exact title, title prefix, word start,
- * substring, then index order. An empty query returns the open projects and the pages.
+ * substring, then index order. An empty query returns the open projects and the pages,
+ * or everything a filter selects.
  */
-export function search(items: SearchItem[], query: string, limitPerKind?: number): SearchGroup[] {
+export function search(items: SearchItem[], query: string, options?: number | SearchOptions): SearchGroup[] {
+  const opts: SearchOptions = typeof options === 'number' ? { limitPerKind: options } : options ?? {}
+  const { limitPerKind } = opts
+  const filtered = Boolean(opts.kinds?.length || opts.style)
+  if (filtered) items = items.filter((i) => (!opts.kinds?.length || opts.kinds.includes(i.kind)) && (!opts.style || i.style === opts.style))
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
   const limit = (fallback: number) => (limitPerKind === undefined ? fallback : Math.max(0, limitPerKind))
 
   if (terms.length === 0) {
+    if (filtered) return group(items.filter((i) => !i.archived), limit(FILTERED_LIMIT_PER_KIND))
     return group(items.filter((i) => (i.kind === 'project' && !i.archived) || i.kind === 'page'), limit(Infinity))
   }
 
@@ -203,5 +285,5 @@ export function search(items: SearchItem[], query: string, limitPerKind?: number
     if (r !== NONE) scored.push({ item, rank: r, at })
   })
   scored.sort((a, b) => a.rank - b.rank || a.at - b.at)
-  return group(scored.map((s) => s.item), limit(DEFAULT_LIMIT_PER_KIND))
+  return group(scored.map((s) => s.item), limit(filtered ? FILTERED_LIMIT_PER_KIND : DEFAULT_LIMIT_PER_KIND))
 }

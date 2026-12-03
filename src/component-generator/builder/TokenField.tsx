@@ -5,7 +5,7 @@ import { ColorSwatch, Input } from '../../components/common'
 import { isTokenRef, resolveTokenValue } from '../engine'
 
 /** Text field that accepts `{token.path}` or a literal, with token suggestions filtered by category and a resolved preview */
-export function TokenField({ label, value, onChange, ds, theme, categories, placeholder, swatch }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void; ds: DesignSystem; theme: Theme; categories: TokenCategory[]; placeholder?: string; swatch?: boolean }) {
+export function TokenField({ label, value, onChange, ds, theme, categories, placeholder, swatch }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void; ds: DesignSystem; theme: Theme; categories: readonly TokenCategory[]; placeholder?: string; swatch?: boolean }) {
   const id = useId()
   const options = useMemo(() => buildTokenIndex(ds, theme).filter((e) => categories.includes(e.category)).map((e) => e.path), [ds, theme, categories])
   const resolved = value ? resolveTokenValue(ds, theme, value) : ''

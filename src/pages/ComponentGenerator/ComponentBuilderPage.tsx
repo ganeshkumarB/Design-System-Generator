@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, Code2, Download, Save, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Check, Code2, Download, Eye, Save, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { useToast } from '../../hooks/useToast'
 import { Badge, Button, Tabs } from '../../components/common'
@@ -9,6 +9,7 @@ import { PropertyEditor } from '../../component-generator/builder/PropertyEditor
 import { VariantEditor } from '../../component-generator/builder/VariantEditor'
 import { CompositionBuilder } from '../../component-generator/builder/CompositionBuilder'
 import { applyFix, createComponent, generateDocs, validateComponent } from '../../component-generator/engine'
+import { galleryItemById } from '../../component-generator/gallery'
 import { useBuilder } from './useBuilder'
 import { DocsEditor } from './DocsEditor'
 import { cx } from '../../utils/format'
@@ -21,6 +22,12 @@ export default function ComponentBuilderPage({ onNavigate, composition }: { onNa
   const [panel, setPanel] = useState<Panel>(composition ? 'tree' : 'properties')
   const theme = b.ds.themes.find((t) => t.id === b.canvas.themeId) ?? b.ds.themes[0]
   const validation = useMemo(() => validateComponent(b.def, b.ds, b.library), [b.def, b.ds, b.library])
+
+  const [previewing, setPreviewing] = useState(false)
+  const origin = b.def.galleryId ? galleryItemById(b.def.galleryId) : undefined
+  const galleryHref = origin ? `#/cg-gallery?cat=${origin.category}` : '#/cg-gallery'
+  const saved = b.isSaved && !b.dirty
+  const step = saved ? 4 : previewing ? 3 : 2
 
   const save = () => { const next = b.save(); toast({ title: `Saved "${next.name}"`, description: `${next.variants.length} variants · ${next.sizes.length} sizes` }) }
 
@@ -38,18 +45,38 @@ export default function ComponentBuilderPage({ onNavigate, composition }: { onNa
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[232px_minmax(0,1fr)_340px]">
-        <div className="hidden min-h-0 rounded-card border border-line bg-surface p-2.5 lg:block">
+      {!composition && (
+        <nav aria-label="Steps from gallery to saved component">
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[12.5px]">
+            <FlowStep n={1} label={origin ? `Style: ${origin.name}` : 'Choose a style'} status="done"><a href={galleryHref} className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink"><ArrowLeft size={11} aria-hidden />{origin ? 'Back to gallery' : 'Browse gallery'}</a></FlowStep>
+            <FlowStep n={2} label="Customize" status={step === 2 ? 'current' : 'done'}>{previewing && <button type="button" className="rounded-full px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink" onClick={() => setPreviewing(false)}>Edit again</button>}</FlowStep>
+            <FlowStep n={3} label="Preview" status={step === 3 ? 'current' : step > 3 ? 'done' : 'todo'}>{!previewing && <button type="button" className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink" onClick={() => setPreviewing(true)}><Eye size={11} aria-hidden />Open live preview</button>}</FlowStep>
+            <FlowStep n={4} label={saved ? 'Saved to My Components' : 'Save'} status={saved ? 'done' : 'todo'} last />
+          </ol>
+        </nav>
+      )}
+
+      <div className={cx('grid min-h-0 flex-1 grid-cols-1 gap-3', previewing ? 'grid-rows-[auto_minmax(0,1fr)]' : 'lg:grid-cols-[232px_minmax(0,1fr)_340px]')}>
+        {previewing && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 py-2">
+            <p className="text-[12.5px] text-ink-2">Live preview. Switch variant, size, state, viewport and theme in the canvas bar; nothing is selected or edited here.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="ghost" icon={<ArrowLeft size={13} />} onClick={() => setPreviewing(false)}>Back to customize</Button>
+              <Button size="sm" variant="primary" icon={<Save size={13} />} onClick={save} disabled={saved}>{saved ? 'Saved' : b.isSaved ? 'Save' : 'Save to My Components'}</Button>
+            </div>
+          </div>
+        )}
+        {!previewing && <div className="hidden min-h-0 rounded-card border border-line bg-surface p-2.5 lg:block">
           <ComponentLibrary saved={b.saved} currentId={b.isSaved ? b.def.id : null} onTemplate={(t) => { b.load(t.build()); toast({ title: `Loaded template "${t.name}"`, description: 'Save it to keep your changes.' }) }} onSaved={(c) => b.load(c)} onScratch={() => b.load(createComponent({ name: 'New component', category: 'custom', kind: 'stack' }))} />
-        </div>
-        <ComponentCanvas def={b.def} ds={b.ds} canvas={b.canvas} onCanvas={b.setCanvas} library={b.library} selectedNodeId={b.selectedNodeId} onSelectNode={b.setSelectedNodeId} />
-        <aside className="flex min-h-0 flex-col rounded-card border border-line bg-surface" aria-label="Property editor">
+        </div>}
+        <ComponentCanvas def={b.def} ds={b.ds} canvas={b.canvas} onCanvas={b.setCanvas} library={b.library} selectedNodeId={b.selectedNodeId} onSelectNode={b.setSelectedNodeId} interactive={previewing} />
+        {!previewing && <aside className="flex min-h-0 flex-col rounded-card border border-line bg-surface" aria-label="Property editor">
           <div className="border-b border-line px-2 pt-2">
             <Tabs ariaLabel="Editor panels" value={panel} onChange={setPanel} items={[{ id: 'properties', label: 'Props' }, { id: 'variants', label: 'Variants' }, { id: 'tree', label: 'Tree' }, { id: 'docs', label: 'Docs' }, { id: 'validation', label: 'Checks', count: validation.issues.length || undefined }]} />
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-3">
             {panel === 'properties' && <PropertyEditor def={b.def} onChange={b.setDef} nodeId={b.selectedNodeId} ds={b.ds} theme={theme} />}
-            {panel === 'variants' && <VariantEditor def={b.def} onChange={b.setDef} variantId={b.canvas.variantId} onSelectVariant={(id) => b.setCanvas({ variantId: id })} sizeId={b.canvas.sizeId} onSelectSize={(id) => b.setCanvas({ sizeId: id })} ds={b.ds} theme={theme} />}
+            {panel === 'variants' && <VariantEditor def={b.def} onChange={b.setDef} variantId={b.canvas.variantId} onSelectVariant={(id) => b.setCanvas({ variantId: id })} sizeId={b.canvas.sizeId} onSelectSize={(id) => b.setCanvas({ sizeId: id })} ds={b.ds} theme={theme} state={b.canvas.state} onState={(s) => b.setCanvas({ state: s })} />}
             {panel === 'tree' && <CompositionBuilder def={b.def} onChange={b.setDef} selectedId={b.selectedNodeId} onSelect={b.setSelectedNodeId} library={b.saved} />}
             {panel === 'docs' && <DocsEditor def={b.def} onChange={b.setDef} onRegenerate={() => b.setDef({ ...b.def, docs: generateDocs(b.def, b.ds) })} />}
             {panel === 'validation' && (
@@ -67,9 +94,21 @@ export default function ComponentBuilderPage({ onNavigate, composition }: { onNa
               </div>
             )}
           </div>
-        </aside>
+        </aside>}
       </div>
       <p className="text-[11.5px] text-ink-4"><Download size={11} className="mr-1 inline" aria-hidden />Drafts autosave in this browser; Save adds the component to My Components. Nothing you build here is overwritten without saving. <button type="button" className="underline" onClick={() => onNavigate('cg-library')}>Open My Components</button></p>
     </div>
+  )
+}
+
+/** One step of the gallery to save flow; the status is in the text as well as the styling */
+function FlowStep({ n, label, status, last, children }: { n: number; label: string; status: 'done' | 'current' | 'todo'; last?: boolean; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-1" aria-current={status === 'current' ? 'step' : undefined}>
+      <span className={cx('inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold tabular', status === 'current' ? 'bg-accent-100 text-accent-800' : status === 'done' ? 'bg-slate-100 text-ink-2' : 'border border-line text-ink-3')}>{status === 'done' ? <Check size={11} aria-hidden /> : n}</span>
+      <span className={cx(status === 'current' ? 'font-medium text-ink' : status === 'done' ? 'text-ink-2' : 'text-ink-3')}>{label}<span className="sr-only">{status === 'done' ? ' (done)' : status === 'current' ? ' (current step)' : ' (not started)'}</span></span>
+      {children}
+      {!last && <span aria-hidden className="mx-1 text-ink-4">/</span>}
+    </li>
   )
 }

@@ -7,7 +7,27 @@ import { NAV_GROUPS, NAV_ITEMS } from '../components/layout/navigation'
 import { SYSTEM_TEMPLATES } from '../templates/systemTemplates'
 import type { ComponentDefinition } from '../component-generator/types/component.types'
 import type { DesignSystem } from '../types/designSystem'
-import { DEFAULT_LIMIT_PER_KIND, KIND_LABEL, KIND_ORDER, buildSearchIndex, search, type SearchItem, type SearchKind } from './searchIndex'
+import { DEFAULT_LIMIT_PER_KIND, FILTERED_LIMIT_PER_KIND, KIND_LABEL, KIND_ORDER, buildSearchIndex, search, type SearchItem, type SearchKind } from './searchIndex'
+import { MAX_RECENT, resolvePins, toggledFavorite, withRecent, type Pin } from './pins'
+import type { ScanResult, ScannedComponent } from '../codebase/types'
+
+const scanned = (over: Partial<ScannedComponent> & { name: string; file: string }): ScannedComponent => ({
+  id: `${over.file}#${over.name}`, line: 4, kind: 'function', exported: true, exportName: over.name, module: 'billing',
+  props: [], variants: [], dependencies: [], externalDependencies: [], styleFiles: [], tokenRefs: [], usages: [], usageCount: 0, modules: [], hooks: [], elements: {}, loc: 10, fingerprint: 'x', status: 'analyzed', notes: [], ...over,
+})
+const scan: ScanResult = {
+  $format: 'dsg-scan', version: 1, id: 's', createdAt: '2026-12-03T00:00:00.000Z', source: { kind: 'sample', label: 'acme' },
+  stats: { files: 2, parsedFiles: 2, skippedFiles: 0, components: 2, exportedComponents: 2, usages: 3, modules: 1, duplicateGroups: 0, unused: 0, cachedFiles: 0, durationMs: 0 },
+  files: [{ path: 'src/billing/InvoiceRow.tsx', hash: 'a', language: 'tsx', bytes: 10, parsed: true }, { path: 'src/billing/PayButton.tsx', hash: 'b', language: 'tsx', bytes: 10, parsed: true }] as ScanResult['files'],
+  components: [
+    scanned({ name: 'InvoiceRow', file: 'src/billing/InvoiceRow.tsx', usageCount: 3 }),
+    scanned({ name: 'PayButton', file: 'src/billing/PayButton.tsx', variants: [{ prop: 'tone', values: ['brand', 'quiet'], source: 'union-type' }], props: [{ name: 'tone' } as ScannedComponent['props'][number]] }),
+  ],
+  modules: [{ id: 'billing', name: 'Billing', path: 'src/billing', kind: 'feature', files: 2, components: ['src/billing/InvoiceRow.tsx#InvoiceRow', 'src/billing/PayButton.tsx#PayButton'], uses: [] }] as unknown as ScanResult['modules'],
+  duplicates: [], unused: [], a11y: [], unsupported: [], warnings: [],
+}
+const gallery = [{ id: 'btn-glass', name: 'Glass button', category: 'Buttons', description: 'Translucent fill' }, { id: 'card-glass', name: 'Glass card', category: 'Cards', description: 'Translucent surface' }]
+const componentTemplates = [{ id: 'tpl-badge', name: 'Badge', category: 'Data display', description: 'Status label' }]
 
 const active = createExampleSystem()
 const activeTheme = active.themes.find((t) => t.id === active.activeThemeId) ?? active.themes[0]
@@ -20,7 +40,7 @@ const archived = project('ds_archived', 'Quartz Retail', { lastOpenedAt: '2026-0
 // Only the fields the index reads matter here; the node tree is irrelevant to search
 const custom = { id: 'cmp_1', name: 'Pricing Tile', slug: 'pricing-tile', category: 'data-display', description: 'Plan summary with a call to action', tags: ['billing'] } as unknown as ComponentDefinition
 
-const index = buildSearchIndex({ systems: [active, older, newer, archived], active, activeTheme, customComponents: [custom], templates: SYSTEM_TEMPLATES })
+const index = buildSearchIndex({ systems: [active, older, newer, archived], active, activeTheme, customComponents: [custom], templates: SYSTEM_TEMPLATES, scan, gallery, componentTemplates })
 const byId = (id: string) => index.find((i) => i.id === id)
 const item = (kind: SearchKind, title: string, extra: Partial<SearchItem> = {}): SearchItem => ({ id: `${kind}:${title}`, kind, title, ...extra })
 const titles = (items: SearchItem[], query: string, limit?: number) => search(items, query, limit).flatMap((g) => g.items.map((i) => i.title))
@@ -165,5 +185,65 @@ describe('search', () => {
     expect(search(index, 'color').find((g) => g.kind === 'token')?.items).toHaveLength(DEFAULT_LIMIT_PER_KIND)
     expect(search(index, '', 2).map((g) => g.items.length)).toEqual([2, 2])
     expect(search(index, 'color', 0)).toEqual([])
+  })
+})
+
+describe('codebase, styles and variants', () => {
+  const found = (query: string, options?: Parameters<typeof search>[2]) => search(index, query, options).flatMap((g) => g.items.map((i) => i.id))
+
+  it('indexes scanned components, modules, files and their variants', () => {
+    expect(byId('codebase:src/billing/PayButton.tsx#PayButton')?.href).toBe('#/cb-inventory?c=src%2Fbilling%2FPayButton.tsx%23PayButton')
+    expect(byId('module:billing')?.href).toBe('#/cb-modules?m=billing')
+    expect(byId('file:src/billing/InvoiceRow.tsx')).toBeDefined()
+    expect(byId('variant:codebase:src/billing/PayButton.tsx#PayButton:tone:quiet')?.title).toBe('PayButton · quiet')
+  })
+
+  it('finds a component by name, file path or module', () => {
+    expect(found('paybutton')).toContain('codebase:src/billing/PayButton.tsx#PayButton')
+    expect(found('billing/invoicerow')).toEqual(expect.arrayContaining(['codebase:src/billing/InvoiceRow.tsx#InvoiceRow', 'file:src/billing/InvoiceRow.tsx']))
+    expect(found('billing', { kinds: ['module'] })).toEqual(['module:billing'])
+  })
+
+  it('leaves codebase kinds out when nothing has been scanned', () => {
+    const bare = buildSearchIndex({ systems: [active], active, activeTheme, customComponents: [], templates: [] })
+    expect(bare.some((i) => i.kind === 'codebase' || i.kind === 'module' || i.kind === 'file' || i.kind === 'style')).toBe(false)
+    expect(bare.some((i) => i.kind === 'variant')).toBe(true)
+  })
+
+  it('filters by category and by style family', () => {
+    expect(found('glass', { kinds: ['style'] })).toEqual(['style:gallery:btn-glass', 'style:gallery:card-glass'])
+    expect(found('glass', { kinds: ['style'], style: 'Cards' })).toEqual(['style:gallery:card-glass'])
+    expect(found('', { kinds: ['style'] })).toEqual(['style:gallery:btn-glass', 'style:gallery:card-glass', 'style:template:tpl-badge'])
+    expect(found('glass', { kinds: ['token'] })).toEqual([])
+  })
+
+  it('shows more per kind once a filter narrows the search', () => {
+    const many = Array.from({ length: FILTERED_LIMIT_PER_KIND + 5 }, (_, i) => item('file', `src/file${i}.tsx`))
+    expect(search(many, 'file')[0].items).toHaveLength(DEFAULT_LIMIT_PER_KIND)
+    expect(search(many, 'file', { kinds: ['file'] })[0].items).toHaveLength(FILTERED_LIMIT_PER_KIND)
+  })
+})
+
+describe('recents and favourites', () => {
+  const a = item('page', 'Tokens', { href: '#/tokens' })
+  const b = item('codebase', 'PayButton', { href: '#/cb-inventory' })
+
+  it('keeps recents newest first, without repeats, up to the cap', () => {
+    let list: Pin[] = withRecent(withRecent(withRecent([], a), b), a)
+    expect(list.map((p) => p.id)).toEqual([a.id, b.id])
+    for (let i = 0; i < MAX_RECENT + 3; i++) list = withRecent(list, item('page', `P${i}`))
+    expect(list).toHaveLength(MAX_RECENT)
+  })
+
+  it('toggles a favourite on and off', () => {
+    const on = toggledFavorite([], a)
+    expect(on.map((p) => p.id)).toEqual([a.id])
+    expect(toggledFavorite(on, a)).toEqual([])
+  })
+
+  it('hides pins that no longer exist, unless their data is still loading', () => {
+    const live = new Map([[a.id, a]])
+    expect(resolvePins([a, b], live, () => false)).toEqual([a])
+    expect(resolvePins([a, b], live, (p) => p.kind === 'codebase').map((p) => p.id)).toEqual([a.id, b.id])
   })
 })

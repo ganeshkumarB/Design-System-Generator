@@ -130,6 +130,7 @@ export function normalizeComponent(raw: unknown, warnings: string[], label = 'co
     updatedAt: isString(raw.updatedAt) ? raw.updatedAt : now,
   }
   if (isString(raw.templateId)) def.templateId = raw.templateId
+  if (isString(raw.galleryId)) def.galleryId = raw.galleryId
   if (raw.composition === true) def.composition = true
   return def
 }

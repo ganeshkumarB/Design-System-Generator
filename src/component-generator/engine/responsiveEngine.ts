@@ -3,6 +3,7 @@
  * from the matching `ds.layout.breakpoints` width upwards and override earlier layers.
  */
 import type { DesignSystem } from '../../types/designSystem'
+import { layerStyle } from '../utils/tokenResolver'
 import type { Breakpoint, ComponentDefinition, ComponentNode, RenderContext, ResponsiveStyle, StateName, StyleProps, ValidationIssue, VariantDef } from '../types/component.types'
 
 export interface Breakpoints { md: number; lg: number }
@@ -27,7 +28,7 @@ export function activeLayers(width: number, bps: Breakpoints = DEFAULT_BREAKPOIN
 export function mergeResponsive(style: Partial<ResponsiveStyle> | undefined, width: number, bps: Breakpoints = DEFAULT_BREAKPOINTS): StyleProps {
   if (!style) return {}
   let out: StyleProps = {}
-  for (const layer of activeLayers(width, bps)) out = { ...out, ...(style[layer] ?? {}) }
+  for (const layer of activeLayers(width, bps)) out = layerStyle(out, style[layer])
   return out
 }
 
@@ -48,13 +49,12 @@ export function effectiveStyle(def: ComponentDefinition, node: ComponentNode, ct
   if (isRoot) {
     const variant = pickVariant(def, ctx.variantId)
     const size = def.sizes.find((s) => s.id === ctx.sizeId) ?? def.sizes.find((s) => s.id === def.defaultSizeId)
-    if (variant) style = { ...style, ...mergeResponsive(variant.style, ctx.viewportWidth, bps) }
-    if (size) style = { ...style, ...size.style }
-    if (state !== 'default' && node.states?.[state]) style = { ...style, ...node.states[state] }
-    if (state !== 'default' && variant?.states[state]) style = { ...style, ...variant.states[state] }
+    if (variant) style = layerStyle(style, mergeResponsive(variant.style, ctx.viewportWidth, bps))
+    if (size) style = layerStyle(style, size.style)
+    if (state !== 'default') style = layerStyle(layerStyle(style, node.states?.[state]), variant?.states[state])
     return style
   }
-  if (state !== 'default' && node.states?.[state]) style = { ...style, ...node.states[state] }
+  if (state !== 'default') style = layerStyle(style, node.states?.[state])
   return style
 }
 

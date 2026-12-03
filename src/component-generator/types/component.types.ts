@@ -32,6 +32,18 @@ export type Display = 'flex' | 'inline-flex' | 'grid' | 'block' | 'inline-block'
 export type Justify = 'start' | 'center' | 'end' | 'space-between' | 'space-around'
 export type Align = 'start' | 'center' | 'end' | 'stretch' | 'baseline'
 
+/** One colour stop of a gradient; `color` is a token reference or a CSS colour, `position` a percentage 0 to 100 */
+export interface GradientStop { color: TokenValue; position?: number }
+
+/** Structured gradient so every stop stays a token reference; emitted as `background-image` */
+export interface GradientValue {
+  type: 'linear' | 'radial'
+  /** Degrees, linear gradients only (default 135) */
+  angle?: number
+  /** At least two stops */
+  stops: GradientStop[]
+}
+
 export interface StyleProps {
   width?: TokenValue
   height?: TokenValue
@@ -41,12 +53,25 @@ export interface StyleProps {
   padding?: TokenValue
   margin?: TokenValue
   background?: TokenValue
+  /** Painted over `background`. A later layer (state, size, variant) that sets `background` without a gradient clears it. */
+  backgroundGradient?: GradientValue
   color?: TokenValue
   borderWidth?: TokenValue
   borderColor?: TokenValue
   borderStyle?: 'solid' | 'dashed' | 'none'
   radius?: TokenValue
+  /** A shadow token or a composed literal with token refs, e.g. `0 8px 24px -4px color-mix(in srgb, {color.interactive.primary} 40%, transparent)` */
   shadow?: TokenValue
+  /** Focus indicator drawn outside the border (`2px solid {color.focus.ring}`); `none` removes the browser outline */
+  outline?: TokenValue
+  outlineOffset?: TokenValue
+  /** `blur(12px) saturate(140%)`; pair with a translucent background for glass surfaces */
+  backdropFilter?: string
+  /** `translateY(-1px)`, `scale(0.98)`; used for hover lift and pressed states */
+  transform?: string
+  /** `transform 150ms ease, box-shadow 150ms ease`; only applied when the user allows motion */
+  transition?: string
+  textDecoration?: 'none' | 'underline'
   /** Type style id from the system (`body`, `label`, `h3` …) */
   typography?: string
   fontWeight?: TokenValue
@@ -112,6 +137,13 @@ export interface ContentProps {
   value?: string | number | boolean
   icon?: IconName
   iconPlacement?: 'left' | 'right' | 'only' | 'none'
+  /** Inputs: `floating` draws the label inside the field and moves it up on focus or when filled (the placeholder is not shown) */
+  labelMode?: 'above' | 'floating'
+  /** Tabs: look of the tab buttons (default `underline`) */
+  tabStyle?: 'underline' | 'pill' | 'segmented'
+  /** Buttons and icon buttons: text bubble shown on hover and keyboard focus, exposed through `aria-describedby` */
+  tooltip?: string
+  tooltipPlacement?: 'top' | 'bottom'
   /** Tabs, breadcrumbs, menus, selects, tables */
   items?: string[]
   /** Table rows as arrays of cells */
@@ -200,6 +232,8 @@ export interface ComponentDefinition {
   favorite: boolean
   /** Template it started from, if any */
   templateId?: string
+  /** Discovery gallery style it started from, if any */
+  galleryId?: string
   /** Composition templates mark their origin */
   composition?: boolean
   createdAt: string
@@ -222,7 +256,7 @@ export interface ValidationIssue {
   message: string
   /** Where: `name`, `variants.<id>`, `node.<id>.style.background` … */
   path: string
-  fix?: { label: string; action: 'set-name' | 'add-focus-state' | 'add-label' | 'remove-ref' | 'replace-token' | 'rename-variant' | 'fix-responsive' | 'add-disabled-state'; payload?: Record<string, string> }
+  fix?: { label: string; action: 'set-name' | 'add-focus-state' | 'add-label' | 'remove-ref' | 'replace-token' | 'rename-variant' | 'fix-responsive' | 'add-disabled-state' | 'restore-focus-indicator'; payload?: Record<string, string> }
 }
 
 export interface ValidationResult { issues: ValidationIssue[]; errors: number; warnings: number; valid: boolean }

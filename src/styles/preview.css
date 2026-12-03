@@ -353,3 +353,54 @@ textarea.ds-input { height: auto; min-height: calc(var(--ds-control-h-md) * 2.2)
 .cg-menuitem:hover { background: var(--ds-color-interactive-neutral); }
 .cg-dialog-close { padding: 6px 12px; border-radius: var(--ds-radius-md); background: var(--ds-color-interactive-neutral); }
 .cg-root dialog::backdrop { background: color-mix(in srgb, var(--ds-color-neutral-950) 45%, transparent); }
+
+/* Component generator canvas: discovery gallery and richer styles (gradients, glass, real states, floating labels, tooltips).
+   State overrides from a definition are injected per renderer as scoped rules (render/stateStyles.ts), so the
+   generic hover/active dimming above is switched off and focus falls back to an outline that inline shadows cannot hide. */
+.cg-root .is-hover, .cg-root .is-active { filter: none; }
+.cg-root :focus-visible { outline: 2px solid var(--ds-color-focus-ring); outline-offset: 2px; box-shadow: none; }
+.cg-icon { width: var(--cg-icon-size, 16px); height: var(--cg-icon-size, 16px); flex: 0 0 auto; }
+.cg-icon--md { width: var(--cg-icon-size, 20px); height: var(--cg-icon-size, 20px); }
+.cg-root dialog:not([open]) { display: none !important; }
+.cg-root dialog { margin: auto; }
+
+.cg-field-box { position: relative; display: flex; align-items: center; width: 100%; }
+.cg-field-icon { position: absolute; left: var(--ds-spacing-3, 12px); display: inline-flex; color: var(--ds-color-text-tertiary); pointer-events: none; }
+.cg-control--icon { padding-left: calc(var(--ds-spacing-3, 12px) * 2 + var(--ds-sizing-icon-sm, 16px)) !important; }
+.cg-root .cg-control::placeholder { color: var(--ds-color-text-tertiary); opacity: 1; }
+.cg-float-label { position: absolute; top: 50%; transform: translateY(-50%); transform-origin: left top; color: var(--ds-color-text-tertiary); pointer-events: none; }
+.cg-float .cg-control:focus + .cg-float-label,
+.cg-float .cg-control:not(:placeholder-shown) + .cg-float-label,
+.cg-float--up .cg-float-label { top: var(--ds-spacing-1, 4px); transform: scale(0.75); }
+.cg-float .cg-control:focus + .cg-float-label, .cg-float--up .cg-float-label { color: var(--ds-color-interactive-primary); }
+
+.cg-root [data-tab-style="pill"] .cg-tab { padding: var(--ds-spacing-1, 4px) var(--ds-spacing-3, 12px); border-bottom: 0; border-radius: var(--ds-radius-full); color: inherit; }
+.cg-root [data-tab-style="pill"] .cg-tab:hover { background: var(--ds-color-background-muted); color: var(--ds-color-text-primary); }
+.cg-root [data-tab-style="pill"] .cg-tab[data-active="true"] { background: var(--ds-color-interactive-primary); color: var(--ds-color-text-on-primary); }
+.cg-root [data-tab-style="segmented"] .cg-tab { flex: 1 1 auto; padding: var(--ds-spacing-1, 4px) var(--ds-spacing-3, 12px); border-bottom: 0; border-radius: var(--ds-radius-sm); color: inherit; }
+.cg-root [data-tab-style="segmented"] .cg-tab:hover { color: var(--ds-color-text-primary); }
+.cg-root [data-tab-style="segmented"] .cg-tab[data-active="true"] { background: var(--ds-color-surface-default); color: var(--ds-color-text-primary); box-shadow: var(--ds-shadow-xs); }
+
+.cg-tipwrap { position: relative; display: inline-flex; }
+.cg-tip { position: absolute; left: 50%; bottom: calc(100% + var(--ds-spacing-2, 8px)); transform: translateX(-50%); z-index: 5; padding: var(--ds-spacing-1, 4px) var(--ds-spacing-2, 8px); border-radius: var(--ds-tooltip-radius, 6px); background: var(--ds-color-background-inverse); color: var(--ds-color-text-inverse); font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+.cg-tip[data-placement="bottom"] { bottom: auto; top: calc(100% + var(--ds-spacing-2, 8px)); }
+.cg-tip[hidden] { display: none; }
+
+/* Backdrop behind translucent and gradient styles, built from the previewed system's own colours */
+.cg-backdrop-mesh {
+  background-color: var(--ds-color-background-subtle);
+  background-image:
+    radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--ds-color-interactive-primary) 38%, transparent), transparent 55%),
+    radial-gradient(circle at 84% 78%, color-mix(in srgb, var(--ds-color-interactive-secondary, var(--ds-color-feedback-info)) 34%, transparent), transparent 55%),
+    radial-gradient(circle at 70% 12%, color-mix(in srgb, var(--ds-color-feedback-info) 22%, transparent), transparent 45%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cg-float-label { transition: top 150ms ease, transform 150ms ease, color 150ms ease; }
+}
+
+/* Table cells, mirroring the rules the code generator emits for a table */
+.cg-root .cg-table { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.cg-root .cg-table caption { padding: var(--ds-spacing-2, 8px) var(--ds-spacing-3, 12px); text-align: left; color: var(--ds-color-text-secondary); }
+.cg-root .cg-table th, .cg-root .cg-table td { padding: var(--ds-spacing-2, 8px) var(--ds-spacing-3, 12px); text-align: left; border-bottom: 1px solid var(--ds-color-border-subtle); }
+.cg-root .cg-table th { color: var(--ds-color-text-secondary); font-weight: 600; background: var(--ds-color-background-subtle); }
+.cg-root .cg-table tbody tr:last-child td { border-bottom: 0; }

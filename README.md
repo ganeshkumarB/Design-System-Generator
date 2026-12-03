@@ -50,13 +50,14 @@ Then in Figma desktop: Plugins, Development, Import plugin from manifest, and ch
 | **Home** | Project dashboard with search, sort, filters, grid and list views, favourites, archive, totals, recent activity and quick actions. Template gallery with ten configured templates. Activity timeline. |
 | **Design system** | Generate from a prompt, brand colours, a reference or from scratch. Studios for colours, typography, spacing and layout, components, a component playground, themes and guidelines. |
 | **Reference Analyzer** | Measures colours, type, spacing, layout and components from screenshots (pixel analysis) or from a website's HTML and CSS where the site permits it, and generates a system from the result. |
-| **Component Generator** | Visual builder for custom components and compositions with variants, sizes, states, responsive rules, validation and React, CSS and HTML export. |
+| **Component Generator** | Discovery gallery of 51 rendered component styles to start from, then a visual builder for custom components and compositions with variants, sizes, states, responsive rules, validation and React, CSS and HTML export. |
 | **Figma Workflow** | Token export for Figma (W3C, Tokens Studio), token import with review, variable and component mapping, sync comparison, change history and a developer handoff document. |
-| **Quality** | Contrast and state checks per theme, and a design audit with scores, findings and fixes that can be applied and undone. |
+| **Codebase Intelligence** | Reads a React and TypeScript product codebase (ZIP upload, public GitHub repository, or a local scanner for private code) and lists its components with source, props, variants, usage counts, modules and dependencies. Reports duplicates and unused components as candidates, compares scans, exports JSON, CSV and Markdown, and matches product components to design system equivalents for you to accept or dismiss one by one. |
+| **Quality** | Accessibility workspace covering the design system, generated components and the scanned codebase against WCAG 2.2 AA, with passes, warnings, failures, suggested fixes and a manual review checklist; and a design audit with scores, findings and fixes that can be applied and undone. |
 | **Developer** | Token explorer, CSS variables, token JSON, Tailwind theme, React component sources and Markdown documentation. |
 | **Manage** | Systems with version history and import, project settings, and Settings (defaults, export preferences, backup, restore and storage). |
 
-Search across projects, pages, tokens, components, templates and documentation with Ctrl or Command and K.
+Search across projects, pages, tokens, components, variants, component styles, codebase components, product modules, source files and documentation with Ctrl or Command and K. Results can be filtered by category and style, starred as favourites (Alt and F), and the most recently used come first.
 
 Features by milestone, with what was and was not verified, are in [docs/FEATURE-MATRIX.md](docs/FEATURE-MATRIX.md).
 
@@ -69,11 +70,20 @@ Features by milestone, with what was and was not verified, are in [docs/FEATURE-
 - **Templates** (`src/templates/`) are configuration data run through the same generator, so they cannot drift from it. Tests require every template to pass the contrast audit in both themes.
 - **Honesty rules** the app follows: prompt handling is keyword matching and says so; screenshot analysis is pixel measurement with stated confidence; nothing is sent to a server; the activity timeline is written only by the actions themselves.
 
+## Codebase scanning
+
+- **Static analysis only.** Source is parsed to a syntax tree with `@babel/parser` and never executed, imported or evaluated. `node_modules`, build output, generated files, minified files and assets are skipped before reading.
+- **Three ways in.** A ZIP read in the browser, a public GitHub repository fetched from GitHub's API in a Web Worker, or the local scanner (`npm run scan-agent:build`, then `node dsg-scan.mjs . -o dsg-scan.json` in the project) whose JSON you import.
+- **Private repositories use the local scanner.** The app has no backend, so it never asks for or stores GitHub credentials.
+- **One engine** (`src/codebase/engine/`) runs in the worker and in the scanner. It analyses each file once per content hash, so a second scan only re-parses changed files, then links imports, usages, modules, duplicates and unused components.
+- **Product components are summarised from source, not rendered,** because rendering them would mean running your code.
+- **Supported:** React function, arrow, class, `forwardRef` and `memo` components in `.tsx .ts .jsx .js`; props from types, interfaces and destructuring; variants from union types, `cva` and object maps; `tsconfig` path aliases, workspace packages, barrels, lazy imports and route configs. Vue, Svelte, Astro and Angular files are listed as not analysed. Details and known imprecision are in [docs/FEATURE-MATRIX.md](docs/FEATURE-MATRIX.md) and `scanner-agent/README.md`.
+
 ## Data and privacy
 
-Everything is kept in this browser's `localStorage` under keys starting with `dsg.`, plus one IndexedDB database (`dsg-analyzer`) for reference analyses and their thumbnails. Nothing leaves the device except font requests to Google Fonts and, when you ask for it, the fetch of a website you want to analyse.
+Everything is kept in this browser's `localStorage` under keys starting with `dsg.`, plus two IndexedDB databases: `dsg-analyzer` for reference analyses and their thumbnails, and `dsg-codebase` for codebase scans (the last 12). Nothing leaves the device except font requests to Google Fonts and, when you ask for it, the fetch of a website you want to analyse or of a public GitHub repository you want to scan.
 
-- **Backup:** Settings, Data, Download backup writes one JSON file with projects, versions, custom components, templates, settings and activity. Reference analyses are not included.
+- **Backup:** Settings, Data, Download backup writes one JSON file with projects, versions, custom components, templates, settings and activity. Reference analyses and codebase scans are not included.
 - **Restore:** Import backup validates the file, shows what it contains, and either adds missing projects or replaces everything. A replace that fails part-way puts the previous data back.
 - **Upgrades:** stored data carries a schema version. When the app upgrades it, a copy of the projects is kept first and listed under Settings, Data.
 - **Storage limits:** browsers usually allow about 5 MB per site for `localStorage`. When a save fails the app says so, keeps your work in memory, and offers a retry.
@@ -89,11 +99,14 @@ Everything is kept in this browser's `localStorage` under keys starting with `ds
 - **Small screens:** every page fits a 375 px viewport without horizontal page scrolling, but the builders and wide tables are designed for desktop and scroll inside their panels on phones. Touch input has not been tested on a device.
 - **No collaboration or sync between devices.** Moving work means exporting and importing a backup.
 
+- **Codebase Intelligence** reads React and TypeScript only. Usage counts are static: components created inside factories, aliases defined only in bundler config, and props types from packages are missed or marked partial. Unused and duplicate lists are candidates with a confidence level, not verdicts. Public GitHub scans are subject to GitHub's anonymous rate limit.
+- **Accessibility workspace** runs static checks. Passing them is not WCAG conformance; keyboard behaviour, focus order and screen reader output need the manual checklist.
+
 ## Technical debt
 
 - Version snapshots store a full copy of the system in `localStorage`; moving them to IndexedDB would remove the main pressure on the 5 MB limit.
 - The main JavaScript chunk is about 526 kB (158 kB gzipped). The icon library and the shell account for most of it; further splitting is possible.
-- UI behaviour is verified by hand in a browser. There are no component or end-to-end tests; the 337 unit tests cover the engines, exporters, stores and data layer.
+- UI behaviour is verified by hand in a browser. There are no component or end-to-end tests; the 783 unit tests cover the engines, exporters, stores and data layer.
 - Lint reports about 50 warnings, mostly fast-refresh export hints and state set inside effects.
 - Exported CSS variable names are written literally in many places, which is why a custom variable prefix is not offered.
 

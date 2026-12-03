@@ -9,9 +9,11 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "scan-agent:build": "rolldown scanner-agent/dsg-scan.ts --platform node --format esm --file scanner-agent/dist/dsg-scan.mjs --banner \"#!/usr/bin/env node\""
   },
   "dependencies": {
+    "@babel/parser": "^7.29.17",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.86.0",
     "react": "^19.3.1",

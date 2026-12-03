@@ -17,10 +17,11 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 | M6 Component generator | 40 | 7 | 0 | 47 |
 | M7 Figma workflow | 34 | 14 | 1 | 49 |
 | M8 Productization and workspace | 83 | 11 | 1 | 95 |
+| Product expansion: component intelligence and discovery | 58 | 6 | 2 | 66 |
 
 ## How things were checked
 
-- **auto**: a vitest test exercises the logic. 337 tests in 23 files pass (`npm test`).
+- **auto**: a vitest test exercises the logic. 783 tests in 35 files pass (`npm test`).
 - **browser**: the behaviour was driven in the running app (Chromium, dev server) and its result read from the page or from storage. Clicks were mostly dispatched by script, so pointer and touch feel were not judged.
 - **typecheck only**: compiles under `tsc -b`, never executed.
 - **Never verified for any milestone:** real clipboard contents, native file-picker uploads, the contents of downloaded files on disk, screen readers, a full keyboard-only walkthrough, real phones or tablets, browsers other than Chromium, and the Figma runtime.
@@ -35,6 +36,85 @@ What exists, how far each feature goes, and how it was checked. A feature is not
 - **Systems.** Archived projects are marked and offer Restore instead of Open. `updatedAt` is no longer changed by favourite, archive or status.
 - **Guidelines.** Sections can be deep linked (`#/guidelines?s=<id>`); the contents list uses the same active style as the rest of the app.
 - **Token counts** on Home, Systems and the export pages use one rule.
+
+## Product expansion · Component intelligence and discovery
+
+Written by the session that built it, from checks it ran on 2026-12-03. "browser" rows were driven in Chromium against the dev server with three real scans: this repository through the local scanner (417 files, 383 components), a 64-file ZIP of part of it, and the public repository `alan2207/bulletproof-react` through GitHub (443 files, 297 components, three apps).
+
+| Feature | Status | Evidence (path:symbol) | Tested | Limitations |
+|---|---|---|---|---|
+| **1. Product Codebase Analyzer** | | | | |
+| ZIP upload | Implemented | codebase/zip.ts · scan.worker.ts:fromZip | auto: zip.test.ts · browser (64-file archive) | Read in the browser; ZIP64 and encrypted archives are rejected; 12,000 files or 80 MB of source at most; the file was injected by script, the native picker was not driven |
+| Public GitHub repository | Implemented | codebase/github.ts · scan.worker.ts:fromGithub | browser (443 files) | Anonymous API, so GitHub's rate limit applies (hit once during testing; the message gives the reset time); 3,000 source files at most |
+| Private repository through read-only authorization | Not implemented | — | — | By design: the app has no backend to hold a token, so it never asks for credentials. Private code goes through the local scanner |
+| Local scanning agent | Implemented | scanner-agent/dsg-scan.ts · `npm run scan-agent:build` | built and run on this repository (0.37 s cold, 0.04 s with cache) · browser (import of its JSON) | Command line only; no watch mode; symlinks are not followed |
+| Default exclusions (node_modules, build output, generated, assets) | Implemented | engine/excludes.ts:shouldReadPath | auto: engine.test.ts | — |
+| Source is never executed | Implemented | engine/react/analyzer.ts (parse only) | auto: engine.test.ts (a file that would throw on import is analysed safely) | — |
+| Component definitions (function, arrow, class, forwardRef, memo) | Implemented | engine/react/analyzer.ts | auto · spot-checked against source | Components declared inside another function and lowercase default exports are not detected |
+| Exports, JSX usage, import resolution | Implemented | engine/link.ts · engine/resolve.ts | auto · nine usage counts on this repository compared with grep (eight equal, one differs by a `<Button` inside a template string, correctly not counted) | Aliases defined only in Vite or webpack config are not read; `@/` and `~/` resolve by convention with a warning |
+| Lazy imports, route configs, HOC wrappers counted as usages | Implemented | engine/link.ts | auto | — |
+| Module and route relationships | Implemented | engine/modules.ts | auto · browser | Folder heuristics; Next.js file routes only when Next is declared |
+| Props and variants | Implemented | engine/react/props.ts | auto · read against source for Button, IconButton, SettingRow and the scanned repository's cva Button | Props types from packages, generics and mapped types give "partial" with a note (74 of 297 on the GitHub scan) |
+| CSS and token references | Partial | engine/react/tokens.ts · engine/css.ts | auto | Tailwind class detection is a pattern heuristic capped at 60 per component; CSS-in-JS is not read |
+| Unused components | Implemented | engine/link.ts (confidence low, medium, high, with a reason) | auto · browser | Candidates, not verdicts. Fixed during QA: pages re-exported by a Next.js route file were reported as unused with high confidence |
+| Duplicate and similar components | Implemented | engine/duplicates.ts | auto · browser | Same name, same structure, or 80% overlap; very common shapes are capped with a warning |
+| Inventory fields (name, file, type, export, usages, modules, dependencies, variants, props, tokens, status) | Implemented | pages/Codebase/InventoryPage.tsx · ComponentDetail.tsx | browser | — |
+| Module mapping with clickable source references | Implemented | pages/Codebase/ModulesPage.tsx · codebaseUi.tsx:SourceRef | browser | Source links open GitHub only for GitHub scans; otherwise the path is copyable |
+| Component gallery view | Implemented | InventoryPage.tsx (Table and Gallery) | browser (table); gallery view by script only | Source-based summary cards, never a rendered preview |
+| Inventory table with search, filters, sort, paging | Implemented | InventoryPage.tsx | browser | — |
+| Module usage map (list, matrix, find by component) | Implemented | ModulesPage.tsx | browser (list); matrix not inspected visually | — |
+| Dependency visualization | Implemented | DependenciesPage.tsx | browser | SVG graph; keyboard and screen reader use of the nodes not verified |
+| Duplicate report and unused report | Implemented | ReportsPage.tsx | browser | — |
+| Export JSON, CSV, Markdown | Implemented | engine/report.ts | auto: report.test.ts · browser (contents read back: 383 components in each) | Files on disk not inspected |
+| Incremental re-analysis | Implemented | engine/scan.ts (content-hash cache) · codebase/store.ts | auto · browser (64 of 64 and 443 of 443 files reused on a second scan) | Cache is per source and kept in IndexedDB |
+| Compare scans | Implemented | engine/report.ts:diffScans · ComparePage.tsx | auto · browser | Warns when the two scans come from different sources |
+| Unsupported languages reported | Implemented | engine/analyzers.ts · UNSUPPORTED_EXTENSIONS | auto | Vue, Svelte, Astro and Angular are listed, not analysed |
+| Large projects | Partial | engine/__tests__/scale.test.ts | auto (1,542 generated files) · scanner on a generated 3,002-file project (0.87 s) | No real large product codebase was scanned; in-browser scans block nothing but hold the whole source in memory |
+| **2. Component Discovery Gallery** | | | | |
+| Gallery before the editor, 51 styles | Implemented | pages/ComponentGenerator/ComponentGalleryPage.tsx · component-generator/gallery/ | auto: gallery.test.ts (282 tests) · browser | — |
+| Buttons (13), Navigation (7), Cards (8), Inputs (6), Other (17) | Implemented | gallery/{buttons,navigation,cards,inputs,other}.ts | auto · browser (all five categories) | One table style and one modal style |
+| Actual rendered preview | Implemented | ComponentRenderer via galleryPreview | browser | Modals show their trigger; tooltips are held open; wide tables are cut off in the card |
+| Style name, description, variants | Implemented | ComponentGalleryPage.tsx | browser | — |
+| Light and dark preview | Implemented | ComponentGalleryPage.tsx | browser | — |
+| Select and customize | Implemented | `#/cg-builder?gallery=<id>&variant=<name>` · useBuilder.ts | browser | — |
+| Gallery, select, customize, preview, save | Implemented | ComponentBuilderPage.tsx (flow stepper) | browser (Gradient button: label edited, variant saved, component saved, CSS read back) | — |
+| **3. Component Customization** | | | | |
+| Colours, typography, width and height, padding, radius, borders, shadows | Implemented | builder/StyleFields.tsx (existing, token fields) | browser (label and variant); other fields not re-driven | — |
+| Gradients | Implemented | builder/GradientField.tsx · tokenResolver.ts:gradientToCss | auto · browser (exported CSS uses `var(--…)` stops) | Linear and radial |
+| Icons | Implemented | builder/PropertyEditor.tsx | auto | Icon set is the existing one |
+| Hover, focus, active, disabled states | Implemented | render/stateStyles.ts · VariantEditor.tsx | auto · exported CSS has `:hover` and `:focus-visible` | Real pointer hover was not judged by eye |
+| Everything tied to tokens | Implemented | TokenField.tsx · componentValidator.ts | auto | Inner looks of tabs, pagination, table and menu are fixed helper CSS, not editable per item |
+| Valid React, TypeScript and CSS output | Partial | engine/codeGenerator.ts | auto (text of the output) | Not compiled in a consuming project, as before |
+| Save custom styles as reusable variants | Implemented | VariantEditor.tsx (Save as variant, Save as preset) · store/stylePresetStore.ts | browser (variant); preset by auto only | Presets are per browser |
+| **4. Accessibility Workspace** | | | | |
+| Colour contrast | Implemented | accessibility/designSystem.ts · components.ts | auto · browser | Component contrast is measured at desktop width and default size |
+| Keyboard navigation | Partial | accessibility/components.ts · engine/react/a11y.ts | auto | Static signs only (click handlers on non-interactive elements, positive tabindex); real key behaviour is on the manual checklist |
+| Focus visibility | Implemented | ds-focus-ring-*, cmp-focus-* rules | auto · browser | CSS-in-JS in scanned code is not checked |
+| Accessible names, form labels, image alt text | Implemented | cmp-control-name, cmp-form-label, cmp-image-alt and scanner rules | auto · browser | Silent when props are spread |
+| Dialog semantics, heading hierarchy, interactive semantics, error messaging | Implemented | accessibility/components.ts · engine/react/a11y.ts | auto | Heading order reads source order, so exclusive branches can trigger it (warning only) |
+| WCAG 2.2 AA mapping | Implemented | accessibility/wcag.ts | auto | — |
+| Passed, warnings, failures, affected components, explanations, suggested corrections | Implemented | pages/Accessibility/{OverviewTab,FindingsView,FindingRow}.tsx | browser | Codebase findings list problems only; passes are not counted there |
+| Manual review for what cannot be decided | Implemented | accessibility/manual.ts · ManualTab.tsx (22 items) | auto · browser (status saved, survives reload) | Scanner "manual" findings have no reviewer status |
+| Navigate to affected components | Implemented | deep links to tokens, themes, builder, inventory and GitHub | browser (in), auto (out) | — |
+| Review and apply fixes | Partial | FindingRow.tsx (before and after values, Apply) | auto | Apply was not clicked in a browser because it changes real project data |
+| Export report (Markdown, CSV) | Implemented | accessibility/report.ts | auto · browser (menu) | — |
+| **5. Global Component Search** | | | | |
+| Generated components, component templates, codebase components, variants, tokens, modules, file paths | Implemented | search/searchIndex.ts | auto: searchIndex.test.ts · browser | Codebase results come from the scan in view only |
+| Instant search | Implemented | search/CommandPalette.tsx | browser (about 6,000 items with a scan loaded) | Not measured on a very large scan |
+| Category filters and style filters | Implemented | CommandPalette.tsx:FilterRow | auto · browser | Style filter applies to component styles |
+| Recently used | Implemented | search/pins.ts | auto · browser (written on open) | The recents list itself was not read back visually |
+| Favourites | Implemented | search/pins.ts · Alt+F or the preview button | auto · browser | Per browser |
+| Keyboard shortcut | Implemented | Ctrl or Command and K (existing), arrows, Enter, Alt+F | browser | Filter chips are reached with Tab |
+| Result previews | Implemented | CommandPalette.tsx:PreviewPane | browser | Rendered for the app's own components and styles; source facts for codebase components; hidden below 768 px |
+| Direct navigation | Implemented | item hrefs | auto · browser | — |
+| **6. Unified Component Intelligence** | | | | |
+| Compare product components with design system components and gallery styles | Implemented | codebase/intelligence.ts · candidates.ts · pages/Codebase/IntelligencePage.tsx | auto: intelligence.test.ts · browser | Matching is by name, variants and rendered HTML; it cannot see behaviour |
+| Existing component beside suggested equivalent | Implemented | IntelligencePage.tsx | browser | — |
+| Similarity indicators | Implemented | intelligence.ts:compare | auto · browser | A strong match needs a shared name word or matching variants, not the role alone |
+| Token differences | Partial | intelligence.ts:tokenDifferences | auto · browser | Hard-coded hex colours and CSS variables only; utility classes are named as not compared |
+| Visual differences | Not implemented | — | — | Product components are never rendered, so there is nothing to compare visually; the page says so |
+| Consolidation opportunities | Implemented | intelligence.ts (same-role groups) | auto · browser (count); list not inspected in detail | — |
+| Review and accept individually, nothing replaced automatically | Implemented | IntelligencePage.tsx (Accept, Dismiss, Undo) · `dsg.codebase.reviews.v1` | browser | Decisions are a record and a Markdown plan; no code is changed |
 
 ## Milestone 8 · Productization and advanced workspace
 

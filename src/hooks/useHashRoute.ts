@@ -9,10 +9,11 @@ export type RouteId =
   | 'handoff' | 'tokens' | 'css' | 'json' | 'tailwind' | 'code' | 'docs'
   | 'systems' | 'project' | 'settings'
   | 'analyze-web' | 'analyze-image' | 'analysis' | 'analyses' | 'extracted'
-  | 'cg-builder' | 'cg-library' | 'cg-templates' | 'cg-composition' | 'cg-export'
+  | 'cg-gallery' | 'cg-builder' | 'cg-library' | 'cg-templates' | 'cg-composition' | 'cg-export'
   | 'figma-overview' | 'figma-import' | 'figma-export' | 'figma-variables' | 'figma-components' | 'figma-sync' | 'figma-history' | 'figma-handoff'
+  | 'cb-sources' | 'cb-inventory' | 'cb-modules' | 'cb-dependencies' | 'cb-reports' | 'cb-compare' | 'cb-intelligence'
 
-export const ROUTE_IDS: RouteId[] = ['home', 'templates', 'activity', 'generate', 'overview', 'colors', 'typography', 'spacing', 'components', 'playground', 'themes', 'guidelines', 'accessibility', 'intelligence', 'handoff', 'tokens', 'css', 'json', 'tailwind', 'code', 'docs', 'systems', 'project', 'settings', 'analyze-web', 'analyze-image', 'analysis', 'analyses', 'extracted', 'cg-builder', 'cg-library', 'cg-templates', 'cg-composition', 'cg-export', 'figma-overview', 'figma-import', 'figma-export', 'figma-variables', 'figma-components', 'figma-sync', 'figma-history', 'figma-handoff']
+export const ROUTE_IDS: RouteId[] = ['home', 'templates', 'activity', 'generate', 'overview', 'colors', 'typography', 'spacing', 'components', 'playground', 'themes', 'guidelines', 'accessibility', 'intelligence', 'handoff', 'tokens', 'css', 'json', 'tailwind', 'code', 'docs', 'systems', 'project', 'settings', 'analyze-web', 'analyze-image', 'analysis', 'analyses', 'extracted', 'cg-builder', 'cg-library', 'cg-templates', 'cg-composition', 'cg-export', 'figma-overview', 'figma-import', 'figma-export', 'figma-variables', 'figma-components', 'figma-sync', 'figma-history', 'figma-handoff', 'cg-gallery', 'cb-sources', 'cb-inventory', 'cb-modules', 'cb-dependencies', 'cb-reports', 'cb-compare', 'cb-intelligence']
 
 const LAST_ROUTE_KEY = 'dsg.lastRoute'
 const isRoute = (v: string | null): v is RouteId => !!v && (ROUTE_IDS as string[]).includes(v)

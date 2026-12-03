@@ -2,10 +2,13 @@ import type { DesignSystem, Theme } from '../../types/designSystem'
 import type { StyleProps } from '../types/component.types'
 import { Field, Select, Switch } from '../../components/common'
 import { TokenField } from './TokenField'
+import { GradientField } from './GradientField'
 
 function SelectField<T extends string>({ value, options, onChange, id, label }: { value: T | undefined; options: Array<{ value: T | ''; label: string }>; onChange: (v: T | undefined) => void; id: string; label: string }) {
   return <Field label={label} htmlFor={id}><Select id={id} selectSize="sm" value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as T | undefined)} options={options} /></Field>
 }
+
+const NO_TOKENS: [] = []
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <section className="flex flex-col gap-2"><h4 className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-4">{title}</h4>{children}</section>
@@ -56,6 +59,18 @@ export function StyleFields({ value, onChange, ds, theme, idPrefix, compact }: {
           <TokenField label="Shadow" value={value.shadow} onChange={p('shadow')} ds={ds} theme={theme} categories={['Shadows']} />
           <TokenField label="Opacity" value={value.opacity} onChange={p('opacity')} ds={ds} theme={theme} categories={['Opacity']} />
         </div>
+        <GradientField value={value.backgroundGradient} onChange={(g) => onChange({ backgroundGradient: g })} ds={ds} theme={theme} idPrefix={idPrefix} />
+      </Section>
+      <Section title="Effects and focus">
+        <div className="grid grid-cols-2 gap-2">
+          <TokenField label="Backdrop filter" value={value.backdropFilter} onChange={p('backdropFilter')} ds={ds} theme={theme} categories={NO_TOKENS} placeholder="blur(12px) saturate(140%)" />
+          <TokenField label="Transform" value={value.transform} onChange={p('transform')} ds={ds} theme={theme} categories={NO_TOKENS} placeholder="translateY(-1px)" />
+          <TokenField label="Transition" value={value.transition} onChange={p('transition')} ds={ds} theme={theme} categories={NO_TOKENS} placeholder="transform 150ms ease" />
+          <SelectField value={value.textDecoration} options={[{ value: '', label: 'inherit' }, { value: 'none', label: 'none' }, { value: 'underline', label: 'underline' }]} onChange={p('textDecoration')} id={`${idPrefix}-tdeco`} label='Text decoration' />
+          <TokenField label="Outline" value={value.outline} onChange={p('outline')} ds={ds} theme={theme} categories={['Colors', 'Borders']} placeholder="2px solid {color.focus.ring}" />
+          <TokenField label="Outline offset" value={value.outlineOffset} onChange={p('outlineOffset')} ds={ds} theme={theme} categories={['Spacing', 'Borders']} placeholder="2px" />
+        </div>
+        <p className="text-[11.5px] leading-[1.45] text-ink-4">Glass needs a translucent background, for example color-mix(in srgb, {'{color.surface.default}'} 60%, transparent). A glow is a shadow with a colour token inside it. Transitions only run when the viewer allows motion.</p>
       </Section>
       <Section title="Typography">
         <div className="grid grid-cols-2 gap-2">

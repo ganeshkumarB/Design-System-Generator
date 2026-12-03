@@ -4,14 +4,14 @@
  *
  * Rules: name-missing, slug-collision, variants-empty, default-variant-missing, default-size-missing,
  * variant-duplicate-name, node-id-duplicate, style-invalid-display, style-invalid-value, token-unresolved,
- * a11y-missing-label, focus-state-missing, disabled-state-missing, responsive-* (from responsiveEngine),
+ * style-invalid-gradient, a11y-missing-label, focus-state-missing, focus-indicator-removed, disabled-state-missing, responsive-* (from responsiveEngine),
  * ref-broken, ref-cycle, interaction-target-unknown, interaction-type-mismatch, prop-bind-unknown.
  */
 import type { DesignSystem } from '../../types/designSystem'
 import { getTheme } from '../../engine/resolve'
 import { resolvePath } from '../../engine/tokenModel'
 import { slugify } from '../../utils/id'
-import type { ComponentDefinition, ComponentNode, InteractionType, NodeKind, ResponsiveStyle, StateOverrides, StyleProps, ValidationIssue, ValidationResult } from '../types/component.types'
+import type { ComponentDefinition, ComponentNode, GradientValue, InteractionType, NodeKind, ResponsiveStyle, StateOverrides, StyleProps, ValidationIssue, ValidationResult } from '../types/component.types'
 import { DISABLED_STYLE, FOCUS_RING, flatten, hasRefCycle, isInteractiveKind, MAX_REF_DEPTH, removeNode } from './componentComposer'
 import { validateResponsive } from './responsiveEngine'
 import { knownTokenPaths, nearestTokenPath, refsInValue, replaceRefs } from '../utils/tokenResolver'
@@ -109,7 +109,22 @@ export function validateComponent(def: ComponentDefinition, ds: DesignSystem, li
       const path = `${site.path}.${key}`
       if (key === 'display' && typeof raw === 'string' && !DISPLAYS.includes(raw)) { issues.push({ id: `style-invalid-display:${path}`, severity: 'error', path, message: `Unknown display value "${raw}"` }); continue }
       if (key === 'gridColumns') { if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1) issues.push({ id: `style-invalid-value:${path}`, severity: 'error', path, message: 'gridColumns must be a positive number' }); continue }
-      if (key === 'wrap' || key === 'typography' || key === 'borderStyle' || key === 'textAlign' || key === 'cursor' || key === 'justify' || key === 'align' || key === 'direction') continue
+      if (key === 'wrap' || key === 'typography' || key === 'borderStyle' || key === 'textDecoration' || key === 'textAlign' || key === 'cursor' || key === 'justify' || key === 'align' || key === 'direction') continue
+      if (key === 'backgroundGradient') {
+        const g = raw as Partial<GradientValue> | null
+        const stops = Array.isArray(g?.stops) ? g.stops : []
+        if (!g || (g.type !== 'linear' && g.type !== 'radial')) issues.push({ id: `style-invalid-gradient:${path}`, severity: 'error', path, message: 'Gradient type must be linear or radial' })
+        if (stops.length < 2) issues.push({ id: `style-invalid-gradient:${path}.stops`, severity: 'error', path, message: 'A gradient needs at least two colour stops' })
+        if (g?.angle !== undefined && (typeof g.angle !== 'number' || !Number.isFinite(g.angle))) issues.push({ id: `style-invalid-gradient:${path}.angle`, severity: 'error', path, message: 'Gradient angle must be a number of degrees' })
+        stops.forEach((stop, i) => {
+          const color = typeof stop?.color === 'string' ? stop.color : ''
+          const bad = invalidLiteral(color)
+          if (bad) { issues.push({ id: `style-invalid-gradient:${path}.stops.${i}`, severity: 'error', path, message: `Gradient stop ${i + 1} ${bad}` }); return }
+          if (stop.position !== undefined && (typeof stop.position !== 'number' || stop.position < 0 || stop.position > 100)) issues.push({ id: `style-invalid-gradient:${path}.stops.${i}.position`, severity: 'error', path, message: `Gradient stop ${i + 1} position must be between 0 and 100` })
+          for (const ref of refsInValue(color)) if (!resolvePath(ds, theme, ref)) issues.push({ id: `token-unresolved:${path}.stops.${i}:${ref}`, severity: 'error', path, message: `Token "{${ref}}" in gradient stop ${i + 1} does not exist in "${ds.name}"` })
+        })
+        continue
+      }
       if (typeof raw !== 'string') { issues.push({ id: `style-invalid-value:${path}`, severity: 'error', path, message: `${key} must be a token reference or a CSS literal` }); continue }
       const bad = invalidLiteral(raw)
       if (bad) { issues.push({ id: `style-invalid-value:${path}`, severity: 'error', path, message: `${key} ${bad}` }); continue }
@@ -140,6 +155,20 @@ export function validateComponent(def: ComponentDefinition, ds: DesignSystem, li
       if (!v.states.focus && !rootFocus) issues.push({ id: `focus-state-missing:${v.id}`, severity: 'error', path: `variants.${v.id}.states.focus`, message: `Variant "${v.name}" has no focus state; keyboard users cannot see where they are`, fix: { label: 'Add focus ring', action: 'add-focus-state', payload: { variantId: v.id } } })
       if (!v.states.disabled && !rootDisabled && def.states.includes('disabled')) issues.push({ id: `disabled-state-missing:${v.id}`, severity: 'warning', path: `variants.${v.id}.states.disabled`, message: `Variant "${v.name}" has no disabled state; disabled controls will look enabled`, fix: { label: 'Add disabled style', action: 'add-disabled-state', payload: { variantId: v.id } } })
     }
+  }
+
+  // A focus override that switches the outline off must put another indicator in its place
+  for (const site of styleSites(def)) {
+    if (site.state !== 'focus' || !site.style) continue
+    const off = (v: string | undefined) => v !== undefined && /^(none|0|0px)$/i.test(v.trim())
+    if (!off(site.style.outline)) continue
+    const replaced = (site.style.shadow !== undefined && !off(site.style.shadow)) || site.style.borderColor !== undefined
+    if (replaced) continue
+    issues.push({
+      id: `focus-indicator-removed:${site.path}`, severity: 'warning', path: `${site.path}.outline`,
+      message: 'The focus state removes the outline without a ring or border change in its place; keyboard users lose track of focus',
+      fix: { label: 'Add focus ring', action: 'restore-focus-indicator', payload: { target: site.target, id: site.id } },
+    })
   }
 
   issues.push(...validateResponsive(def))
@@ -214,6 +243,11 @@ export function applyFix(def: ComponentDefinition, issue: ValidationIssue, _ds?:
       return stamp({ ...def, name, slug: slugify(name) })
     }
     case 'add-focus-state': return p.variantId ? stamp(setStateStyle(def, p.variantId, 'focus', { shadow: FOCUS_RING })) : def
+    case 'restore-focus-indicator': {
+      if (!p.id) return def
+      if (p.target === 'variant') return stamp(setStateStyle(def, p.id, 'focus', { shadow: FOCUS_RING }))
+      return stamp(mapNode(def, p.id, (n) => ({ ...n, states: { ...(n.states ?? {}), focus: { ...(n.states?.focus ?? {}), shadow: FOCUS_RING } } })))
+    }
     case 'add-disabled-state': return p.variantId ? stamp(setStateStyle(def, p.variantId, 'disabled', DISABLED_STYLE)) : def
     case 'add-label': {
       if (!p.nodeId) return def

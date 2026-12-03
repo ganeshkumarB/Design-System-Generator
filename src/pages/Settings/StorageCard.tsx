@@ -18,6 +18,7 @@ const KEY_LABELS: Record<string, string> = {
   'dsg.templates.v1': 'My templates',
   'dsg.playground.v1': 'Playground state',
   'dsg.cg.draft.v1': 'Component draft',
+  'dsg.cg.presets.v1': 'Saved component style presets',
   'dsg.profile.v1': 'Profile',
   [PRE_UPGRADE_KEY]: 'Pre-upgrade copy',
   [RECOVERY_KEY]: 'Unreadable data set aside',
@@ -25,6 +26,11 @@ const KEY_LABELS: Record<string, string> = {
   'dsg.lastRoute': 'Last page visited',
   'dsg.sidebarCollapsed': 'Sidebar state',
   'dsg.export.includeThemes': 'Themes included in exports',
+  'dsg.a11y.manual.v1': 'Accessibility manual review',
+  'dsg.search.recent.v1': 'Recently used search results',
+  'dsg.search.favorites.v1': 'Search favourites',
+  'dsg.codebase.activeScan': 'Codebase scan in view',
+  'dsg.codebase.reviews.v1': 'Design system match decisions',
 }
 
 /** Browsers do not report the real limit for this kind of storage; 5 MB is the usual figure */

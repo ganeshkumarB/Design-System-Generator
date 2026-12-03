@@ -41,7 +41,7 @@ export default function MyComponentsPage({ onNavigate }: { onNavigate: (id: Rout
         <span className="ml-auto text-[12.5px] text-ink-3">{list.length} shown</span>
       </div>
       {list.length === 0 ? (
-        <EmptyState title={lib.components.length === 0 ? 'No components yet' : 'Nothing matches'} description={lib.components.length === 0 ? 'Build one from a template or from scratch in the Component Builder, then save it here.' : 'Try another search or category.'} action={lib.components.length === 0 ? <Button variant="primary" onClick={() => onNavigate('cg-templates')}>Browse templates</Button> : undefined} />
+        <EmptyState title={lib.components.length === 0 ? 'No components yet' : 'Nothing matches'} description={lib.components.length === 0 ? 'Pick a style in the gallery, customize it in the builder, then save it here.' : 'Try another search or category.'} action={lib.components.length === 0 ? <Button variant="primary" onClick={() => { window.location.hash = '#/cg-gallery' }}>Browse the gallery</Button> : undefined} />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((c) => {

@@ -5,12 +5,14 @@ import { Badge, Button, Field, Input, SegmentedControl, Select, Switch, Textarea
 import { GEN_CATEGORIES, ICON_NAMES, type Breakpoint, type ComponentDefinition, type ComponentNode, type GenCategory, type InteractionDef, type InteractionType, type StateName, type StyleProps } from '../types/component.types'
 import { findNode, flatten, setA11y, setContent, setInteractions, setNodeState, setNodeStyle } from '../engine'
 import { StyleFields } from './StyleFields'
+import { TokenField } from './TokenField'
 import { newId } from '../../utils/id'
 
 const INTERACTIONS: Array<{ value: InteractionType; label: string }> = [
   { value: 'toggle-pressed', label: 'Toggle pressed' }, { value: 'toggle-checked', label: 'Toggle checked' }, { value: 'open-dropdown', label: 'Open dropdown' }, { value: 'expand-collapse', label: 'Expand / collapse' },
   { value: 'switch-tab', label: 'Switch tab' }, { value: 'open-dialog', label: 'Open dialog' }, { value: 'focus-field', label: 'Focus field' }, { value: 'set-value', label: 'Set value' }, { value: 'submit-form', label: 'Submit form' },
 ]
+const ICON_SIZE_TOKENS = ['Sizing'] as const
 const TONES = ['neutral', 'primary', 'success', 'warning', 'error', 'info'] as const
 
 export function PropertyEditor({ def, onChange, nodeId, ds, theme }: { def: ComponentDefinition; onChange: (next: ComponentDefinition) => void; nodeId: string; ds: DesignSystem; theme: Theme }) {
@@ -52,6 +54,15 @@ export function PropertyEditor({ def, onChange, nodeId, ds, theme }: { def: Comp
           <div className="grid grid-cols-2 gap-2">
             <Field label="Icon" htmlFor="cg-icon"><Select id="cg-icon" selectSize="sm" value={node.content.icon ?? ''} onChange={(e) => content({ icon: (e.target.value || undefined) as never })} options={[{ value: '', label: 'none' }, ...ICON_NAMES.map((i) => ({ value: i, label: i }))]} /></Field>
             <Field label="Icon placement" htmlFor="cg-iconp"><Select id="cg-iconp" selectSize="sm" value={node.content.iconPlacement ?? 'left'} onChange={(e) => content({ iconPlacement: e.target.value as never })} options={[{ value: 'left', label: 'left' }, { value: 'right', label: 'right' }, { value: 'only', label: 'icon only' }, { value: 'none', label: 'none' }]} /></Field>
+            <div className="col-span-2"><TokenField label="Icon size" value={node.style?.base?.iconSize} onChange={(v) => onChange(setNodeStyle(def, node.id, 'base', { iconSize: v }))} ds={ds} theme={theme} categories={ICON_SIZE_TOKENS} placeholder="{sizing.icon-sm}" /></div>
+          </div>
+        )}
+        {node.kind === 'tabs' && <Field label="Tab style" htmlFor="cg-tabstyle"><Select id="cg-tabstyle" selectSize="sm" value={node.content.tabStyle ?? 'underline'} onChange={(e) => content({ tabStyle: e.target.value === 'underline' ? undefined : (e.target.value as 'pill' | 'segmented') })} options={[{ value: 'underline', label: 'Underline' }, { value: 'pill', label: 'Pill' }, { value: 'segmented', label: 'Segmented' }]} /></Field>}
+        {node.kind === 'input' && <Field label="Label position" htmlFor="cg-labelmode" hint={node.content.labelMode === 'floating' ? 'The label sits inside the field, so the placeholder and a leading icon are not shown. Give the field top padding for the raised label.' : undefined}><Select id="cg-labelmode" selectSize="sm" value={node.content.labelMode ?? 'above'} onChange={(e) => content({ labelMode: e.target.value === 'floating' ? 'floating' : undefined })} options={[{ value: 'above', label: 'Above the field' }, { value: 'floating', label: 'Floating inside the field' }]} /></Field>}
+        {(node.kind === 'button' || node.kind === 'icon-button') && (
+          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
+            <Field label="Tooltip" htmlFor="cg-tip"><Input id="cg-tip" inputSize="sm" value={node.content.tooltip ?? ''} onChange={(e) => content({ tooltip: e.target.value || undefined })} placeholder="None" /></Field>
+            <Field label="Placement" htmlFor="cg-tipp"><Select id="cg-tipp" selectSize="sm" value={node.content.tooltipPlacement ?? 'top'} onChange={(e) => content({ tooltipPlacement: e.target.value === 'bottom' ? 'bottom' : undefined })} options={[{ value: 'top', label: 'Top' }, { value: 'bottom', label: 'Bottom' }]} /></Field>
           </div>
         )}
         <Field label="Accessible label" htmlFor="cg-a11y" hint={node.content.iconPlacement === 'only' || node.kind === 'icon-button' ? 'Required: there is no visible text.' : 'Only when the visible text is not enough.'}><Input id="cg-a11y" inputSize="sm" value={node.a11y?.label ?? ''} onChange={(e) => onChange(setA11y(def, node.id, { ...node.a11y, label: e.target.value || undefined }))} /></Field>
