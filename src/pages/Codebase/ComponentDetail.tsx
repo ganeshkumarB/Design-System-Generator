@@ -137,7 +137,7 @@ function Detail({ scan, index, component: c, onGo, onSelect }: { scan: ScanResul
                 <dt className="font-mono text-[12px] font-medium text-ink">{v.prop}</dt>
                 <dd className="flex flex-wrap items-center gap-1">
                   {v.values.map((x) => <Chip key={x} mono>{x}</Chip>)}
-                  <span className="ml-1 text-[11.5px] text-ink-3">from {{ 'union-type': 'a union type', cva: 'a cva definition', 'object-map': 'an object map', enum: 'an enum' }[v.source]}</span>
+                  <span className="ml-1 text-[11.5px] text-ink-3">from {{ 'union-type': 'a union type', cva: 'a cva definition', 'object-map': 'an object map', enum: 'an enum', validator: 'a prop validator' }[v.source]}</span>
                 </dd>
               </div>
             ))}

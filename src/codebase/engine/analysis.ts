@@ -5,7 +5,7 @@
 import type { A11ySeverity, AnalysisStatus, ComponentKind, Language, PropInfo, SourceFile, TokenRef, VariantInfo } from '../types'
 
 /** Bump when the shape or the extraction rules change, so stale cache entries are re-parsed */
-export const ANALYSIS_VERSION = 1
+export const ANALYSIS_VERSION = 3
 
 /** One JSX element (or equivalent render edge) whose tag is a binding rather than an HTML element */
 export interface JsxUse {
@@ -18,8 +18,8 @@ export interface JsxUse {
   line: number
   column: number
   props: string[]
-  /** Not JSX: `hoc` wrapping, `route` config (`component: X`) */
-  via?: 'hoc' | 'route'
+  /** Not JSX: `hoc` wrapping, `route` config (`component: X`), or a Vue template tag with no local binding that the linker looks up among global registrations */
+  via?: 'hoc' | 'route' | 'global'
 }
 
 export interface ImportRecord {
@@ -80,6 +80,8 @@ export interface ComponentAnalysis {
   elements: Record<string, number>
   tokens: TokenRef[]
   jsx: JsxUse[]
+  /** Vue: local bindings this component mixes in (`mixins: [A]`, `extends: B`); the linker merges their props */
+  mixins?: string[]
   /** Other local names that resolve to this component (`const Fancy = memo(Plain)`) */
   aliases?: string[]
   fingerprint: string
@@ -87,6 +89,18 @@ export interface ComponentAnalysis {
   jsxCount: number
   status: AnalysisStatus
   notes: string[]
+}
+
+/** A Vue options object (a component definition or a mixin) as other files see it, for mixin merging */
+export interface VueOptions {
+  props: PropInfo[]
+  /** Props whose values come from a `validator` */
+  validator?: string[]
+  propTypeRefs?: Record<string, string>
+  /** Local bindings this object itself mixes in */
+  mixins?: string[]
+  notes: string[]
+  partial: boolean
 }
 
 /** Exported literal-union aliases and enums, so a prop typed with an imported name can still list its values */
@@ -121,6 +135,10 @@ export interface FileAnalysis {
   /** Local interfaces and object type aliases, by name, for props types imported elsewhere */
   propTypes: Record<string, { props: PropInfo[]; propTypeRefs?: Record<string, string>; notes: string[]; partial: boolean }>
   a11y: FileA11y[]
+  /** Global component registrations: `app.component('MyButton', MyButton)`, `Vue.component(…)` */
+  registrations?: Array<{ name: string; local: string; line: number }>
+  /** Vue options objects defined at the top level, by local binding, so components that mix them in get their props */
+  vueOptions?: Record<string, VueOptions>
 }
 
 export function emptyAnalysis(language: Language): FileAnalysis {

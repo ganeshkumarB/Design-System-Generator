@@ -75,6 +75,9 @@ export function humanize(name: string): string {
   return words.map((w) => (w.length > 1 && w === w.toUpperCase() ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ')
 }
 
+/** Vue tag and registration names compare without case or separators, as Vue's resolver does: `<my-button>` matches `MyButton` */
+export const normTag = (name: string): string => name.replace(/[-_]/g, '').toLowerCase()
+
 /** `user-card` → `UserCard` */
 export function pascalCase(name: string): string {
   return humanize(name).replace(/[^A-Za-z0-9]+/g, '')

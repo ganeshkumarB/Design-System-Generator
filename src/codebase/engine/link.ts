@@ -11,7 +11,7 @@ import { findDuplicates, type DupInput } from './duplicates'
 import { moduleOf, type ModuleRef } from './modules'
 import { mergeRefs } from './react/tokens'
 import { Resolver, type ConfigFile } from './resolve'
-import { basename, dirname, joinPath } from './util'
+import { basename, dirname, joinPath, normTag } from './util'
 
 export interface LinkFile { path: string; analysis: FileAnalysis; isTest: boolean }
 
@@ -199,6 +199,17 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
 
   const compOf = (t: Target): Comp | undefined => (t && 'file' in t ? infos.get(t.file)?.locals.get(t.local) : undefined)
 
+  // Vue global registrations: a template tag with no local binding resolves through `app.component('Name', Local)` anywhere in the project
+  const globals = new Map<string, { file: string; local: string }>()
+  for (const info of infos.values()) {
+    for (const r of info.file.analysis.registrations ?? []) {
+      const key = normTag(r.name)
+      if (!globals.has(key)) globals.set(key, { file: info.file.path, local: r.local })
+    }
+  }
+  /** Tags rendered by a component that resolved to nothing: likely registered by a plugin (`app.use(ElementPlus)`) */
+  const unregistered = new Map<Comp, Set<string>>()
+
   // ── Usages ───────────────────────────────────────────────────────────────────
   const moduleUses = new Map<string, Set<string>>()
   const addUsage = (info: FileInfo, use: { line: number; column: number; props: string[]; tag: string }, target: Comp, from?: Comp) => {
@@ -213,7 +224,15 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
     set.add(target.out.id)
   }
   const handleUse = (info: FileInfo, use: JsxUse, from?: Comp) => {
-    const t = resolveUse(info.file.path, use.root, use.members)
+    let t: Target
+    if (use.via === 'global') {
+      const g = globals.get(normTag(use.root))
+      t = g ? resolveLocal(g.file, g.local, new Set()) : null
+      if (!t) {
+        if (from) { let set = unregistered.get(from); if (!set) { set = new Set(); unregistered.set(from, set) } set.add(use.tag) }
+        return
+      }
+    } else t = resolveUse(info.file.path, use.root, use.members)
     if (!t) return
     if ('external' in t) {
       if (from && !from.out.externalDependencies.some((d) => d.name === use.tag && d.from === t.external)) from.out.externalDependencies.push({ name: use.tag, from: t.external })
@@ -254,6 +273,64 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
       if (imp.typeOnly) continue
       const target = compOf(resolveImport(info.file.path, imp, new Set()))
       if (target && !info.file.isTest) target.importers.add(info.file.path)
+    }
+  }
+  for (const [comp, tags] of unregistered) {
+    const list = [...tags].sort()
+    comp.out.notes.push(`${list.length === 1 ? 'Renders' : `Renders ${list.length} tags`} ${list.slice(0, 6).map((t) => `<${t}>`).join(', ')}${list.length > 6 ? ', …' : ''} that ${list.length === 1 ? 'is' : 'are'} not registered anywhere in the scanned code; ${list.length === 1 ? 'it probably comes' : 'they probably come'} from a plugin such as a UI library, so ${list.length === 1 ? 'it is' : 'they are'} not counted`)
+  }
+
+  // ── Vue mixins: props declared in `mixins: [A]` / `extends: B`, followed across files ──
+  /**
+   * Vue merges a mixin's props under the component's own, so the component's declarations win and mixin
+   * props are appended. Mixins of mixins are followed a few levels deep; cycles are ignored.
+   */
+  function mergeMixins(
+    comp: Comp,
+    addVariant: (v: VariantInfo) => void,
+    applyValueRefs: (path: string, props: PropInfo[], refs: Record<string, string> | undefined) => void,
+  ) {
+    const out = comp.out
+    const merged: string[] = []
+    const missing: string[] = []
+    const external: string[] = []
+    const seen = new Set<string>()
+    const visit = (path: string, names: string[], depth: number) => {
+      for (const name of names) {
+        const t = resolveLocal(path, name, new Set())
+        if (t && 'external' in t) { if (depth === 0) external.push(`${name} (${t.external})`); continue }
+        const opts = t && 'file' in t ? infos.get(t.file)?.file.analysis.vueOptions?.[t.local] : undefined
+        if (!t || !('file' in t) || !opts) { if (depth === 0) missing.push(name); continue }
+        const key = `${t.file}#${t.local}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        if (depth === 0) merged.push(name)
+        const added: PropInfo[] = []
+        for (const p of opts.props) {
+          if (out.props.some((q) => q.name === p.name)) continue
+          const copy = { ...p }
+          // Keep events (@name) at the end of the list
+          const firstEvent = out.props.findIndex((q) => q.name.startsWith('@'))
+          if (firstEvent < 0) out.props.push(copy)
+          else out.props.splice(firstEvent, 0, copy)
+          added.push(copy)
+        }
+        applyValueRefs(t.file, added, opts.propTypeRefs)
+        for (const p of added) if (p.values && p.values.length > 1) addVariant({ prop: p.name, values: p.values, source: opts.validator?.includes(p.name) ? 'validator' : 'union-type' })
+        for (const n of opts.notes) if (!out.notes.includes(n)) out.notes.push(n)
+        if (opts.partial && out.status === 'analyzed') out.status = 'partial'
+        if (opts.mixins?.length && depth < 4) visit(t.file, opts.mixins, depth + 1)
+      }
+    }
+    visit(comp.file.path, comp.a.mixins ?? [], 0)
+    if (merged.length) out.notes.push(`Includes props from ${merged.length === 1 ? 'the mixin' : 'mixins'} ${merged.join(', ')}`)
+    if (missing.length) {
+      out.notes.push(`${missing.length === 1 ? 'Mixin' : 'Mixins'} ${missing.join(', ')} could not be resolved to an options object in the scanned code; ${missing.length === 1 ? 'its' : 'their'} props are not listed`)
+      if (out.status === 'analyzed') out.status = 'partial'
+    }
+    if (external.length) {
+      out.notes.push(`${external.length === 1 ? 'Mixin' : 'Mixins'} ${external.join(', ')} ${external.length === 1 ? 'comes' : 'come'} from a package and ${external.length === 1 ? 'is' : 'are'} not read; ${external.length === 1 ? 'its' : 'their'} props are not listed`)
+      if (out.status === 'analyzed') out.status = 'partial'
     }
   }
 
@@ -300,6 +377,7 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
       for (const note of entry.notes) if (!out.notes.includes(note)) out.notes.push(note)
       if (entry.partial && out.status === 'analyzed') out.status = 'partial'
     }
+    if (comp.a.mixins?.length) mergeMixins(comp, addVariant, applyValueRefs)
     for (const spec of comp.file.analysis.styleImports) {
       const r = resolver.resolve(comp.file.path, spec)
       const path = r.kind === 'file' ? r.path : spec.startsWith('.') ? joinPath(dirname(comp.file.path), spec) : spec

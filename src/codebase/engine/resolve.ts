@@ -5,7 +5,8 @@
  */
 import { basename, dirname, extname, joinPath, normalizePath } from './util'
 
-const SCRIPT_EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts']
+/** Extensions tried for an import without one, in order; `.vue` last, as bundlers configured for Vue resolve it */
+const SCRIPT_EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts', '.vue']
 
 /** Tolerant JSON-with-comments parser: strips comments and trailing commas outside strings */
 export function parseJsonc(text: string): unknown {

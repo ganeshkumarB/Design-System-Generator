@@ -642,14 +642,13 @@ describe('robustness', () => {
       file('src/Ok.tsx', `export const Ok = () => <div />\n`),
     ])
     expect(result.unsupported.map((u) => [u.path, u.reason])).toEqual([
-      ['src/App.vue', 'Vue single-file components are not analysed yet'],
       ['src/Widget.svelte', 'Svelte components are not analysed yet'],
       ['src/Page.astro', 'Astro components are not analysed yet'],
       ['src/big.ts', 'File is 600 KB, above the 512 KB limit, and was skipped'],
       ['src/app/hero.component.ts', 'Angular components are not analysed yet'],
     ])
-    expect(ids(result)).toEqual(['src/Ok.tsx#Ok'])
-    expect(result.stats.skippedFiles).toBe(6)
+    expect(ids(result)).toEqual(['src/App.vue#App', 'src/Ok.tsx#Ok'])
+    expect(result.stats.skippedFiles).toBe(5)
   })
 
   it('applies default and extra excludes', async () => {

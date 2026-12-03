@@ -7,6 +7,7 @@ import { parse, type ParserPlugin } from '@babel/parser'
 import type { ComponentKind, PropInfo, SourceFile, VariantInfo } from '../../types'
 import { emptyAnalysis, type ComponentAnalysis, type FileAnalysis, type JsxUse, type LanguageAnalyzer } from '../analysis'
 import { STYLE_EXTENSIONS, languageOf } from '../excludes'
+import { optionExports } from '../vue/options'
 import { basename, collapse, dirname, extname, hashContent, pascalCase } from '../util'
 import { attrsOf, checkElement, finishA11y, newA11yState, type JsxFrame } from './a11y'
 import { calleeName, eachChild, isCapitalized, isExpressionWrapper, jsxNamePath, keyName, objectProp, some, staticKeys, stringValue, unwrap, type N } from './ast'
@@ -820,6 +821,16 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
           }
           if (compPath && isCapitalized(compPath[compPath.length - 1])) {
             pushUse({ tag: compPath.join('.'), root: compPath[0], members: compPath.slice(1), line: compProp!.loc.start.line, column: compProp!.loc.start.column + 1, props: [], via: 'route' })
+          } else if (compProp?.type === 'ObjectProperty') {
+            // vue-router: `component: () => import('./pages/Home.vue')` renders that file's default export
+            const fn = unwrap(compProp.value)
+            const body = isFunction(fn) ? (fn.body.type === 'BlockStatement' ? fn.body.body.find((x: N) => x.type === 'ReturnStatement')?.argument : fn.body) : undefined
+            const call = body && unwrap(body)
+            const source = call && isImportCall(call) ? importSpec(call) : undefined
+            if (source !== undefined) {
+              out.lazy.push({ local: '', source, line: compProp.loc.start.line, column: compProp.loc.start.column + 1 })
+              consumed.add(call)
+            }
           }
         }
         for (const p of node.properties) visit(p)
@@ -1035,7 +1046,29 @@ export function analyzeScript(file: SourceFile): FileAnalysis {
       }
     }
   }
+  const registrations = componentRegistrations(src)
+  if (registrations.length) out.registrations = registrations
+  if (/\b(props|mixins|extends)\s*:/.test(src)) {
+    const opts = optionExports(program, env, out.exports.find((x) => x.name === 'default' && !x.from)?.local)
+    if (Object.keys(opts).length) out.vueOptions = opts
+  }
   return out
+}
+
+const REGISTRATION = /\.component\(\s*(['"`])([A-Za-z][\w-]*)\1\s*,\s*([A-Za-z_$][\w$]*)\s*[,)]/g
+
+/** Vue global registrations, `app.component('MyButton', MyButton)` or `Vue.component('my-button', MyButton)`, read from the text */
+export function componentRegistrations(src: string): Array<{ name: string; local: string; line: number }> {
+  if (src.indexOf('.component(') < 0) return []
+  const found: Array<{ name: string; local: string; line: number }> = []
+  REGISTRATION.lastIndex = 0
+  let m: RegExpExecArray | null
+  while ((m = REGISTRATION.exec(src))) {
+    let line = 1
+    for (let i = 0; i < m.index; i++) if (src.charCodeAt(i) === 10) line++
+    found.push({ name: m[2], local: m[3], line })
+  }
+  return found
 }
 
 function cleanProp(p: PropInfo): PropInfo {

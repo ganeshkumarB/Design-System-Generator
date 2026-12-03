@@ -19,7 +19,7 @@ export interface ScanSource {
 
 export interface SourceLocation { file: string; line: number; column: number }
 
-export type Language = 'tsx' | 'ts' | 'jsx' | 'js' | 'css' | 'other'
+export type Language = 'tsx' | 'ts' | 'jsx' | 'js' | 'vue' | 'css' | 'other'
 export interface FileRecord {
   path: string
   /** Content hash; unchanged files are not re-parsed on the next scan */
@@ -33,7 +33,7 @@ export interface FileRecord {
   cached?: boolean
 }
 
-export type ComponentKind = 'function' | 'arrow' | 'class' | 'forwardRef' | 'memo' | 'styled' | 'hoc'
+export type ComponentKind = 'function' | 'arrow' | 'class' | 'forwardRef' | 'memo' | 'styled' | 'hoc' | 'sfc'
 
 export interface PropInfo {
   name: string
@@ -51,7 +51,7 @@ export interface VariantInfo {
   prop: string
   values: string[]
   /** How it was discovered; nothing here is guessed */
-  source: 'union-type' | 'cva' | 'object-map' | 'enum'
+  source: 'union-type' | 'cva' | 'object-map' | 'enum' | 'validator'
 }
 
 export type TokenRefKind = 'css-var' | 'tailwind-class' | 'theme-path' | 'hex-literal'

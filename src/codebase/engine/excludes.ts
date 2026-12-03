@@ -3,13 +3,12 @@ import { basename, extname, normalizePath } from './util'
 
 /** Source files the engine analyses */
 export const ANALYZABLE_EXTENSIONS: string[] = [
-  '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts',
+  '.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs', '.mts', '.cts', '.vue',
   '.css', '.scss', '.sass', '.less', '.pcss', '.module.css', '.module.scss', '.module.sass', '.module.less',
 ]
 
 /** Recognised but not analysed: reported in `unsupported` with a reason */
 export const UNSUPPORTED_EXTENSIONS: Record<string, string> = {
-  '.vue': 'Vue single-file components are not analysed yet',
   '.svelte': 'Svelte components are not analysed yet',
   '.astro': 'Astro components are not analysed yet',
 }
@@ -102,7 +101,7 @@ export function isConfigPath(path: string): boolean {
 export function shouldReadPath(path: string, extra?: string[]): boolean {
   if (isExcludedPath(path, extra)) return false
   const ext = extname(path)
-  return SCRIPT_EXTENSIONS.includes(ext) || STYLE_EXTENSIONS.includes(ext) || ext in UNSUPPORTED_EXTENSIONS || isConfigPath(path)
+  return SCRIPT_EXTENSIONS.includes(ext) || ext === '.vue' || STYLE_EXTENSIONS.includes(ext) || ext in UNSUPPORTED_EXTENSIONS || isConfigPath(path)
 }
 
 export function languageOf(path: string): Language {
@@ -111,6 +110,7 @@ export function languageOf(path: string): Language {
   if (ext === '.ts' || ext === '.mts' || ext === '.cts') return 'ts'
   if (ext === '.jsx') return 'jsx'
   if (ext === '.js' || ext === '.mjs' || ext === '.cjs') return 'js'
+  if (ext === '.vue') return 'vue'
   if (STYLE_EXTENSIONS.includes(ext)) return 'css'
   return 'other'
 }

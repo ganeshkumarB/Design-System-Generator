@@ -10,7 +10,7 @@ import { cx } from '../../utils/format'
 import { ComponentDetailDialog } from './ComponentDetail'
 import { CheckFilter, Chip, FilePath, Pager, ScanBar, ScanGate, StatusBadge, type HeaderText } from './codebaseUi'
 import { inventoryCsv, inventoryJson, inventoryMarkdown } from './deps'
-import { KIND_LABEL, NO_FILTERS, STATUS_LABEL, activeFilterCount, defaultDir, elementList, exportLabel, fileStem, filterComponents, moduleName, pageSlice, plural, sortComponents, variantSummary, type InventoryFilters, type ScanIndex, type SortKey, type SortState } from './helpers'
+import { KIND_LABEL, NO_FILTERS, emptyScanDescription, STATUS_LABEL, activeFilterCount, defaultDir, elementList, exportLabel, fileStem, filterComponents, moduleName, pageSlice, plural, sortComponents, variantSummary, type InventoryFilters, type ScanIndex, type SortKey, type SortState } from './helpers'
 import { readInventoryView, writeInventoryView, type CodebaseContext, type InventoryView } from './useCodebase'
 
 const HEADER: HeaderText = {
@@ -257,7 +257,7 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
       </div>
 
       {scan.components.length === 0 ? (
-        <EmptyState title="No components were found in this scan" description="The scan finished, but no React components were recognised in the files it analysed. Check the scan notes above for files that could not be read." />
+        <EmptyState title="No components were found in this scan" description={emptyScanDescription(scan)} />
       ) : filtered.length === 0 ? (
         <EmptyState icon={<SearchX size={18} aria-hidden />} title="No component matches these filters" description="Try a shorter search or remove a filter." action={<Button size="sm" onClick={() => { setFilters(NO_FILTERS); setPage(1) }}>Clear filters</Button>} />
       ) : view === 'table' ? (

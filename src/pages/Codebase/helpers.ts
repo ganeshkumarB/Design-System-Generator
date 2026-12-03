@@ -7,7 +7,7 @@ import type { AnalysisStatus, ComponentKind, DuplicateGroup, ModuleInfo, ScanDif
 
 /* ───────────── Labels and formatting ───────────── */
 
-export const KIND_LABEL: Record<ComponentKind, string> = { function: 'Function', arrow: 'Arrow function', class: 'Class', forwardRef: 'forwardRef', memo: 'memo', styled: 'Styled', hoc: 'HOC' }
+export const KIND_LABEL: Record<ComponentKind, string> = { function: 'Function', arrow: 'Arrow function', class: 'Class', forwardRef: 'forwardRef', memo: 'memo', styled: 'Styled', hoc: 'HOC', sfc: 'Vue SFC' }
 export const STATUS_LABEL: Record<AnalysisStatus, string> = { analyzed: 'Analyzed', partial: 'Partial', unresolved: 'Unresolved' }
 export const STATUS_HELP: Record<AnalysisStatus, string> = {
   analyzed: 'Everything about this component was read from source.',
@@ -20,6 +20,21 @@ export const CONFIDENCE_LABEL: Record<UnusedComponent['confidence'], string> = {
 export const TOKEN_KIND_LABEL: Record<TokenRefKind, string> = { 'css-var': 'CSS variables', 'tailwind-class': 'Tailwind classes', 'theme-path': 'Theme paths', 'hex-literal': 'Hard-coded colours' }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+
+/** Why a finished scan found no components: names the unsupported framework when that is the cause */
+export function emptyScanDescription(scan: Pick<ScanResult, 'unsupported' | 'stats'>): string {
+  const frameworks = new Map<string, number>()
+  for (const u of scan.unsupported) {
+    const m = /^(\w+) components are not analysed yet$/.exec(u.reason)
+    if (m) frameworks.set(m[1], (frameworks.get(m[1]) ?? 0) + 1)
+  }
+  if (frameworks.size) {
+    const list = [...frameworks].sort((a, b) => b[1] - a[1]).map(([f, n]) => plural(n, `${f} file`))
+    return `This project uses a framework the scanner does not read yet: it found ${list.join(' and ')}. The scanner reads React and Vue components.`
+  }
+  if (scan.stats.files > 0 && scan.stats.parsedFiles === 0) return 'None of the files could be parsed. Check the scan notes above for the errors.'
+  return 'The scan finished, but no React or Vue components were recognised in the files it analysed. Check the scan notes above for files that could not be read.'
+}
 
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return 'Unknown'
