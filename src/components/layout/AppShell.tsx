@@ -17,11 +17,13 @@ import { useOnboardingRequest } from '../../workspace/onboardingControl'
 const CommandPalette = lazy(() => import('../../search/CommandPalette').then((m) => ({ default: m.CommandPalette })))
 const Onboarding = lazy(() => import('../onboarding/Onboarding').then((m) => ({ default: m.Onboarding })))
 
-const SIDEBAR_KEY = 'dsg.sidebarCollapsed'
+// v2: page names became the default in the 2026-12 refresh, so earlier choices start fresh
+const SIDEBAR_KEY = 'dsg.sidebarCollapsed.v2'
 
 export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId; onNavigate: (id: RouteId) => void; onGo: (href: string) => void; children: ReactNode }) {
   // The rail shows icons until the user asks for page names; the stored value is only ever their own choice
-  const [collapsed, setCollapsed] = useState(() => readText(SIDEBAR_KEY) !== '0')
+  // Page names show by default: an icon-only rail makes people hover to learn where things are
+  const [collapsed, setCollapsed] = useState(() => readText(SIDEBAR_KEY) === '1')
   const [systemsOpen, setSystemsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -103,7 +105,7 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
       <div className="flex min-h-0 flex-1">
         {!mobile && <Sidebar route={route} onNavigate={onNavigate} expanded={!collapsed} onToggle={toggleSidebar} />}
         <main id="main" className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
-          <div className={`mx-auto w-full max-w-[1440px] px-4 pb-10 pt-2 sm:px-6 ${mobile ? '' : 'lg:pl-3 lg:pr-8'}`}>{children}</div>
+          <div className={`mx-auto w-full max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 ${mobile ? '' : 'lg:pl-8 lg:pr-10'}`}>{children}</div>
         </main>
       </div>
       <SystemsDialog open={systemsOpen} onClose={() => setSystemsOpen(false)} onNavigate={onNavigate} />

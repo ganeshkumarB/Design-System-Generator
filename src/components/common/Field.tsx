@@ -140,7 +140,7 @@ export function SegmentedControl<T extends string>({ value, onChange, options, a
   className?: string
 }) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cx('scrollbar-none inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-[#f1f1f7] p-0.5', className)}>
+    <div role="radiogroup" aria-label={ariaLabel} className={cx('scrollbar-none inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[9px] bg-slate-100 p-0.5', className)}>
       {options.map((o) => {
         const selected = o.value === value
         return (
@@ -152,9 +152,9 @@ export function SegmentedControl<T extends string>({ value, onChange, options, a
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cx(
-              'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-colors',
+              'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[7px] font-medium transition-colors',
               size === 'sm' ? 'h-6 px-2.5 text-[12px]' : 'h-7 px-3 text-[12.5px]',
-              selected ? 'bg-surface text-accent-800 shadow-xs ring-1 ring-accent-200' : 'text-ink-3 hover:text-ink',
+              selected ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-black/5' : 'text-ink-3 hover:text-ink',
             )}
           >
             {o.label}

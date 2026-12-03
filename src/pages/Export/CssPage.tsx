@@ -11,7 +11,7 @@ import { ExportLayout } from './ExportLayout'
 
 export default function CssPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   return (
-    <ExportLayout route="css" title="CSS variables" hint="Drop this file into your app's global stylesheet; themes switch by setting data-theme on <html>. Pick categories to export one slice at a time." onNavigate={onNavigate}>
+    <ExportLayout route="css" title="CSS variables" hint="CSS variables for your global stylesheet." onNavigate={onNavigate}>
       {(ds) => <CssContent ds={ds} />}
     </ExportLayout>
   )

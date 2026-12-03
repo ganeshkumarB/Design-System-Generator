@@ -61,7 +61,7 @@ export default function AnalyzeWebsitePage({ onNavigate }: { onNavigate: (id: Ro
 
   return (
     <>
-      <PageHeader title="Analyze website" description="Reads the HTML and CSS a site allows the browser to fetch and lists its colours, fonts, sizes, radii and container widths. Most sites block cross-origin reads; when that happens the page says so and offers the screenshot and manual routes." />
+      <PageHeader title="Analyze website" description="Read colours, fonts and spacing from a live site." />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
           <Card title="Website address">
@@ -95,12 +95,12 @@ export default function AnalyzeWebsitePage({ onNavigate }: { onNavigate: (id: Ro
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <section>
                   <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">Colours ({hexColors.length}){inspection.themeColor && <> · theme-color <span className="font-mono normal-case">{inspection.themeColor}</span></>}</h3>
-                  <ul className="flex flex-wrap gap-1.5">{hexColors.slice(0, 24).map((c) => <li key={c.value + c.source} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[11px]" title={`${c.count} occurrences in ${c.source}`}><ColorSwatch color={c.value} size={12} rounded={999} />{c.value}<span className="text-ink-4">×{c.count}</span></li>)}</ul>
+                  <ul className="flex flex-wrap gap-1.5">{hexColors.slice(0, 24).map((c) => <li key={c.value + c.source} className="inline-flex items-center gap-1.5 rounded-[6px] border border-line bg-surface px-2 py-0.5 font-mono text-[11px]" title={`${c.count} occurrences in ${c.source}`}><ColorSwatch color={c.value} size={12} rounded={999} />{c.value}<span className="text-ink-4">×{c.count}</span></li>)}</ul>
                   {hexColors.length === 0 && <p className="text-[12.5px] text-ink-3">No colour literals in the readable CSS; the site may use variables defined in blocked stylesheets.</p>}
                 </section>
                 <section>
                   <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">Fonts</h3>
-                  <ul className="flex flex-wrap gap-1.5">{inspection.fontFamilies.slice(0, 10).map((f) => <li key={f.value} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[12px] text-ink">{f.value} <span className="text-ink-4">×{f.count}</span></li>)}</ul>
+                  <ul className="flex flex-wrap gap-1.5">{inspection.fontFamilies.slice(0, 10).map((f) => <li key={f.value} className="rounded-[6px] border border-line bg-surface px-2.5 py-0.5 text-[12px] text-ink">{f.value} <span className="text-ink-4">×{f.count}</span></li>)}</ul>
                   <h3 className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">Sizes, radii, containers</h3>
                   <p className="text-[12.5px] text-ink-2">Font sizes: {inspection.fontSizesPx.slice(0, 8).map((s) => `${s.value}px`).join(', ') || '—'}</p>
                   <p className="text-[12.5px] text-ink-2">Radii: {inspection.radiiPx.slice(0, 6).map((s) => `${s.value}px`).join(', ') || '—'}</p>

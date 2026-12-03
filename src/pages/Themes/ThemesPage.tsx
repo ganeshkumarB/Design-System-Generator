@@ -127,7 +127,7 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
     <>
       <PageHeader
         title="Theme Builder"
-        description="Semantic token mappings per theme. Components read these, so a theme swap never touches a component. Edits save locally and apply everywhere at once."
+        description="Light, dark and custom themes."
         actions={
           <>
             <div className="flex items-center gap-1">

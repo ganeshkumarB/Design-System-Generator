@@ -74,7 +74,7 @@ export function TokenTable({ tokens, selected, onSelect, changed }: { tokens: To
                   <td className="whitespace-nowrap px-3"><Badge tone={TIER_TONE[t.tier]}>{TIER_LABEL[t.tier]}</Badge></td>
                   <td className="whitespace-nowrap px-3">
                     {t.references.length > 0 ? (
-                      <span className="inline-flex h-5 items-center rounded-full border border-accent-200 bg-accent-50 px-2 font-mono text-[11px] text-accent-700" title={`References ${t.references.join(', ')}`}>{t.value}</span>
+                      <span className="inline-flex h-5 items-center rounded-[6px] border border-accent-200 bg-accent-50 px-2 font-mono text-[11px] text-accent-700" title={`References ${t.references.join(', ')}`}>{t.value}</span>
                     ) : (
                       <span className="inline-block max-w-[200px] truncate align-middle font-mono text-[12px] text-ink-2" title={t.value}>{t.value}</span>
                     )}

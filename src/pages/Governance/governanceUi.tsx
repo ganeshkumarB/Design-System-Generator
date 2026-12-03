@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Info } from 'lucide-react'
+import { ChevronDown, CircleHelp, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { PageProps } from '../../App'
 import type { Certainty } from '../../governance/drift'
 import type { Severity } from '../../governance/rules'
@@ -27,11 +27,10 @@ export function GovernanceGate({ header, onNavigate, children }: { header: Heade
 /** What every number is measured against: the active system and whether the rules are its defaults */
 export function StandardLine({ ctx, onGo, className }: { ctx: GovernanceContext; onGo: PageProps['onGo']; className?: string }) {
   return (
-    <p className={cx('mb-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] leading-5 text-ink-2', className)}>
-      <Info size={13} aria-hidden className="shrink-0 text-ink-3" />
-      Checked against <span className="font-semibold text-ink">{ctx.ds.name}</span> ({ctx.theme.name} theme) with
-      {ctx.customRules ? ' edited governance rules.' : ' rules read from the system, not yet edited.'}
-      <GoLink href={gvHref.rules()} onGo={onGo}>{ctx.customRules ? 'Review rules' : 'Edit rules'}</GoLink>
+    <p className={cx('mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] leading-5 text-ink-3', className)}>
+      <ShieldCheck size={13} aria-hidden className="shrink-0" />
+      <span>Compared with <span className="font-medium text-ink-2">{ctx.ds.name}</span> · {ctx.theme.name} · {ctx.customRules ? 'your rules' : 'default rules'}</span>
+      <GoLink href={gvHref.rules()} onGo={onGo}>{ctx.customRules ? 'Review' : 'Edit'}</GoLink>
     </p>
   )
 }
@@ -42,8 +41,11 @@ export function GovernanceHeader({ header, ctx, onGo, summaries, actions }: { he
       <PageHeader title={header.title} description={header.description} actions={actions} />
       <ScanBar scan={ctx.scan} summaries={summaries} className="mb-2" />
       {!ctx.scan.tokens && (
-        <p role="note" className="mb-2 rounded-card border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12.5px] leading-[1.5] text-amber-900">
-          This scan was made before governance data was recorded, so token definitions, package dependencies, <code className="font-mono text-[11.5px]">@deprecated</code> tags and where each style value came from are missing. Drift and health are less complete. <GoLink href="#/cb-sources" onGo={onGo}>Scan the project again</GoLink> for full results.
+        <p role="note" title="Token definitions, package dependencies, @deprecated tags and where each style value came from are missing from scans made before governance data was recorded."
+          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-5 text-amber-900">
+          <TriangleAlert size={14} aria-hidden className="shrink-0 text-amber-600" />
+          <span className="min-w-0 flex-1">Older scan: some results are incomplete.</span>
+          <GoLink href="#/cb-sources" onGo={onGo}>Scan again</GoLink>
         </p>
       )}
       <StandardLine ctx={ctx} onGo={onGo} />
@@ -81,4 +83,16 @@ export function Bar({ value, tone = 'accent', label }: { value: number; tone?: '
 /** Short explainer box at the top of a page section */
 export function Note({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'warning' }) {
   return <p className={cx('rounded-card border px-4 py-3 text-[12.5px] leading-[1.55]', tone === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-line bg-surface-2 text-ink-2')}>{children}</p>
+}
+
+/** The fine print of a page, closed until someone asks: "How this works" */
+export function HowItWorks({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <details className={cx('group mt-10 border-t border-line pt-4 text-[12.5px] leading-[1.6] text-ink-3', className)}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-control px-1 py-0.5 font-medium text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+        <CircleHelp size={14} aria-hidden />How this works<ChevronDown size={13} aria-hidden className="motion-safe:transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-2 max-w-[720px] space-y-2">{children}</div>
+    </details>
+  )
 }

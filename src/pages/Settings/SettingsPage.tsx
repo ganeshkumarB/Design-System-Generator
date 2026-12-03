@@ -23,7 +23,7 @@ export default function SettingsPage({ onNavigate }: { onNavigate: (id: RouteId)
 
   return (
     <>
-      <PageHeader title="Settings" description="Defaults, export options and local data. Changes are saved as you make them." />
+      <PageHeader title="Settings" description="Defaults, exports, backups and storage." />
 
       <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-[176px_minmax(0,1fr)] min-[900px]:gap-8">
         <SectionNav value={section} onChange={changeSection} />

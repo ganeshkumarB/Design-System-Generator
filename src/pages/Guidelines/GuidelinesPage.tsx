@@ -109,7 +109,7 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
     <>
       <PageHeader
         title="Guidelines"
-        description="Twelve sections generated from the current tokens and components, so they update as the system changes. Edit any section to freeze it; edited sections are never overwritten."
+        description="How to use the system, written from its tokens."
         actions={
           <>
             <CopyButton value={markdown} label="Copy document" />

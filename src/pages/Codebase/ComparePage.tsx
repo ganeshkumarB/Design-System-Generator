@@ -14,7 +14,7 @@ import { CB_ROUTE } from './routes'
 
 const HEADER = {
   title: 'Compare scans',
-  description: 'What changed between two scans: components added, removed or changed, and where usage counts moved.',
+  description: 'What changed between two scans.',
 }
 type Tab = 'added' | 'removed' | 'changed' | 'usage'
 const PER_PAGE = 100
@@ -166,7 +166,7 @@ export default function ComparePage({ onNavigate, onGo }: PageProps) {
       {!loaded ? (
         <div role="status" className="flex items-center justify-center gap-2.5 rounded-card border border-line bg-surface px-6 py-14 text-[13px] text-ink-2"><Loader2 size={16} aria-hidden className="motion-safe:animate-spin" />Loading saved scans</div>
       ) : summaries.length === 0 ? (
-        <EmptyState icon={<FolderSearch size={18} aria-hidden />} title="No codebase scanned yet" description="Comparing needs two scans. Connect a project and scan it, then scan it again after the code changes." action={<Button variant="primary" onClick={() => onNavigate(CB_ROUTE.sources)}>Connect a codebase</Button>} />
+        <EmptyState icon={<FolderSearch size={18} aria-hidden />} title="No codebase scanned yet" description="Scan a project twice to compare." action={<Button variant="primary" onClick={() => onNavigate(CB_ROUTE.sources)}>Connect a codebase</Button>} />
       ) : summaries.length === 1 || !pair ? (
         <EmptyState icon={<ArrowLeftRight size={18} aria-hidden />} title="Two scans are needed to compare" description={`There is one scan so far: ${summaries[0].source.label}, ${formatDateTime(summaries[0].createdAt)}. Scan the same project again after it changes, and the difference will show here.`} action={<Button variant="primary" onClick={() => onNavigate(CB_ROUTE.sources)}>Scan again</Button>} />
       ) : (
@@ -187,8 +187,8 @@ export default function ComparePage({ onNavigate, onGo }: PageProps) {
             </div>
             {(reversed || differentSource) && !sameScan && (
               <ul className="mt-3 space-y-1 border-t border-line pt-3 text-[12.5px] text-amber-800">
-                {reversed && <li className="flex items-start gap-1.5"><TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0" />"Before" is the newer scan, so additions and removals read backwards. Swap the two to read them in time order.</li>}
-                {differentSource && <li className="flex items-start gap-1.5"><TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0" />These scans come from different sources. Components are matched by file path and name, so most will show as added or removed.</li>}
+                {reversed && <li className="flex items-start gap-1.5"><TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0" />"Before" is the newer scan. Swap them to read in time order.</li>}
+                {differentSource && <li className="flex items-start gap-1.5"><TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0" />Different sources: most components will show as added or removed.</li>}
               </ul>
             )}
           </section>

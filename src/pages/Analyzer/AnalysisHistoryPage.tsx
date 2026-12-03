@@ -31,7 +31,7 @@ export default function AnalysisHistoryPage({ onNavigate }: { onNavigate: (id: R
 
   return (
     <>
-      <PageHeader title="Analysis history" description="Every analysis saved in this browser: numeric results, your corrections and a small thumbnail. Full screenshots are never stored." actions={<><Button icon={<Globe size={14} />} onClick={() => onNavigate('analyze-web')}>Analyze website</Button><Button variant="primary" icon={<ImageUp size={14} />} onClick={() => onNavigate('analyze-image')}>Analyze screenshot</Button></>} />
+      <PageHeader title="Analysis history" description="Screenshots and sites you analysed." actions={<><Button icon={<Globe size={14} />} onClick={() => onNavigate('analyze-web')}>Analyze website</Button><Button variant="primary" icon={<ImageUp size={14} />} onClick={() => onNavigate('analyze-image')}>Analyze screenshot</Button></>} />
       {error && <p role="alert" className="mb-4 text-[12.5px] text-red-700">{error}</p>}
       {records === null ? <p className="text-[12.5px] text-ink-3">Loading…</p> : records.length === 0 ? (
         <EmptyState icon={<History size={18} />} title="No analyses yet" description="Analyse a screenshot or a website and it will appear here with its extracted colours, type estimates and layout measurements." action={<Button variant="primary" onClick={() => onNavigate('analyze-image')}>Analyze a screenshot</Button>} />

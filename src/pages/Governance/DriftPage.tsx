@@ -8,12 +8,12 @@ import { downloadText } from '../../utils/download'
 import { cx } from '../../utils/format'
 import { ComponentLink, FilePath, GoLink, Pager } from '../Codebase/codebaseUi'
 import { fileStem, pageSlice, plural, toCsv } from '../Codebase/helpers'
-import { CertaintyBadge, GovernanceGate, GovernanceHeader, Note, ValueText, type ReadyContext } from './governanceUi'
+import { CertaintyBadge, GovernanceGate, GovernanceHeader, ValueText, type ReadyContext, HowItWorks } from './governanceUi'
 import { findingWhere, gvHref } from './shared'
 
 const HEADER = {
   title: 'Design drift',
-  description: 'Where the product\'s styles differ from the approved design system: the value found, the approved value, the file and the module. Confirmed findings are certain; possible ones need a look.',
+  description: 'Product styles that differ from the design system.',
 }
 const PER_PAGE = 50
 const CATEGORIES = Object.keys(DRIFT_LABEL) as DriftCategory[]
@@ -160,7 +160,7 @@ export default function DriftPage({ onNavigate, onGo }: PageProps) {
         <>
           <GovernanceHeader header={HEADER} ctx={ctx} onGo={onGo} summaries={ctx.summaries} />
           <Body ctx={ctx} onGo={onGo} />
-          <div className="mt-6"><Note>Values written through a variable are judged once, where the variable is defined, and listed as a token definition. Stylesheet declarations have no line numbers yet, so those findings point to the file. Tailwind colour utilities and values from a tailwind.config the scan cannot read are listed as possible, never confirmed.</Note></div>
+          <HowItWorks><p>Values written through a variable are judged once, where the variable is defined, and listed as a token definition. Stylesheet declarations have no line numbers yet, so those findings point to the file. Tailwind colour utilities and values from a tailwind.config the scan cannot read are listed as possible, never confirmed.</p></HowItWorks>
         </>
       )}
     </GovernanceGate>

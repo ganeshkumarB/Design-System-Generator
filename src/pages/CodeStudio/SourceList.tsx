@@ -34,7 +34,7 @@ export function SourceList({ items, selected, onSelect }: { items: SourceItem[];
                   <li key={sourceKey(i)}>
                     <button type="button" data-source onKeyDown={move} aria-current={active ? 'true' : undefined} onClick={() => onSelect(i)} className={cx('flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-[12.5px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500', active ? 'bg-accent-50 font-medium text-accent-800' : 'text-ink-2 hover:bg-slate-100')}>
                       <span className="min-w-0 flex-1 truncate">{i.name}</span>
-                      {i.note ? <span className="shrink-0 rounded-full bg-amber-50 px-1.5 text-[10.5px] text-amber-800" title={i.note}>{i.note}</span> : <span className="shrink-0 text-[11px] text-ink-4">{i.category}</span>}
+                      {i.note ? <span className="shrink-0 rounded-[6px] bg-amber-50 px-1.5 text-[10.5px] text-amber-800" title={i.note}>{i.note}</span> : <span className="shrink-0 text-[11px] text-ink-4">{i.category}</span>}
                     </button>
                   </li>
                 )

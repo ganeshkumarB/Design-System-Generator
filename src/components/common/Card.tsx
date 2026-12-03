@@ -35,11 +35,11 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
   className?: string
 }) {
   return (
-    <div className={cx('mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3', className)}>
-      <div className="min-w-0 max-w-[640px]">
-        {eyebrow && <p className="mb-2 inline-flex h-6 items-center rounded-full bg-accent-50 px-2.5 text-[11.5px] font-medium text-accent-700 ring-1 ring-accent-100">{eyebrow}</p>}
-        <h1 className="text-[28px] font-semibold leading-[34px] tracking-[-0.025em] text-ink">{title}</h1>
-        {description && <p className="mt-1.5 text-[13.5px] leading-[1.5] text-ink-2">{description}</p>}
+    <div className={cx('mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3', className)}>
+      <div className="min-w-0 max-w-[600px]">
+        {eyebrow && <p className="mb-2 inline-flex h-6 items-center rounded-[6px] bg-accent-50 px-2 text-[11.5px] font-medium text-accent-700">{eyebrow}</p>}
+        <h1 className="text-[24px] font-semibold leading-[32px] tracking-[-0.02em] text-ink">{title}</h1>
+        {description && <p className="mt-1 text-[14px] leading-[1.55] text-ink-3">{description}</p>}
       </div>
       {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -57,14 +57,14 @@ export function SectionTitle({ children, actions, className }: { children: React
 
 export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'; className?: string }) {
   const tones = {
-    neutral: 'bg-slate-100 text-ink-2 border-slate-200',
+    neutral: 'bg-slate-50 text-ink-2 border-line',
     accent: 'bg-accent-50 text-accent-700 border-accent-200',
     success: 'bg-lime-100 text-lime-800 border-lime-200',
     warning: 'bg-amber-50 text-amber-800 border-amber-200',
     danger: 'bg-red-50 text-red-700 border-red-200',
     info: 'bg-sky-50 text-sky-700 border-sky-200',
   }
-  return <span className={cx('inline-flex h-[22px] items-center whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium', tones[tone], className)}>{children}</span>
+  return <span className={cx('inline-flex h-[20px] items-center whitespace-nowrap rounded-[6px] border px-1.5 text-[11.5px] font-medium', tones[tone], className)}>{children}</span>
 }
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {

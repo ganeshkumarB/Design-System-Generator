@@ -12,34 +12,35 @@
   --color-navy-700: #334155;
   --color-navy-600: #475569;
 
-  /* Indigo-violet: selection, focus, links and the active area. Primary actions stay near-black. */
-  --color-accent-50: #f4f3ff;
-  --color-accent-100: #ebe9fe;
-  --color-accent-200: #d9d5fd;
-  --color-accent-300: #bcb4fb;
-  --color-accent-400: #9a8cf6;
-  --color-accent-500: #7a69ee;
-  --color-accent-600: #6450e0;
-  --color-accent-700: #5340c4;
-  --color-accent-800: #43349f;
+  /* One quiet indigo for selection, focus, links and the active area. Primary actions stay near-black. */
+  --color-accent-50: #f4f4fe;
+  --color-accent-100: #e9e9fd;
+  --color-accent-200: #d4d4fa;
+  --color-accent-300: #b3b3f4;
+  --color-accent-400: #8e8eec;
+  --color-accent-500: #7070e2;
+  --color-accent-600: #5b5bd6;
+  --color-accent-700: #4848bd;
+  --color-accent-800: #3a3a99;
 
-  --color-canvas: #f6f6fa;
+  /* Neutral greys with no colour cast: the content carries the colour, the chrome stays out of the way */
+  --color-canvas: #fafafa;
   --color-surface: #ffffff;
-  --color-surface-2: #f9f9fc;
-  --color-line: #e9e9f1;
-  --color-line-strong: #d6d6e2;
-  --color-ink: #12131f;
-  --color-ink-2: #474a5e;
-  --color-ink-3: #62657a;
-  --color-ink-4: #9a9cb0;
+  --color-surface-2: #f7f7f8;
+  --color-line: #ececee;
+  --color-line-strong: #dcdcdf;
+  --color-ink: #111113;
+  --color-ink-2: #45454c;
+  --color-ink-3: #66666e;
+  --color-ink-4: #a0a0a8;
 
-  /* Soft, lifted cards on a cool canvas; shadows are tinted toward the accent hue so they read as light, not grime */
-  --shadow-xs: 0 1px 2px 0 rgb(30 27 75 / 0.05);
-  --shadow-card: 0 1px 2px rgb(30 27 75 / 0.03), 0 12px 32px -20px rgb(30 27 75 / 0.14);
-  --shadow-pop: 0 16px 40px -14px rgb(30 27 75 / 0.22), 0 2px 8px rgb(30 27 75 / 0.06);
+  /* Hairline borders do the separating; shadows only hint at lift */
+  --shadow-xs: 0 1px 1px 0 rgb(0 0 0 / 0.03);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.03);
+  --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.05);
 
-  --radius-card: 18px;
-  --radius-control: 12px;
+  --radius-card: 12px;
+  --radius-control: 8px;
   --radius-pill: 999px;
 }
 

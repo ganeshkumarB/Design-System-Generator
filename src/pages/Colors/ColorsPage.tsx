@@ -40,7 +40,7 @@ export default function ColorsPage(_props: { onNavigate: (id: RouteId) => void }
     <>
       <PageHeader
         title="Colors"
-        description="Palette families, shades 50–950 and where the active theme uses them."
+        description="Brand colours, ramps and semantic roles."
         actions={
           <>
             <SearchInput value={query} onChange={setQuery} placeholder="Family, hex or shade" ariaLabel="Filter families and shades" className="w-56" />

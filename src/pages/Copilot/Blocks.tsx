@@ -22,7 +22,7 @@ export function InterpretationView({ i }: { i: Interpretation }) {
           <div>
             <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-4">Matched</p>
             <ul className="flex flex-wrap gap-1.5">
-              {i.evidence.map((e, n) => <li key={n} className="rounded-full border border-line bg-surface px-2 py-0.5"><span className="text-ink-3">{e.field}:</span> <span className="text-ink">{e.value}</span> <span className="text-ink-4">from “{e.phrase}”</span></li>)}
+              {i.evidence.map((e, n) => <li key={n} className="rounded-[6px] border border-line bg-surface px-2 py-0.5"><span className="text-ink-3">{e.field}:</span> <span className="text-ink">{e.value}</span> <span className="text-ink-4">from “{e.phrase}”</span></li>)}
             </ul>
           </div>
         )}
@@ -81,7 +81,7 @@ function RecommendationsView({ items, onGo, onPropose }: { items: CopilotRecomme
               </details>
               <div className="mt-2 flex flex-wrap gap-2">
                 {r.operation && <Button size="xs" variant="subtle" onClick={() => onPropose(r)}>Prepare the change</Button>}
-                {r.href && <GoLink href={r.href} onGo={onGo} className="inline-flex h-7 items-center rounded-full px-2.5 text-[12px] text-ink-2 hover:bg-slate-100">Open {SOURCE_LABEL[r.source]}</GoLink>}
+                {r.href && <GoLink href={r.href} onGo={onGo} className="inline-flex h-7 items-center rounded-[6px] px-2.5 text-[12px] text-ink-2 hover:bg-slate-100">Open {SOURCE_LABEL[r.source]}</GoLink>}
               </div>
             </div>
           </div>

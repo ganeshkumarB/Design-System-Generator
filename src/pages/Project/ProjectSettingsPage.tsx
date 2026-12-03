@@ -63,7 +63,7 @@ export default function ProjectSettingsPage({ onNavigate }: PageProps) {
     <>
       <PageHeader
         title="Project settings"
-        description={`Details and housekeeping for ${active.name}. Changes save as you leave each field.`}
+        description="Name, status and defaults for this project."
         actions={
           <>
             <Button icon={<Star size={14} aria-hidden className={active.meta?.favorite ? 'fill-amber-400 text-amber-500' : undefined} />} aria-pressed={!!active.meta?.favorite} onClick={() => setFavorite(active.id, !active.meta?.favorite)}>{active.meta?.favorite ? 'Favourite' : 'Add to favourites'}</Button>

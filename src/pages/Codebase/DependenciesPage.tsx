@@ -9,7 +9,7 @@ import type { CodebaseContext } from './useCodebase'
 
 const HEADER: HeaderText = {
   title: 'Dependencies',
-  description: 'What a component renders and what renders it, read from the import and JSX structure of the scanned code.',
+  description: 'What each component renders, and what renders it.',
 }
 const CAP_STEP = 8
 type Depth = '1' | '2' | '3'
@@ -216,7 +216,7 @@ function DependenciesBody({ scan, index, summaries, onGo }: Ctx) {
 
       {!focus || !trees ? <EmptyState title="Choose a component" description="Its dependencies and dependents are drawn here." /> : (
         <>
-          <Card padded={false} className="mb-4 overflow-hidden" title={`Graph for ${focus.name}`} description="Select a node to centre the graph on it. Each component appears once, at its nearest level.">
+          <Card padded={false} className="mb-4 overflow-hidden" title={`Graph for ${focus.name}`} description="Select a node to centre on it.">
             <Graph focus={focus} index={index} depth={Number(depth)} cap={cap} onFocusNode={pick} onMore={() => setCap((c) => c + CAP_STEP)} />
           </Card>
 

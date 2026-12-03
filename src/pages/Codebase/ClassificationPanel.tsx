@@ -89,13 +89,13 @@ export function CategorySection({ scan, component: c, classification: k }: { sca
             ))}
           </ul>
         </>
-      ) : <p className="text-[12.5px] text-ink-2">Nothing in the source points to a category: the name, markup, ARIA attributes, props and packages give no signal.</p>}
+      ) : <p className="text-[12.5px] text-ink-2">No signal in the name, markup, ARIA, props or packages.</p>}
       {others.length > 0 && (
         <p className="mt-2 text-[12px] text-ink-2">
           Also possible: {others.slice(0, 3).map((a) => `${CATEGORY_BY_ID.get(a.category)!.label} (${Math.round(a.score * 100)})`).join(', ')}
         </p>
       )}
-      <p className="mt-2 text-[11.5px] text-ink-3">Scores add the evidence of each kind, capped so no single kind decides alone. A category is assigned when its evidence reaches 45 points and competing evidence does not pull confidence below 40%.</p>
+      <p className="mt-2 text-[11.5px] text-ink-3">Assigned at 45 points of evidence and at least 40% confidence.</p>
     </Section>
   )
 }
@@ -171,7 +171,7 @@ export function VisualStyleSection({ scan, component: c, classification: k, icon
               </li>
             ))}
           </ul>
-          {c.style!.sources.some((s) => s.kind === 'global-class') && <p className="mt-1 text-[11.5px] text-ink-3">Global stylesheet rules are matched by class name only, because the file that defines them is not imported by this component.</p>}
+          {c.style!.sources.some((s) => s.kind === 'global-class') && <p className="mt-1 text-[11.5px] text-ink-3">Global rules matched by class name only.</p>}
         </div>
       )}
 
@@ -194,7 +194,7 @@ export function VisualStyleSection({ scan, component: c, classification: k, icon
               </tbody>
             </table>
           </div>
-          <p className="mt-1 text-[11.5px] text-ink-3">Read from the source as text. Several values mean variants or rules set the property differently; the browser's cascade is not applied.</p>
+          <p className="mt-1 text-[11.5px] text-ink-3">Read from source. Several values mean variants differ.</p>
         </details>
       )}
     </Section>

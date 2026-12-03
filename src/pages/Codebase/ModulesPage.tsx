@@ -10,7 +10,7 @@ import type { CodebaseContext } from './useCodebase'
 
 const HEADER: HeaderText = {
   title: 'Module usage map',
-  description: 'Which parts of the product use which components. Modules are the route, feature and shared folders found in the scanned code.',
+  description: 'Which modules use which components.',
 }
 const MODULE_KIND: Record<ModuleKind, string> = { route: 'Route', feature: 'Feature', shared: 'Shared', root: 'Root' }
 const LIST_CAP = 40
@@ -142,7 +142,7 @@ function MatrixView({ scan, index, onGo }: Ctx) {
   const matrix = useMemo(() => buildMatrix(scan, index, { limit, query: deferred }), [scan, index, limit, deferred])
   if (matrix.columns.length === 0) return <EmptyState title="No usages were recorded" description="The matrix needs at least one component usage with a known module. This scan has none." />
   return (
-    <Card padded={false} title="Components by module" description="Each cell is the number of places the component is used in that module. Empty cells mean no usage. Select a count to open the component in the inventory.">
+    <Card padded={false} title="Components by module" description="Uses per module. Select a count to open the component.">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
         <SearchInput value={query} onChange={(v) => { setQuery(v); setLimit(MATRIX_STEP) }} placeholder="Filter components" ariaLabel="Filter matrix rows by component name, file path or prop" className="w-full sm:w-[260px]" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-2">

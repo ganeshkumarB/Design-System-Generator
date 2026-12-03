@@ -31,7 +31,7 @@ export function AffectedChips({ items, max = 6 }: { items: AffectedItem[]; max?:
           </a>
         </li>
       ))}
-      {items.length > max && !all && <li><button type="button" onClick={() => setAll(true)} className="rounded-full px-2 py-0.5 text-[11px] text-ink-3 hover:bg-slate-100">+{items.length - max} more</button></li>}
+      {items.length > max && !all && <li><button type="button" onClick={() => setAll(true)} className="rounded-[6px] px-2 py-0.5 text-[11px] text-ink-3 hover:bg-slate-100">+{items.length - max} more</button></li>}
     </ul>
   )
 }

@@ -49,7 +49,7 @@ export default function ComponentsPage(_props: { onNavigate: (id: RouteId) => vo
 
   return (
     <>
-      <PageHeader title="Component Studio" description="A living library rendered from your tokens. Change a colour, radius or density anywhere and every component here follows." />
+      <PageHeader title="Component Studio" description="Style the built-in components with your tokens." />
       <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
         <ComponentRail selected={selected} onSelect={select} query={query} onQuery={setQuery} />
         <div className="min-w-0 flex-1">{def && <ComponentDetail key={def.id} def={def} />}</div>

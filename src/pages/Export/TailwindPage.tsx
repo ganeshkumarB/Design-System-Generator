@@ -9,7 +9,7 @@ type Version = 'v4' | 'v3'
 
 export default function TailwindPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   return (
-    <ExportLayout route="tailwind" title="Tailwind" hint="A Tailwind v4 @theme stylesheet that maps utilities onto the exported CSS variables, so bg-primary-600 and text-text-primary follow the active theme. The v3 config is kept for older projects." onNavigate={onNavigate}>
+    <ExportLayout route="tailwind" title="Tailwind" hint="A Tailwind v4 theme mapped to your tokens." onNavigate={onNavigate}>
       {(ds) => <TailwindContent ds={ds} />}
     </ExportLayout>
   )

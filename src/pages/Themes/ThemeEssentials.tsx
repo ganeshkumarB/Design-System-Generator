@@ -43,7 +43,7 @@ export function ThemeEssentials({ ds, theme, generated, onPick, onReset }: {
           <h2 id="theme-essentials-title" className="text-[13px] font-semibold text-ink">Essentials</h2>
           <span className="text-[12px] text-ink-3">The tokens most components read. The full list is below.</span>
         </div>
-        {edited > 0 && <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[11px] font-medium text-accent-700">{edited} edited</span>}
+        {edited > 0 && <span className="rounded-[6px] bg-accent-50 px-2 py-0.5 text-[11px] font-medium text-accent-700">{edited} edited</span>}
       </div>
       <ul className="grid grid-cols-1 md:grid-cols-2">
         {rows.map((e, i) => {

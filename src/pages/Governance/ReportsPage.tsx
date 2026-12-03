@@ -10,7 +10,7 @@ import { GovernanceGate, GovernanceHeader, Note, type ReadyContext } from './gov
 
 const HEADER = {
   title: 'Governance reports',
-  description: 'Component health, drift, token adoption, duplicates and recommended improvements for the scan in view, as JSON, CSV or Markdown. Every recommendation lists the files and tokens it is based on.',
+  description: 'Download findings and recommendations.',
 }
 type Format = 'markdown' | 'json' | 'csv'
 const EXT: Record<Format, { ext: string; mime: string; label: string }> = {
@@ -49,7 +49,7 @@ function Body({ ctx }: { ctx: ReadyContext }) {
               </li>
             ))}
           </ol>
-        ) : <Note>Nothing to recommend: no exact token matches for literals, no confirmed drift, unmapped duplicates, deprecated components in use, undefined variables, unused components or variant inconsistencies.</Note>}
+        ) : <Note>Nothing to recommend. The product follows the system.</Note>}
       </section>
       <section aria-labelledby="gv-export" className="min-w-0">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

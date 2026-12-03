@@ -39,7 +39,7 @@ export function SemanticEditor({ ds, theme, generated, openGroups, onToggleGroup
                 <ChevronDown size={15} aria-hidden className={cx('shrink-0 text-ink-3 transition-transform duration-150', !open && '-rotate-90')} />
                 <span className="text-[13.5px] font-semibold text-ink">{group.name}</span>
                 <span className="text-[12px] tabular text-ink-3">{group.tokens.length}</span>
-                {changed > 0 && <span className="rounded-full bg-accent-50 px-1.5 text-[11px] font-medium text-accent-700">{changed} edited</span>}
+                {changed > 0 && <span className="rounded-[6px] bg-accent-50 px-1.5 text-[11px] font-medium text-accent-700">{changed} edited</span>}
               </button>
               {changed > 0 && group.id !== 'custom' && (
                 <Button size="xs" variant="ghost" icon={<RotateCcw size={12} />} onClick={() => onResetGroup(group)}>Reset group</Button>

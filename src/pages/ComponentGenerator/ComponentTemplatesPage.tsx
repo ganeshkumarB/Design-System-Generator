@@ -12,7 +12,7 @@ export default function ComponentTemplatesPage(_props: { onNavigate: (id: RouteI
   const built = useMemo(() => TEMPLATES.map((t) => ({ t, def: t.build() })), [])
   return (
     <>
-      <PageHeader title="Component templates" description={`${TEMPLATES.length} starting points, every value bound to tokens. Previews are the real components rendered with the active system.`} />
+      <PageHeader title="Component templates" description="Start a component from a ready template." />
       {GEN_CATEGORIES.map((cat) => {
         const items = built.filter((x) => x.t.category === cat.id)
         if (!items.length) return null

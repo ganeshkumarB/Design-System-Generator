@@ -65,7 +65,7 @@ export default function PlaygroundPage({ onNavigate }: { onNavigate: (id: RouteI
     <>
       <PageHeader
         title="Playground"
-        description="Configure one component, edit the colour tokens it reads and take the HTML, CSS or React with you. Property changes stay here; colour changes update the theme for every component."
+        description="Try components with any props and theme."
         actions={
           <>
             <ThemeToggle size="md" />

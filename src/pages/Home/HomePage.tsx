@@ -9,7 +9,6 @@ import { Button, Card, ConfirmDialog, Dialog, EmptyState, Field, Input, SearchIn
 import { componentCatalog } from '../../engine/componentCatalog'
 import { useComponentLibrary } from '../../component-generator/store/componentLibraryStore'
 import { SYSTEM_TEMPLATES } from '../../templates/systemTemplates'
-import { useUserTemplates } from '../../templates/userTemplates'
 import { prefsStore, usePrefs, type ProjectSort } from '../../workspace/prefs'
 import { useActivity } from '../../workspace/activity'
 import { exportProject } from '../../workspace/exportProject'
@@ -28,26 +27,11 @@ const SORTS: { value: ProjectSort; label: string }[] = [
 function QuickAction({ icon, title, hint, onClick }: { icon: React.ReactNode; title: string; hint: string; onClick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="group flex h-full w-full items-start gap-3 rounded-card border border-line bg-surface p-3.5 text-left transition-colors hover:border-line-strong hover:bg-slate-50">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-ink-2 group-hover:bg-ink group-hover:text-white">{icon}</span>
-        <span className="min-w-0">
-          <span className="block text-[13px] font-semibold leading-5 text-ink">{title}</span>
-          <span className="block text-[12px] leading-[1.4] text-ink-3">{hint}</span>
-        </span>
+      <button type="button" onClick={onClick} title={hint} aria-description={hint} className="group flex h-full w-full flex-col items-start gap-4 rounded-card border border-line bg-surface p-4 text-left transition-colors hover:border-line-strong">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-slate-100 text-ink-2 transition-colors group-hover:bg-ink group-hover:text-white">{icon}</span>
+        <span className="text-[13.5px] font-medium leading-5 text-ink">{title}</span>
       </button>
     </li>
-  )
-}
-
-function Stat({ label, value, note }: { label: string; value: number; note: string }) {
-  return (
-    <div className="rounded-card border border-line bg-surface px-4 py-3">
-      <dt className="text-[11.5px] font-medium text-ink-3">{label}</dt>
-      <dd className="mt-0.5">
-        <span className="tabular block text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink">{value.toLocaleString()}</span>
-        <span className="block truncate text-[11.5px] text-ink-3">{note}</span>
-      </dd>
-    </div>
   )
 }
 
@@ -58,7 +42,6 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
   const { profile } = useProfile()
   const { toast } = useToast()
   const { components: customComponents } = useComponentLibrary()
-  const userTemplates = useUserTemplates()
   const activity = useActivity()
 
   const [query, setQuery] = useState('')
@@ -98,12 +81,12 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
   const clearFilters = () => { setQuery(''); setScope('open'); setStatus('any') }
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-10">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 max-w-[640px]">
-          <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em] text-ink">Welcome back, {profile.name.split(/\s+/)[0] || 'there'}</h1>
-          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-ink-2">
-            {open.length} {open.length === 1 ? 'project' : 'projects'} in this browser. <span className="font-medium text-ink">{active.name}</span> is the active one.
+          <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink">Welcome back, {profile.name.split(/\s+/)[0] || 'there'}</h1>
+          <p className="tabular mt-1 text-[14px] leading-[1.55] text-ink-3">
+            {open.length} {open.length === 1 ? 'project' : 'projects'} · {totalTokens.toLocaleString()} tokens · {(builtIn + customComponents.length).toLocaleString()} components
           </p>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -121,16 +104,6 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
           <QuickAction icon={<ImageUp size={16} aria-hidden />} title="Analyze screenshot" hint="Measure colours, type and layout from an image" onClick={() => onNavigate('analyze-image')} />
           <QuickAction icon={<SwatchBook size={16} aria-hidden />} title="Browse templates" hint={`${SYSTEM_TEMPLATES.length} configured starting points`} onClick={() => onNavigate('templates')} />
         </ul>
-      </section>
-
-      <section aria-labelledby="home-totals">
-        <h2 id="home-totals" className="sr-only">Workspace totals</h2>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Projects" value={open.length} note={archivedCount ? `${archivedCount} archived` : 'None archived'} />
-          <Stat label="Tokens" value={totalTokens} note={`Across ${open.length} open ${open.length === 1 ? 'project' : 'projects'}`} />
-          <Stat label="Components" value={builtIn + customComponents.length} note={`${builtIn} built in, ${customComponents.length} custom`} />
-          <Stat label="Templates" value={SYSTEM_TEMPLATES.length + userTemplates.length} note={userTemplates.length ? `${userTemplates.length} saved by you` : 'All built in'} />
-        </dl>
       </section>
 
       {/* With only a few projects the full list already shows everything, so a second row of the same cards would be noise */}
@@ -189,13 +162,12 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
       <div className="grid grid-cols-12 gap-6">
         <Card
           title="Recent activity"
-          description="Recorded as you work in this browser"
           actions={<Button size="xs" variant="ghost" iconRight={<ArrowRight size={13} aria-hidden />} onClick={() => onNavigate('activity')}>View all</Button>}
           className="col-span-12 lg:col-span-7"
           padded={false}
         >
           {activity.length === 0 ? (
-            <p className="px-5 py-6 text-[12.5px] leading-[1.5] text-ink-3">Nothing recorded yet. Creating, editing, exporting, auditing and saving versions will appear here from now on.</p>
+            <p className="px-5 py-6 text-[12.5px] leading-[1.5] text-ink-3">Nothing yet. Your changes and exports will show here.</p>
           ) : (
             <ul className="divide-y divide-line px-5">
               {activity.slice(0, 6).map((e) => <ActivityRow key={e.id} event={e} actions={e.href ? <Button size="xs" variant="ghost" onClick={() => onGo(e.href!)}>Open</Button> : undefined} />)}
@@ -205,7 +177,6 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
 
         <Card
           title="Templates"
-          description="Configured starting points with light and dark themes"
           actions={<Button size="xs" variant="ghost" iconRight={<ArrowRight size={13} aria-hidden />} onClick={() => onNavigate('templates')}>Browse all</Button>}
           className="col-span-12 lg:col-span-5"
           padded={false}

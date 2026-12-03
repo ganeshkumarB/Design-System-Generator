@@ -129,15 +129,15 @@ export function TokenInspector({ ds, theme, entry, generatedValue, usedBy, refer
             <KeyValue label="CSS variable" value={<span className="inline-flex items-center gap-1"><span className="font-mono text-[12px]">{entry.cssVar}</span><CopyButton value={`var(${entry.cssVar})`} label="Copy var()" compact size="xs" /></span>} />
             <div className="py-1.5 text-[12.5px]">
               <dt className="text-ink-3">References</dt>
-              <dd className="mt-1">{entry.references.length === 0 ? <span className="text-ink-4">Literal value</span> : <ul className="flex flex-wrap gap-1">{entry.references.map((p) => <li key={p}><button type="button" onClick={() => onSelect(p)} className="rounded-full border border-accent-200 bg-accent-50 px-2 py-0.5 font-mono text-[11px] text-accent-700 hover:bg-accent-100">{p}</button></li>)}</ul>}</dd>
+              <dd className="mt-1">{entry.references.length === 0 ? <span className="text-ink-4">Literal value</span> : <ul className="flex flex-wrap gap-1">{entry.references.map((p) => <li key={p}><button type="button" onClick={() => onSelect(p)} className="rounded-[6px] border border-accent-200 bg-accent-50 px-2 py-0.5 font-mono text-[11px] text-accent-700 hover:bg-accent-100">{p}</button></li>)}</ul>}</dd>
             </div>
             <div className="py-1.5 text-[12.5px]">
               <dt className="text-ink-3">Referenced by</dt>
-              <dd className="mt-1">{entry.referencedBy.length === 0 ? <span className="text-ink-4">Nothing points here</span> : <ul className="flex flex-wrap gap-1">{entry.referencedBy.map((p) => <li key={p}><button type="button" onClick={() => onSelect(p)} className="rounded-full border border-line bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-ink-2 hover:bg-slate-100">{p}</button></li>)}</ul>}</dd>
+              <dd className="mt-1">{entry.referencedBy.length === 0 ? <span className="text-ink-4">Nothing points here</span> : <ul className="flex flex-wrap gap-1">{entry.referencedBy.map((p) => <li key={p}><button type="button" onClick={() => onSelect(p)} className="rounded-[6px] border border-line bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-ink-2 hover:bg-slate-100">{p}</button></li>)}</ul>}</dd>
             </div>
             <div className="py-1.5 text-[12.5px]">
               <dt className="text-ink-3">Used by components</dt>
-              <dd className="mt-1">{usedBy.length === 0 ? <span className="text-ink-4">Not read directly by a studio component</span> : <ul className="flex flex-wrap gap-1">{usedBy.map((c) => <li key={c.id}><a href={`#/components?c=${c.id}`} className="inline-flex items-center gap-1 rounded-full border border-line bg-slate-50 px-2 py-0.5 text-[11px] text-ink-2 hover:bg-slate-100">{c.name}<ExternalLink size={10} aria-hidden /></a></li>)}</ul>}</dd>
+              <dd className="mt-1">{usedBy.length === 0 ? <span className="text-ink-4">Not read directly by a studio component</span> : <ul className="flex flex-wrap gap-1">{usedBy.map((c) => <li key={c.id}><a href={`#/components?c=${c.id}`} className="inline-flex items-center gap-1 rounded-[6px] border border-line bg-slate-50 px-2 py-0.5 text-[11px] text-ink-2 hover:bg-slate-100">{c.name}<ExternalLink size={10} aria-hidden /></a></li>)}</ul>}</dd>
             </div>
           </dl>
         </section>

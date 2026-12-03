@@ -17,7 +17,7 @@ import { useGovernance, type GovernanceContext } from './useGovernance'
 
 const HEADER = {
   title: 'Repository changes',
-  description: 'What changed in the product between two scans: components added, removed and modified, dependencies, token definitions and references, and drift introduced or resolved.',
+  description: 'What changed in the product between two scans.',
 }
 type Loaded = { key: string; before: ScanResult; after: ScanResult } | { key: string; error: string }
 
@@ -135,7 +135,7 @@ export default function ChangesPage({ onNavigate, onGo }: PageProps) {
   return (
     <>
       <PageHeader title={HEADER.title} description={HEADER.description} actions={<Button onClick={() => onNavigate(CB_ROUTE.sources)}>Scan again</Button>} />
-      <Note>No webhook or schedule watches the repository: changes are found by comparing two saved scans. To check for new changes, scan the project again from Sources (or with the local scanner). Files whose content has not changed are reused from the cache, so a re-scan only parses what changed.</Note>
+      <Note>Changes come from comparing two scans. Scan again to see new ones.</Note>
       <div className="mt-4"><StandardLine ctx={ctx} onGo={onGo} /></div>
       {!loaded ? (
         <div role="status" className="flex items-center justify-center gap-2.5 rounded-card border border-line bg-surface px-6 py-14 text-[13px] text-ink-2"><Loader2 size={16} aria-hidden className="motion-safe:animate-spin" />Loading saved scans</div>

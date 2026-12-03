@@ -13,7 +13,7 @@ type View = 'preview' | 'source'
 
 export default function DocsPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   return (
-    <ExportLayout route="docs" title="Documentation" hint="A Markdown handbook of the guidelines plus a full token reference; commit it next to the tokens or paste it into your wiki." onNavigate={onNavigate}>
+    <ExportLayout route="docs" title="Documentation" hint="A Markdown handbook and token reference." onNavigate={onNavigate}>
       {(ds) => <DocsContent ds={ds} />}
     </ExportLayout>
   )

@@ -48,7 +48,7 @@ export default function FigmaHandoffPage(_props: { onNavigate: (id: RouteId) => 
 
   return (
     <>
-      <PageHeader title="Developer handoff" description="One document for engineers: token reference, component and variant specifications, typography, colour and spacing rules, accessibility notes and CSS references, generated from the current system and the mapping tables." actions={<><CopyButton value={current.content} label="Copy" /><Button variant="primary" icon={<Download size={14} />} onClick={() => { downloadText(current.file, current.content, current.mime); toast({ title: `Downloaded ${current.file}` }) }}>Download</Button></>} />
+      <PageHeader title="Developer handoff" description="One document engineers can build from." actions={<><CopyButton value={current.content} label="Copy" /><Button variant="primary" icon={<Download size={14} />} onClick={() => { downloadText(current.file, current.content, current.mime); toast({ title: `Downloaded ${current.file}` }) }}>Download</Button></>} />
       <Tabs ariaLabel="Format" variant="pills" value={tab} onChange={setTab} items={[{ id: 'markdown', label: 'Markdown' }, { id: 'json', label: 'JSON' }, { id: 'css', label: 'CSS' }]} className="mb-4" />
       {tab === 'markdown' ? <Card padded={false}><div className="scrollbar-thin max-h-[760px] overflow-auto px-6 py-5"><Markdown source={markdown} /></div></Card> : <CodeBlock code={current.content} filename={current.file} language={tab === 'json' ? 'json' : 'css'} mime={current.mime} maxHeight={760} />}
     </>

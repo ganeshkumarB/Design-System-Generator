@@ -22,7 +22,7 @@ export default function FigmaExportPage(_props: { onNavigate: (id: RouteId) => v
 
   return (
     <>
-      <PageHeader title="Export tokens for Figma" description="Choose a format, the categories and themes to include, and rename groups to match your Figma conventions. Files are generated from the saved tokens when you download." actions={<><CopyButton value={result.content} label="Copy" /><Button variant="primary" icon={<Download size={14} />} onClick={() => { downloadText(result.filename, result.content, result.mime); toast({ title: `Downloaded ${result.filename}`, description: `${result.tokenCount} tokens` }) }}>Download {result.filename}</Button></>} />
+      <PageHeader title="Export tokens for Figma" description="Download tokens for Figma Variables or Tokens Studio." actions={<><CopyButton value={result.content} label="Copy" /><Button variant="primary" icon={<Download size={14} />} onClick={() => { downloadText(result.filename, result.content, result.mime); toast({ title: `Downloaded ${result.filename}`, description: `${result.tokenCount} tokens` }) }}>Download {result.filename}</Button></>} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-4">
           <Card title="Format">

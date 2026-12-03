@@ -9,11 +9,11 @@ import { Badge, Button, EmptyState, Input, SegmentedControl, Select } from '../.
 import { useToast } from '../../hooks/useToast'
 import { ComponentLink, FilePath, Pager } from '../Codebase/codebaseUi'
 import { pageSlice, percent, plural } from '../Codebase/helpers'
-import { Bar, GovernanceGate, GovernanceHeader, Note, type ReadyContext } from './governanceUi'
+import { Bar, GovernanceGate, GovernanceHeader, type ReadyContext, HowItWorks } from './governanceUi'
 
 const HEADER = {
   title: 'Duplicate management',
-  description: 'Components that look like copies of each other or do the same job, with the evidence for each, and which approved component their uses should move to. Mapping records a decision; nothing is merged and no code changes.',
+  description: 'Pick one shared component for each set of copies.',
 }
 const PER_PAGE = 10
 
@@ -129,7 +129,7 @@ function Body({ ctx, onGo }: { ctx: ReadyContext; onGo: PageProps['onGo'] }) {
     return state === 'all' || (state === 'open' ? pending > 0 : pending === 0)
   }), [ctx.g.duplicates, ctx.mappings, origin, state])
   const slice = pageSlice(rows, page, PER_PAGE)
-  if (!ctx.g.duplicates.length) return <EmptyState title="No duplicate candidates" description="The scan found no components with the same name or structure, and no components of the same kind with matching props or styling." />
+  if (!ctx.g.duplicates.length) return <EmptyState title="No duplicate candidates" description="No components look like copies of each other." />
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export default function DuplicatesPage({ onNavigate, onGo }: PageProps) {
         <>
           <GovernanceHeader header={HEADER} ctx={ctx} onGo={onGo} summaries={ctx.summaries} />
           <Body ctx={ctx} onGo={onGo} />
-          <div className="mt-6"><Note>Structure compares rendered elements and child components; styling compares resolved style values; props compare prop names; function compares the detected component kind, ARIA roles, handlers and hooks. Mappings are kept per project in this browser and included in workspace backups. They appear in reports and version history.</Note></div>
+          <HowItWorks><p>Structure compares rendered elements and child components; styling compares resolved style values; props compare prop names; function compares the detected component kind, ARIA roles, handlers and hooks. Mappings are kept per project in this browser and included in workspace backups. They appear in reports and version history.</p></HowItWorks>
         </>
       )}
     </GovernanceGate>

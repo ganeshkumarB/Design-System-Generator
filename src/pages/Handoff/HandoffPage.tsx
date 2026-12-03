@@ -44,7 +44,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
     <>
       <PageHeader
         title="Developer handoff"
-        description={`Everything an engineer needs from ${active.name} in one place: what exists, how healthy it is, and every export in its current state.`}
+        description="Every export in one place."
         actions={<Button variant="primary" icon={<Download size={14} />} onClick={downloadAll}>Download bundle ({BUNDLE.length} files)</Button>}
       />
 

@@ -52,7 +52,7 @@ export default function ActivityPage({ onGo }: PageProps) {
     <>
       <PageHeader
         title="Activity"
-        description="A timeline of what happened in this workspace: projects created and changed, token and theme edits, components, imports, exports, audits and versions. Every entry was written by the action itself; nothing is reconstructed or sampled."
+        description="Everything that changed in this workspace."
         actions={events.length > 0 && <Button icon={<Trash2 size={14} aria-hidden />} onClick={() => setClearing(true)}>Clear timeline</Button>}
       />
 

@@ -6,12 +6,12 @@ import { Badge, SearchInput, Select, Tabs } from '../../components/common'
 import { readQueryParamOnce } from '../../hooks/useQueryParam'
 import { ComponentLink, Fact, FilePath, GoLink, Pager } from '../Codebase/codebaseUi'
 import { pageSlice, plural } from '../Codebase/helpers'
-import { GovernanceGate, GovernanceHeader, Note, ValueText, type ReadyContext } from './governanceUi'
+import { GovernanceGate, GovernanceHeader, Note, ValueText, type ReadyContext, HowItWorks } from './governanceUi'
 import { gvHref } from './shared'
 
 const HEADER = {
   title: 'Token usage',
-  description: 'Which tokens the product defines and uses, where each is used, which design system tokens it references, and hard-coded values an existing token could replace.',
+  description: 'Where tokens are used, and literals a token could replace.',
 }
 type Tab = 'product' | 'system' | 'hardcoded'
 const TABS: Tab[] = ['product', 'system', 'hardcoded']
@@ -35,10 +35,10 @@ function ProductTable({ ctx, onGo, query }: Props) {
     return ctx.g.tokens!.product.filter((t) => (state === 'all' || (state === 'undefined' ? t.undefined : state === 'unused' ? !t.undefined && !t.users.length : t.users.length > 0)) && matches(terms, `${t.name} ${t.value} ${t.resolved}`))
   }, [ctx.g.tokens, state, query])
   const slice = pageSlice(rows, page, PER_PAGE)
-  if (!ctx.g.tokens!.definitionsAvailable) return <Note tone="warning">This scan was made before token definitions were recorded. Scan the project again from Sources to see the tokens it defines; references are still counted below.</Note>
+  if (!ctx.g.tokens!.definitionsAvailable) return <Note tone="warning">Older scan: token definitions are missing. Scan again to see them.</Note>
   return (
     <div className="rounded-card border border-line bg-surface shadow-card">
-      {ctx.g.standards.tailwindConfig && <p className="border-b border-line px-4 py-2.5 text-[12px] text-ink-2">The project has a tailwind.config, which the scan does not read. Tokens listed as not used may be used through it, for example <code className="font-mono text-[11px]">hsl(var(--accent))</code> behind a <code className="font-mono text-[11px]">bg-accent</code> class.</p>}
+      {ctx.g.standards.tailwindConfig && <p className="border-b border-line px-4 py-2.5 text-[12px] text-ink-2">The scan doesn’t read tailwind.config, so some “unused” tokens may be used there, e.g. <code className="font-mono text-[11px]">hsl(var(--accent))</code> behind a <code className="font-mono text-[11px]">bg-accent</code> class.</p>}
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
         <Select aria-label="Show" selectSize="sm" className="w-[200px]" value={state} onChange={(e) => { setState(e.target.value as typeof state); setPage(1) }} options={[{ value: 'all', label: 'All product tokens' }, { value: 'used', label: 'Used by components' }, { value: 'unused', label: 'Defined, not used' }, { value: 'undefined', label: 'Used, not defined' }]} />
         <span className="tabular text-[12px] text-ink-3">{plural(rows.length, 'token')}</span>
@@ -190,7 +190,7 @@ export default function TokensPage({ onNavigate, onGo }: PageProps) {
         <>
           <GovernanceHeader header={HEADER} ctx={ctx} onGo={onGo} summaries={ctx.summaries} />
           <Body ctx={ctx} onGo={onGo} />
-          <div className="mt-6"><Note>Tokens are CSS custom properties and SCSS variables defined in the scanned files. A hard-coded value is matched to a token when the values are equal after normalising (hex case, rem at the rules' base size); "close" means within a small colour distance or half a pixel. Suggestions are not applied: the code is never changed.</Note></div>
+          <HowItWorks><p>Tokens are CSS custom properties and SCSS variables defined in the scanned files. A hard-coded value is matched to a token when the values are equal after normalising (hex case, rem at the rules' base size); "close" means within a small colour distance or half a pixel. Suggestions are not applied: the code is never changed.</p></HowItWorks>
         </>
       )}
     </GovernanceGate>

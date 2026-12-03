@@ -17,7 +17,7 @@ import { useGovernance, type GovernanceContext } from './useGovernance'
 
 const HEADER = {
   title: 'Versions and history',
-  description: 'Save the design system together with its governance rules, duplicate mappings, deprecations and the scan in view as a version. Compare any two, restore one, and see every governance change made in this workspace.',
+  description: 'Save, compare and restore versions.',
 }
 const HISTORY_LABEL: Record<HistoryKind, string> = { rules: 'Rules', mapping: 'Mapping', deprecation: 'Deprecation', version: 'Version', restore: 'Restore', approval: 'Approval', report: 'Report' }
 
@@ -163,9 +163,9 @@ function Versions({ ctx }: { ctx: GovernanceContext }) {
               </tr>
             ))}</tbody>
           </table></div>
-          <p className="border-t border-line px-4 py-2 text-[11.5px] text-ink-3">Kept in this browser's database, up to 30 per design system (automatic ones are removed first). Workspace backups do not include versions; export a version to keep it elsewhere.</p>
+          <p className="border-t border-line px-4 py-2 text-[11.5px] text-ink-3">Up to 30 per system, in this browser. Backups don’t include them; export to keep a copy.</p>
         </section>
-      ) : <div className="mb-5"><EmptyState title="No versions yet" description="Save a version before a cleanup or a rule change so you can compare against it and restore it later." /></div>}
+      ) : <div className="mb-5"><EmptyState title="No versions yet" description="Save one before a cleanup, so you can compare and restore." /></div>}
 
       {versions.length >= 2 && from && to && (
         <section aria-labelledby="gv-compare" className="mb-5">
@@ -210,9 +210,9 @@ function History({ ctx }: { ctx: GovernanceContext }) {
             <span className="min-w-0"><span className="text-ink">{e.title}</span>{e.detail && <span className="block text-ink-2">{e.detail}</span>}</span>
           </li>
         ))}</ol>
-      ) : <p className="px-4 py-6 text-[12.5px] text-ink-2">Nothing recorded yet. Saving rules, mapping duplicates, approving changes, saving and restoring versions are recorded here.</p>}
+      ) : <p className="px-4 py-6 text-[12.5px] text-ink-2">Nothing yet. Rule edits, mappings and versions will show here.</p>}
       <Pager {...slice} total={rows.length} noun="Changes" onPage={setPage} />
-      <p className="border-t border-line px-4 py-2 text-[11.5px] text-ink-3">The last 500 governance changes, kept in this browser and included in workspace backups. Edits to the design system itself are in Activity.</p>
+      <p className="border-t border-line px-4 py-2 text-[11.5px] text-ink-3">The last 500 governance changes. System edits are in Activity.</p>
     </section>
   )
 }

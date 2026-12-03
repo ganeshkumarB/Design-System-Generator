@@ -7,12 +7,12 @@ import { useToast } from '../../hooks/useToast'
 import { cx } from '../../utils/format'
 import { ComponentLink, ComponentPicker, FilePath, GoLink, Pager } from '../Codebase/codebaseUi'
 import { pageSlice, plural } from '../Codebase/helpers'
-import { Bar, GovernanceGate, GovernanceHeader, Note, type ReadyContext } from './governanceUi'
+import { Bar, GovernanceGate, GovernanceHeader, type ReadyContext, HowItWorks } from './governanceUi'
 import { gvHref, share } from './shared'
 
 const HEADER = {
   title: 'Component health',
-  description: 'How the product\'s components are built and used, counted from the scan in view. Every number opens the list of components it counts.',
+  description: 'Which components are shared, duplicated, unused or off-system.',
 }
 
 type MetricId = 'total' | 'shared' | 'duplicates' | 'unused' | 'inconsistent' | 'noTokens' | 'deprecated' | 'noStyle'
@@ -76,7 +76,7 @@ function DeprecationPanel({ ctx, onGo }: { ctx: ReadyContext; onGo: PageProps['o
   }
   return (
     <div className="border-b border-line px-4 py-3">
-      <p className="text-[12px] text-ink-2">Components with <code className="font-mono text-[11px]">@deprecated</code> in a JSDoc comment are found by the scan. Mark others here; the mark is kept for this project and appears in reports and versions. Code is not changed.</p>
+      <p className="text-[12px] text-ink-2">Components with <code className="font-mono text-[11px]">@deprecated</code> comments are found automatically. Mark others here; code isn’t changed.</p>
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <ComponentPicker className="min-w-0 flex-1 basis-[240px]" components={candidates} value={id} onChange={setId} label="Component to mark" />
         <Input inputSize="sm" className="min-w-0 flex-1 basis-[200px]" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Use instead (optional)" aria-label="Deprecation note" />
@@ -100,10 +100,10 @@ function Body({ ctx, onGo }: { ctx: ReadyContext; onGo: PageProps['onGo'] }) {
   const h = ctx.g.health!
   const [metric, setMetric] = useState<MetricId>('duplicates')
   const metrics: Metric[] = [
-    { id: 'total', label: 'Components', ids: ctx.scan.components.map((c) => c.id), note: 'Found in the scanned code' },
-    { id: 'shared', label: 'Shared', ids: h.shared, note: 'Used in two or more modules' },
-    { id: 'duplicates', label: 'Possible duplicates', ids: h.duplicates, note: 'In a duplicate group found by the scan', tone: h.duplicates.length ? 'warning' : undefined },
-    { id: 'unused', label: 'Unused', ids: [...h.unused.certain, ...h.unused.likely], note: `${h.unused.certain.length} with no usage found, ${h.unused.likely.length} exported and maybe used elsewhere` },
+    { id: 'total', label: 'Components', ids: ctx.scan.components.map((c) => c.id), note: 'In the scan' },
+    { id: 'shared', label: 'Shared', ids: h.shared, note: 'In 2+ modules' },
+    { id: 'duplicates', label: 'Possible duplicates', ids: h.duplicates, note: 'Look like copies', tone: h.duplicates.length ? 'warning' : undefined },
+    { id: 'unused', label: 'Unused', ids: [...h.unused.certain, ...h.unused.likely], note: `${h.unused.certain.length} unused · ${h.unused.likely.length} maybe` },
     { id: 'inconsistent', label: 'Inconsistent variants', ids: h.inconsistentVariants, note: 'Name or spell a variant differently from others of their kind', tone: h.inconsistentVariants.length ? 'warning' : undefined },
     { id: 'noTokens', label: 'No token references', ids: h.withoutTokens, note: 'Styled only with literal values', tone: h.withoutTokens.length ? 'warning' : undefined },
     { id: 'deprecated', label: 'Deprecated', ids: h.deprecated, note: h.deprecated.length ? `${h.deprecatedInUse.length} still used` : '@deprecated in code or marked here', tone: h.deprecatedInUse.length ? 'danger' : undefined },
@@ -123,8 +123,8 @@ function Body({ ctx, onGo }: { ctx: ReadyContext; onGo: PageProps['onGo'] }) {
           <p className="tabular mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">{share(h.consistency)}</p>
           <Bar value={h.consistency ?? 0} label={`Consistency ${share(h.consistency)}`} />
           <p className="mt-2 text-[12px] leading-[1.5] text-ink-2">
-            Of {plural(summary.approved + summary.tokenised + summary.confirmed + summary.possible, 'style value')} the scan could judge, {plural(summary.approved + summary.tokenised, 'is', 'are')} approved or written through a token. {summary.confirmed.toLocaleString()} confirmed and {summary.possible.toLocaleString()} possible drift.
-            {summary.skipped > 0 && ` ${plural(summary.skipped, 'value')} could not be judged (relative units, unresolved variables).`}
+            {(summary.approved + summary.tokenised).toLocaleString()} of {plural(summary.approved + summary.tokenised + summary.confirmed + summary.possible, 'value')} match · {(summary.confirmed + summary.possible).toLocaleString()} drift
+            {summary.skipped > 0 && ` · ${summary.skipped.toLocaleString()} not judged`}
           </p>
         </div>
         <div className="rounded-card border border-line bg-surface px-5 py-4">
@@ -132,7 +132,7 @@ function Body({ ctx, onGo }: { ctx: ReadyContext; onGo: PageProps['onGo'] }) {
           <p className="tabular mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">{share(h.tokenAdoption)}</p>
           <Bar value={h.tokenAdoption ?? 0} label={`Token adoption ${share(h.tokenAdoption)}`} />
           <p className="mt-2 text-[12px] leading-[1.5] text-ink-2">
-            Style values written through a variable or theme utility, out of every style value found. {ctx.g.tokens!.summary.mappable.toLocaleString()} hard-coded values already have a token with the same value. <GoLink href={gvHref.tokens({ tab: 'hardcoded' })} onGo={onGo}>See them</GoLink>
+            Values written through a token · {ctx.g.tokens!.summary.mappable.toLocaleString()} hard-coded could use one. <GoLink href={gvHref.tokens({ tab: 'hardcoded' })} onGo={onGo}>See them</GoLink>
           </p>
         </div>
       </section>
@@ -212,7 +212,7 @@ export default function HealthPage({ onNavigate, onGo }: PageProps) {
         <>
           <GovernanceHeader header={HEADER} ctx={ctx} onGo={onGo} summaries={ctx.summaries} />
           {ctx.scan.components.length ? <Body ctx={ctx} onGo={onGo} /> : <EmptyState title="This scan found no components" description="There is nothing to measure. Check the scan's warnings, or scan another project." />}
-          <div className="mt-6"><Note>Counts come from static analysis of the scanned files. Components used only from code outside the scan, or rendered dynamically, can show as unused; styles from libraries, CSS-in-JS themes and tailwind.config are not read.</Note></div>
+          <HowItWorks><p>Counts come from static analysis of the scanned files. Components used only from code outside the scan, or rendered dynamically, can show as unused; styles from libraries, CSS-in-JS themes and tailwind.config are not read.</p></HowItWorks>
         </>
       )}
     </GovernanceGate>

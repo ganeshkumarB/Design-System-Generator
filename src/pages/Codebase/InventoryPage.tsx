@@ -19,7 +19,7 @@ import { readInventoryView, writeInventoryView, type CodebaseContext, type Inven
 
 const HEADER: HeaderText = {
   title: 'Component inventory',
-  description: 'Every component found in the scanned code, with where it is defined, how often it is used and what it depends on.',
+  description: 'Every component in the scanned code, with usage.',
 }
 const TABLE_PAGE = 100
 const GALLERY_PAGE = 48
@@ -183,7 +183,7 @@ function CategoryStrip({ value, counts, total, onChange }: { value: InventoryFil
             disabled={!it.count && !on}
             title={it.title}
             onClick={() => onChange(on && it.id !== 'all' ? 'all' : it.id)}
-            className={cx('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium disabled:cursor-not-allowed disabled:opacity-45', on ? 'border-accent-300 bg-accent-50 text-accent-800' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink')}
+            className={cx('inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-medium disabled:cursor-not-allowed disabled:opacity-45', on ? 'bg-slate-200/70 text-ink' : 'text-ink-2 hover:bg-slate-100 hover:text-ink')}
           >
             {it.letter && <span aria-hidden className="font-mono text-[10.5px] text-ink-3">{it.letter}</span>}
             {it.label}
@@ -268,7 +268,7 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
 
       {linkMissing && (
         <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12.5px] text-ink">
-          <p>The linked component is not in this scan. It may have been renamed, moved or removed, or the link belongs to another scan.</p>
+          <p>This component isn’t in this scan. It may have moved or been removed.</p>
           <Button size="xs" onClick={() => setLinkMissing(false)}>Dismiss</Button>
         </div>
       )}

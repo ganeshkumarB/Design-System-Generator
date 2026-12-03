@@ -21,7 +21,7 @@ export default function CodeExportPage({ onNavigate }: { onNavigate: (id: RouteI
   const def = lib.components.find((c) => c.id === id) ?? lib.components[0]
   const code = useMemo(() => (def ? generateCode(def, active, lib.byId) : null), [def, active, lib.byId])
 
-  if (!def || !code) return <><PageHeader title="Code export" description="React, CSS, HTML and documentation for your saved components." /><EmptyState title="No saved components" description="Save a component in the builder first." action={<Button variant="primary" onClick={() => onNavigate('cg-builder')}>Open builder</Button>} /></>
+  if (!def || !code) return <><PageHeader title="Code export" description="Export your components as React, CSS or HTML." /><EmptyState title="No saved components" description="Save a component in the builder first." action={<Button variant="primary" onClick={() => onNavigate('cg-builder')}>Open builder</Button>} /></>
 
   const file = code.files.find((f) => (tab === 'react' ? f.language === 'tsx' : tab === 'css' ? f.language === 'css' : tab === 'html' ? f.language === 'html' : tab === 'docs' ? f.language === 'markdown' : f.language === 'json'))!
   const downloadAll = () => { for (const f of code.files) downloadText(f.filename, f.content, f.language === 'css' ? 'text/css' : f.language === 'html' ? 'text/html' : f.language === 'json' ? 'application/json' : 'text/plain'); toast({ title: `Downloaded ${code.files.length} files` }) }

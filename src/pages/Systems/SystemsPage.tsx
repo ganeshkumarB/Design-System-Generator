@@ -37,7 +37,7 @@ export default function SystemsPage({ onNavigate }: { onNavigate: (id: RouteId) 
     <>
       <PageHeader
         title="Systems"
-        description="Every design system saved in this browser. Create, rename, duplicate, export or import systems, and keep timestamped versions you can roll back to."
+        description="All design systems, with versions and import."
         actions={
           <>
             <Button icon={<FileUp size={14} />} onClick={() => setImporting(true)}>Import JSON</Button>

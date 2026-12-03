@@ -54,12 +54,12 @@ export function PromptHints({ input, onApply }: { input: GeneratorInput; onApply
               <span className="font-medium">{hintValueLabel(h)}</span>
               <span className="text-ink-4">“{h.matched}”</span>
               {applied ? (
-                <span className="inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] text-emerald-700"><Check size={12} aria-hidden />Applied</span>
+                <span className="inline-flex h-5 items-center gap-1 rounded-[6px] px-1.5 text-[11px] text-emerald-700"><Check size={12} aria-hidden />Applied</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => onApply(applyHints(input, [h]))}
-                  className="inline-flex h-5 items-center rounded-full px-1.5 text-[11px] font-medium text-accent-700 hover:bg-accent-50"
+                  className="inline-flex h-5 items-center rounded-[6px] px-1.5 text-[11px] font-medium text-accent-700 hover:bg-accent-50"
                   aria-label={`Apply ${h.label.toLowerCase()} ${hintValueLabel(h)}`}
                 >
                   Apply

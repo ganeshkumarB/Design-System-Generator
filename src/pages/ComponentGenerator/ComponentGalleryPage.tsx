@@ -49,7 +49,7 @@ export default function ComponentGalleryPage({ onGo }: { onNavigate: (id: RouteI
     <>
       <PageHeader
         title="Component gallery"
-        description={`Choose a style to start from, then customize it in the builder. Every preview is the real component, rendered with the tokens of "${active.name}".`}
+        description={`Pick a style to start from. Previews use ${active.name}’s tokens.`}
         actions={active.themes.length > 1
           ? <SegmentedControl ariaLabel="Preview theme" value={theme.id} onChange={setThemeId} options={active.themes.map((t) => ({ value: t.id, label: <>{t.mode === 'dark' ? <Moon size={12} aria-hidden /> : <Sun size={12} aria-hidden />}{t.name}</> }))} />
           : <p className="text-[12.5px] text-ink-3">This system has one theme: {theme.name}.</p>}

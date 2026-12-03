@@ -20,7 +20,7 @@ import { useGovernance, type GovernanceContext } from './useGovernance'
 
 const HEADER = {
   title: 'Change impact',
-  description: 'Before a token or component changes, see every component, file, module, variant, icon and dependent token it reaches, and what would break. Approving records the decision; only design system token values can be applied, and a version is saved first.',
+  description: 'See what a token or component change reaches first.',
 }
 type Kind = ImpactTarget['kind']
 type ChangeKind = ProposedChange['kind'] | 'none'

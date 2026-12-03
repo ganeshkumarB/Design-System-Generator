@@ -53,7 +53,7 @@ function TemplateCard({ template, onPreview, onUse, onDuplicate, onDelete }: { t
         </div>
         <p className="text-[12.5px] leading-[1.5] text-ink-2">{template.summary}</p>
         <ul className="flex flex-wrap gap-1.5" aria-label="Best for">
-          {template.bestFor.map((b) => <li key={b} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-ink-2">{b}</li>)}
+          {template.bestFor.map((b) => <li key={b} className="rounded-[6px] bg-slate-100 px-2 py-0.5 text-[11px] text-ink-2">{b}</li>)}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <Button size="sm" variant="primary" icon={<Wand2 size={14} aria-hidden />} onClick={onUse} aria-label={`Create a system from ${template.name}`}>Use template</Button>
@@ -144,7 +144,7 @@ export default function TemplatesPage({ onNavigate }: PageProps) {
     <>
       <PageHeader
         title="Templates"
-        description="Each template is a full configuration: palette, type, density, radius, elevation, grid and component tokens, with light and dark themes. Creating a system from one runs the same generator as everything else, so you can edit every value afterwards."
+        description="Start from a configured system."
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

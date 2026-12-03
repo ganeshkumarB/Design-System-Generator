@@ -13,7 +13,7 @@ import type { CodebaseContext } from './useCodebase'
 
 const HEADER: HeaderText = {
   title: 'Duplicates and unused',
-  description: 'Components that look like copies of each other, and components nothing in the scanned code uses. Both lists are candidates for review.',
+  description: 'Components that may be copies, or are never used.',
 }
 type Tab = 'duplicates' | 'unused'
 type Ctx = CodebaseContext & { onGo: PageProps['onGo'] }
@@ -97,7 +97,7 @@ function Duplicates({ scan, index, onGo }: Ctx) {
   return (
     <div>
       <div className="mb-4 rounded-card border border-line bg-surface px-4 py-3 text-[12.5px] leading-[1.55] text-ink-2">
-        <p><span className="font-semibold text-ink">These are candidates for review, not confirmed duplicates.</span> Groups are found by comparing names and the structure of the JSX in source. Two components can look alike and still be different on purpose.</p>
+        <p><span className="font-semibold text-ink">These are candidates for review, not confirmed duplicates.</span> Matched by name and markup. Look-alikes can still differ on purpose.</p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-4">{reasons.map((r) => <li key={r}>{REASON_HELP[r]}</li>)}</ul>
       </div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

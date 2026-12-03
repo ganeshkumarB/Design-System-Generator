@@ -48,9 +48,9 @@ export default function ComponentBuilderPage({ onNavigate, composition }: { onNa
       {!composition && (
         <nav aria-label="Steps from gallery to saved component">
           <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[12.5px]">
-            <FlowStep n={1} label={origin ? `Style: ${origin.name}` : 'Choose a style'} status="done"><a href={galleryHref} className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink"><ArrowLeft size={11} aria-hidden />{origin ? 'Back to gallery' : 'Browse gallery'}</a></FlowStep>
-            <FlowStep n={2} label="Customize" status={step === 2 ? 'current' : 'done'}>{previewing && <button type="button" className="rounded-full px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink" onClick={() => setPreviewing(false)}>Edit again</button>}</FlowStep>
-            <FlowStep n={3} label="Preview" status={step === 3 ? 'current' : step > 3 ? 'done' : 'todo'}>{!previewing && <button type="button" className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink" onClick={() => setPreviewing(true)}><Eye size={11} aria-hidden />Open live preview</button>}</FlowStep>
+            <FlowStep n={1} label={origin ? `Style: ${origin.name}` : 'Choose a style'} status="done"><a href={galleryHref} className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink"><ArrowLeft size={11} aria-hidden />{origin ? 'Back to gallery' : 'Browse gallery'}</a></FlowStep>
+            <FlowStep n={2} label="Customize" status={step === 2 ? 'current' : 'done'}>{previewing && <button type="button" className="rounded-[6px] px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink" onClick={() => setPreviewing(false)}>Edit again</button>}</FlowStep>
+            <FlowStep n={3} label="Preview" status={step === 3 ? 'current' : step > 3 ? 'done' : 'todo'}>{!previewing && <button type="button" className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink" onClick={() => setPreviewing(true)}><Eye size={11} aria-hidden />Open live preview</button>}</FlowStep>
             <FlowStep n={4} label={saved ? 'Saved to My Components' : 'Save'} status={saved ? 'done' : 'todo'} last />
           </ol>
         </nav>

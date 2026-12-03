@@ -33,7 +33,7 @@ export default function IntelligencePage({ onNavigate }: { onNavigate: (id: Rout
       <PageHeader
         eyebrow="Design Intelligence"
         title={`${active.name} audit`}
-        description="Deterministic checks over the stored tokens, themes and component registry. Every score is derived from the findings below; every recommendation explains what it would change and why."
+        description="Scores, findings and fixes for this design system."
         actions={
           <>
             {result && (

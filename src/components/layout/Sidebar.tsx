@@ -17,13 +17,13 @@ function RailLink({ item, active, labelled, onNavigate }: { item: NavItem; activ
       aria-current={active ? 'page' : undefined}
       aria-label={labelled ? undefined : item.label}
       className={cx(
-        'group/link relative flex h-10 items-center gap-2.5 rounded-[12px] text-[13px] font-medium outline-none transition-colors',
+        'group/link relative flex h-8 items-center gap-2.5 rounded-control text-[13px] font-medium outline-none transition-colors',
         'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-        labelled ? 'px-3' : 'w-10 justify-center',
-        active ? 'bg-accent-100 text-accent-800' : 'text-ink-2 hover:bg-white hover:text-ink hover:shadow-xs',
+        labelled ? 'px-2.5' : 'h-9 w-9 justify-center',
+        active ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-black/[0.07]' : 'text-ink-2 hover:bg-slate-200/50 hover:text-ink',
       )}
     >
-      <Icon size={18} strokeWidth={1.75} aria-hidden className={cx('shrink-0', active ? 'text-accent-700' : 'text-ink-3 group-hover/link:text-ink')} />
+      <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0', active ? 'text-accent-600' : 'text-ink-3 group-hover/link:text-ink-2')} />
       {labelled ? (
         <span className="truncate">{item.label}</span>
       ) : (
@@ -38,11 +38,11 @@ function RailLink({ item, active, labelled, onNavigate }: { item: NavItem; activ
 
 function SectionLabel({ children, labelled }: { children: string; labelled: boolean }) {
   return labelled
-    ? <li role="presentation" className="px-3 pb-1 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-3">{children}</li>
-    : <li role="presentation" aria-hidden className="mx-auto my-2 h-px w-6 bg-line-strong" />
+    ? <li role="presentation" className="px-2.5 pb-1.5 pt-5 text-[11.5px] font-medium text-ink-3">{children}</li>
+    : <li role="presentation" aria-hidden className="mx-auto my-2.5 h-px w-5 bg-line-strong" />
 }
 
-/** Pages of the current area. Icons only by default, like a tool rail; the toggle at the bottom shows labels. */
+/** Pages of the current area. The area names the rail; the toggle beside it hides page names. */
 export function Sidebar({ route, onNavigate, expanded, onToggle }: {
   route: RouteId
   onNavigate: (id: RouteId) => void
@@ -51,29 +51,36 @@ export function Sidebar({ route, onNavigate, expanded, onToggle }: {
 }) {
   const area = areaOf(route)
   const current = navTarget(route)
+  const AreaIcon = area.icon
+  const toggleLabel = expanded ? 'Hide page names' : 'Show page names'
   return (
-    <div className={cx('flex h-full shrink-0 flex-col pb-3 pl-3 pr-2 pt-1 transition-[width] duration-200', expanded ? 'w-[224px]' : 'w-[68px]')}>
+    <div className={cx('flex h-full shrink-0 flex-col border-r border-line motion-safe:transition-[width] motion-safe:duration-200', expanded ? 'w-[240px]' : 'w-[60px]')}>
+      <div className={cx('flex h-14 shrink-0 items-center', expanded ? 'gap-2.5 pl-5 pr-3' : 'justify-center')}>
+        {expanded && (
+          <>
+            <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-surface text-ink-2 ring-1 ring-line-strong"><AreaIcon size={14} strokeWidth={1.75} /></span>
+            <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{area.label}</p>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={toggleLabel}
+          aria-expanded={expanded}
+          title={toggleLabel}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-ink-3 outline-none hover:bg-slate-200/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500"
+        >
+          {expanded ? <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden /> : <PanelLeftOpen size={16} strokeWidth={1.75} aria-hidden />}
+        </button>
+      </div>
       {/* Icon mode cannot scroll: a scroll container would clip the tooltips that sit outside the rail */}
-      <nav aria-label={`${area.label} pages`} className={cx('min-h-0 flex-1', expanded && 'scrollbar-thin overflow-y-auto')}>
-        {expanded && <p className="px-3 pb-2 pt-1 text-[12px] font-semibold text-ink">{area.label}</p>}
-        <ul className={cx('flex flex-col gap-1', !expanded && 'items-center')}>
+      <nav aria-label={`${area.label} pages`} className={cx('min-h-0 flex-1 pb-4', expanded ? 'scrollbar-thin overflow-y-auto px-3' : 'px-2')}>
+        <ul className={cx('flex flex-col gap-px', !expanded && 'items-center gap-1')}>
           {area.items.map((item) => (
             <RailItem key={item.id} item={item} active={item.id === current} labelled={expanded} onNavigate={onNavigate} />
           ))}
         </ul>
       </nav>
-      <div className={cx('shrink-0 pt-2', !expanded && 'flex justify-center')}>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={expanded ? 'Hide page names' : 'Show page names'}
-          aria-expanded={expanded}
-          className={cx('flex h-10 items-center gap-2.5 rounded-[12px] text-[12.5px] text-ink-3 outline-none hover:bg-white hover:text-ink hover:shadow-xs focus-visible:ring-2 focus-visible:ring-accent-500', expanded ? 'w-full px-3' : 'w-10 justify-center')}
-        >
-          {expanded ? <PanelLeftClose size={17} aria-hidden /> : <PanelLeftOpen size={17} aria-hidden />}
-          {expanded && <span>Hide page names</span>}
-        </button>
-      </div>
     </div>
   )
 }
@@ -108,9 +115,9 @@ export function NavDrawerContent({ route, onNavigate }: { route: RouteId; onNavi
                 aria-expanded={expanded}
                 aria-controls={`drawer-${g.id}`}
                 disabled={g.id === area.id}
-                className={cx('flex h-10 w-full items-center gap-2.5 rounded-[12px] px-3 text-left text-[13.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent-500', g.id === area.id ? 'text-accent-800' : 'text-ink hover:bg-slate-100')}
+                className={cx('flex h-10 w-full items-center gap-2.5 rounded-control px-3 text-left text-[13.5px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent-500', g.id !== area.id && 'hover:bg-slate-100')}
               >
-                <AreaIcon size={17} aria-hidden className={g.id === area.id ? 'text-accent-700' : 'text-ink-3'} />
+                <AreaIcon size={16} strokeWidth={1.75} aria-hidden className={g.id === area.id ? 'text-accent-600' : 'text-ink-3'} />
                 <span className="flex-1">{g.label}</span>
                 {g.id !== area.id && <ChevronDown size={15} aria-hidden className={cx('text-ink-3 transition-transform', !expanded && '-rotate-90')} />}
               </button>

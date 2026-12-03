@@ -44,7 +44,7 @@ export default function AnalyzeScreenshotPage(_props: { onNavigate: (id: RouteId
 
   return (
     <>
-      <PageHeader title="Analyze screenshot" description="Upload one or more screenshots of a product. Colours, type hierarchy, layout geometry, component regions and visual style are estimated from the pixels, locally, with a confidence for each." />
+      <PageHeader title="Analyze screenshot" description="Measure colours, type and layout from an image." />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-4">
           <ImageUploader images={up.images} onAdd={up.add} onRemove={up.remove} disabled={busy} />

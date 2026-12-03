@@ -18,7 +18,7 @@ export default function ComponentMappingPage(_props: { onNavigate: (id: RouteId)
   const counts = { mapped: rows.filter((r) => r.status === 'mapped').length, inconsistent: rows.filter((r) => r.status === 'inconsistent').length, missing: rows.filter((r) => r.status === 'missing').length }
   return (
     <>
-      <PageHeader title="Component mapping" description="How studio and custom components map onto Figma component definitions: names, variant properties, sizes, states and the tokens they depend on. This is a specification for designers and the plugin; it does not create Figma components by itself." />
+      <PageHeader title="Component mapping" description="Match components to their Figma counterparts." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SegmentedControl ariaLabel="Status" size="sm" value={status} onChange={setStatus} options={[{ value: 'all', label: `All ${rows.length}` }, { value: 'mapped', label: `Mapped ${counts.mapped}` }, { value: 'inconsistent', label: `Inconsistent ${counts.inconsistent}` }, { value: 'missing', label: `Missing ${counts.missing}` }]} />
         <p className="text-[12.5px] text-ink-3">Variant properties follow Figma's `Property=Value` convention.</p>

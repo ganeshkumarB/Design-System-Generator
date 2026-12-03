@@ -108,7 +108,7 @@ export default function CopilotPage({ onGo }: PageProps) {
       <PageHeader
         eyebrow="Copilot"
         title="Design Copilot"
-        description="Ask about this project or describe a change. Answers come from the design system, your saved components and the codebase scan; every change arrives as a proposal you review before anything is applied."
+        description="Ask about this project, or describe a change."
         actions={<Badge tone="neutral">{provider.kind === 'rules' ? 'Local rules · no AI model' : provider.name}</Badge>}
       />
       <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)_260px]">

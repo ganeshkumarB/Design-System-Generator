@@ -23,7 +23,7 @@ export default function FigmaOverviewPage({ onNavigate }: { onNavigate: (id: Rou
   ]
   return (
     <>
-      <PageHeader title="Figma workflow" description="A design-to-development loop built on files: export tokens for Figma, create native variables with the plugin, import what designers change, review differences and keep a history." />
+      <PageHeader title="Figma workflow" description="Move tokens and components between here and Figma." />
       <div className="mb-5"><ConnectionStatus /></div>
       <div className="grid grid-cols-12 gap-4">
         {steps.map((s, i) => (

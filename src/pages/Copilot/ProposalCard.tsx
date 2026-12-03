@@ -323,7 +323,7 @@ function ComponentProposal({ proposal, conversationId, env }: { proposal: Propos
       </>
     ) : saved && !proposal.undoneAt ? (
       <>
-        <GoLink href={`#/cg-builder?id=${saved.id}`} onGo={env.onGo} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] text-ink hover:bg-slate-50"><ExternalLink size={13} aria-hidden />Open in the builder</GoLink>
+        <GoLink href={`#/cg-builder?id=${saved.id}`} onGo={env.onGo} className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-line px-3 text-[12.5px] text-ink hover:bg-slate-50"><ExternalLink size={13} aria-hidden />Open in the builder</GoLink>
         <Button size="sm" variant="ghost" icon={<RotateCcw size={14} />} onClick={() => setConfirmRemove(true)}>Remove from My components</Button>
       </>
     ) : undefined}>

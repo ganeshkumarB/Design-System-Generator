@@ -172,7 +172,7 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (id: RouteId)
       <section aria-labelledby="studio-title" className="relative grid gap-6 pt-2 lg:grid-cols-12 lg:items-end">
         <HeroWaves />
         <div className="relative lg:col-span-5">
-          <p className="mb-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-50 px-3 text-[12.5px] font-medium text-accent-700 ring-1 ring-accent-100">
+          <p className="mb-3 inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-accent-50 px-3 text-[12.5px] font-medium text-accent-700 ring-1 ring-accent-100">
             <Sparkles size={13} aria-hidden />Canvas Studio
           </p>
           <h1 id="studio-title" className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[42px]">Build your<br />design system</h1>

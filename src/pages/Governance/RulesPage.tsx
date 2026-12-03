@@ -7,12 +7,12 @@ import { Badge, Button, ConfirmDialog, Field, Input, PageHeader, Select, Switch,
 import { useToast } from '../../hooks/useToast'
 import { downloadText } from '../../utils/download'
 import { fileStem, formatDateTime } from '../Codebase/helpers'
-import { Note } from './governanceUi'
+import { HowItWorks } from './governanceUi'
 import { defaultRules, useGovernance, type GovernanceContext } from './useGovernance'
 
 const HEADER = {
   title: 'Governance rules',
-  description: 'The standards product code is checked against. They start from the active design system; edit any list, make a rule a warning, or turn it off. Rules are kept per design system in this browser.',
+  description: 'The standards product code is checked against.',
 }
 
 /** Rule lists as editable text */
@@ -135,13 +135,13 @@ function Editor({ ctx }: { ctx: GovernanceContext }) {
             <Input id={remId} type="number" min={1} max={64} className="w-[120px]" value={draft.remBase} onChange={(e) => set('remBase', e.target.value)} />
           </Field>
         </section>
-        {rule('colors', <div className="md:col-span-2"><ListField label="Colours" rows={4} value={draft.colors} onChange={(v) => set('colors', v)} hint="Hex, rgb() or hsl(), separated by commas or new lines. Semantic colours of every theme are included by default." /></div>)}
+        {rule('colors', <div className="md:col-span-2"><ListField label="Colours" rows={4} value={draft.colors} onChange={(v) => set('colors', v)} hint="Hex, rgb() or hsl(), one per line. Theme colours are included." /></div>)}
         {rule('spacing', <ListField label="Spacing in px" value={draft.spacing} onChange={(v) => set('spacing', v)} />)}
         {rule('radius', <ListField label="Radius in px" value={draft.radius} onChange={(v) => set('radius', v)} hint="Include 9999 to allow pills." />)}
         {rule('typography', <>
           <ListField label="Font sizes in px" value={draft.fontSizes} onChange={(v) => set('fontSizes', v)} />
           <ListField label="Font weights" value={draft.fontWeights} onChange={(v) => set('fontWeights', v)} />
-          <div className="md:col-span-2"><ListField label="Font families" value={draft.fontFamilies} onChange={(v) => set('fontFamilies', v)} hint="The first family of each stack is compared. Generic families such as sans-serif are always allowed." mono={false} /></div>
+          <div className="md:col-span-2"><ListField label="Font families" value={draft.fontFamilies} onChange={(v) => set('fontFamilies', v)} hint="First family of each stack. Generics like sans-serif are allowed." mono={false} /></div>
         </>)}
         {rule('shadows', <div className="md:col-span-2"><ListField label="Shadows, one per line" rows={4} value={draft.shadows} onChange={(v) => set('shadows', v)} /></div>)}
         {rule('buttonVariants', <>
@@ -168,7 +168,7 @@ export default function RulesPage(_props: PageProps) {
     <>
       <PageHeader title={HEADER.title} description={HEADER.description} />
       <Editor key={`${ctx.ds.id}:${ctx.rules.updatedAt}:${ctx.customRules}`} ctx={ctx} />
-      <div className="mt-6"><Note>Rules are checked by static reading of the scanned source. They never block a build or change code: there is no CI or editor integration. Values that rely on configuration the scan cannot read are reported as possible, not confirmed.</Note></div>
+      <HowItWorks><p>Rules are checked by static reading of the scanned source. They never block a build or change code: there is no CI or editor integration. Values that rely on configuration the scan cannot read are reported as possible, not confirmed.</p></HowItWorks>
     </>
   )
 }

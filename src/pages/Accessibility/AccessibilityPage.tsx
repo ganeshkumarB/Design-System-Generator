@@ -180,7 +180,7 @@ export default function AccessibilityPage({ onNavigate, onGo }: PageProps) {
     <>
       <PageHeader
         title="Accessibility"
-        description="Findings from the design system, generated components and the product codebase in one place, with a checklist for what only a person can verify. Automated checks cover only part of WCAG 2.2 AA; passing them is not a conformance claim."
+        description="WCAG 2.2 AA checks for the system, components and codebase."
         actions={
           <Menu
             label="Export accessibility report"

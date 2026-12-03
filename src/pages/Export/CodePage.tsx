@@ -11,7 +11,7 @@ import { ExportLayout } from './ExportLayout'
 
 export default function CodePage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   return (
-    <ExportLayout route="code" title="Component code" hint="Reusable React + TypeScript components that read only the exported tokens: variants, sizes, accessible states and keyboard behaviour included. Pair them with components.css." onNavigate={onNavigate}>
+    <ExportLayout route="code" title="Component code" hint="React components that read only the exported tokens." onNavigate={onNavigate}>
       {(ds) => <CodeContent ds={ds} />}
     </ExportLayout>
   )
@@ -52,7 +52,7 @@ function CodeContent({ ds }: { ds: DesignSystem }) {
           <p className="text-[12.5px] leading-[1.5] text-ink-2">{file.description}</p>
           {file.covers.length > 0 && (
             <ul className="flex flex-wrap gap-1" aria-label="Studio components covered">
-              {file.covers.map((id) => <li key={id}><a href={`#/components?c=${id}`} className="inline-flex items-center gap-1 rounded-full border border-line bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-ink-2 hover:bg-slate-100">{id}<ExternalLink size={10} aria-hidden /></a></li>)}
+              {file.covers.map((id) => <li key={id}><a href={`#/components?c=${id}`} className="inline-flex items-center gap-1 rounded-[6px] border border-line bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-ink-2 hover:bg-slate-100">{id}<ExternalLink size={10} aria-hidden /></a></li>)}
             </ul>
           )}
         </div>

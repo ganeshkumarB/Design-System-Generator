@@ -40,7 +40,7 @@ export default function FigmaImportPage({ onNavigate }: { onNavigate: (id: Route
 
   return (
     <>
-      <PageHeader title="Import tokens" description="Upload or paste token JSON from Figma Variables exports, Tokens Studio, the W3C format or this app. Every import is reviewed first: nothing is written until you apply, and a version snapshot is saved before changes." />
+      <PageHeader title="Import tokens" description="Bring in tokens from Figma and review each change." />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-4">
           <Card title="Source">

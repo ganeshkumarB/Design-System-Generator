@@ -11,7 +11,7 @@ type Format = 'w3c' | 'app'
 
 export default function JsonPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   return (
-    <ExportLayout route="json" title="Design tokens JSON" hint="Two shapes of the same tokens: the W3C Design Tokens format for Style Dictionary and Tokens Studio, and a flat application format with relationships and per-theme values." onNavigate={onNavigate}>
+    <ExportLayout route="json" title="Design tokens JSON" hint="Tokens in W3C format and as a flat file." onNavigate={onNavigate}>
       {(ds) => <JsonContent ds={ds} />}
     </ExportLayout>
   )

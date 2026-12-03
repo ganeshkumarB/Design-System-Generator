@@ -39,7 +39,7 @@ export default function SyncManagerPage({ onNavigate }: { onNavigate: (id: Route
 
   return (
     <>
-      <PageHeader title="Sync manager" description="Compares the local system with an imported token snapshot and lets you accept either side per token. There is no live connection: snapshots come from imports or from saving the local state." actions={<Button icon={<Camera size={14} />} onClick={takeSnapshot}>Snapshot local now</Button>} />
+      <PageHeader title="Sync manager" description="Compare this system with a Figma export." actions={<Button icon={<Camera size={14} />} onClick={takeSnapshot}>Snapshot local now</Button>} />
       {snapshots.length === 0 ? (
         <EmptyState icon={<GitCompareArrows size={18} />} title="No snapshots to compare" description="Import token JSON (a snapshot is stored automatically) or save a snapshot of the local system to compare against later." action={<Button variant="primary" onClick={() => onNavigate('figma-import')}>Import tokens</Button>} />
       ) : (

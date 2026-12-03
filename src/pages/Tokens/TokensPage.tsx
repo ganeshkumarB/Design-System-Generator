@@ -114,7 +114,7 @@ export default function TokensPage({ onNavigate }: { onNavigate: (id: RouteId) =
     <>
       <PageHeader
         title="Token Explorer"
-        description="Every token across three tiers: primitives, the semantic mappings per theme, and component aliases. Edit, reference, reset or extend; exports follow immediately."
+        description="Every token, its value and where it comes from."
         actions={
           <>
             <Button icon={<Braces size={14} />} onClick={() => onNavigate('json')}>JSON</Button>

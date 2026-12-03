@@ -17,7 +17,7 @@ import type { CodebaseContext } from './useCodebase'
 
 const HEADER: HeaderText = {
   title: 'Design system match',
-  description: 'Product components beside the closest design system component or gallery style, with what they share and where their tokens differ. Nothing is replaced: you review each suggestion yourself.',
+  description: 'Product components beside their design system match.',
 }
 const REVIEWS_KEY = 'dsg.codebase.reviews.v1'
 const PER_PAGE = 20
@@ -147,7 +147,7 @@ function RecommendationRow({ rec, index, decision, onDecide, onGo }: { rec: Reco
               <dd className="flex flex-wrap gap-1">{component && Object.keys(component.elements).length ? Object.entries(component.elements).slice(0, 8).map(([tag, n]) => <Chip key={tag} mono>{tag}{n > 1 ? ` ×${n}` : ''}</Chip>) : <span className="text-ink-3">Components only</span>}</dd>
               <dd className="text-ink-3">{rec.equivalent ? 'Open it to see it rendered' : ''}</dd>
             </dl>
-            <p className="mt-3 rounded-[10px] bg-surface-2 px-3 py-2 text-[12px] leading-[1.5] text-ink-2">Visual comparison is not available. Product components are not rendered because the app never runs your code, so this comparison is built from source only.</p>
+            <p className="mt-3 rounded-[10px] bg-surface-2 px-3 py-2 text-[12px] leading-[1.5] text-ink-2">Compared from source. Your code is never run, so there is no visual preview.</p>
           </section>
           <section aria-label="Token differences">
             <h4 className="mb-2 text-[12.5px] font-semibold text-ink">Token differences</h4>
@@ -256,7 +256,7 @@ function Body({ scan, index, summaries, onGo }: CodebaseContext & { onGo: PagePr
         </section>
       ) : (
         <section aria-label="Consolidation opportunities">
-          <p className="mb-3 max-w-[760px] text-[12.5px] leading-[1.5] text-ink-2">Groups of product components that play the same role. They are candidates to merge into one design system component; whether they really can depends on behaviour the source alone does not show.</p>
+          <p className="mb-3 max-w-[760px] text-[12.5px] leading-[1.5] text-ink-2">Product components that play the same role and could become one.</p>
           <ConsolidationList items={intel.consolidations} index={index} onGo={onGo} />
         </section>
       )}

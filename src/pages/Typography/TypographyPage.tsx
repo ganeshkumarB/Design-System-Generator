@@ -13,7 +13,7 @@ export default function TypographyPage(_props: { onNavigate: (id: RouteId) => vo
     <>
       <PageHeader
         title="Typography"
-        description="Font families per slot, a modular scale and the ten type styles that components and exports read."
+        description="Fonts, type scale and text styles."
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="flex flex-col gap-6 xl:col-span-5">

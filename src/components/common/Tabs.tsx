@@ -48,13 +48,13 @@ export function Tabs<T extends string>({ value, onChange, items, ariaLabel, vari
             className={cx(
               'inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium transition-colors',
               variant === 'underline'
-                ? cx('-mb-px border-b-2 px-2.5 py-2', selected ? 'border-accent-600 text-ink' : 'border-transparent text-ink-3 hover:border-line-strong hover:text-ink')
-                : cx('h-8 rounded-full px-3.5', selected ? 'bg-accent-100 text-accent-800' : 'text-ink-3 hover:bg-slate-100 hover:text-ink'),
+                ? cx('-mb-px border-b-2 px-2.5 py-2', selected ? 'border-ink text-ink' : 'border-transparent text-ink-3 hover:border-line-strong hover:text-ink')
+                : cx('h-8 rounded-control px-3', selected ? 'bg-slate-100 text-ink' : 'text-ink-3 hover:bg-slate-100 hover:text-ink'),
             )}
           >
             {item.icon}
             {item.label}
-            {item.count !== undefined && <span className={cx('rounded-full px-1.5 text-[11px] tabular', selected ? 'bg-white text-accent-700' : 'bg-slate-100 text-ink-3')}>{item.count}</span>}
+            {item.count !== undefined && <span className={cx('rounded-full px-1.5 text-[11px] tabular', selected ? 'bg-slate-200/70 text-ink-2' : 'bg-slate-100 text-ink-3')}>{item.count}</span>}
           </button>
         )
       })}
@@ -72,7 +72,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search', className
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="h-8 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink shadow-xs placeholder:text-ink-4 hover:border-line-strong focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-200"
+        className="h-8 w-full rounded-control border border-line-strong bg-surface pl-8 pr-3 text-[13px] text-ink shadow-xs placeholder:text-ink-4 hover:border-line-strong focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-200"
       />
     </div>
   )

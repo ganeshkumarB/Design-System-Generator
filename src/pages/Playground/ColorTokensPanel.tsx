@@ -61,7 +61,7 @@ export function ColorTokensPanel({ def, onNavigate }: { def: ComponentDef; onNav
     <Card
       title="Colours"
       description={<>Semantic tokens this component reads in the <span className="font-medium text-ink-2">{activeTheme.name}</span> theme. A change here updates every component that shares the token.</>}
-      actions={edited > 0 ? <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[11.5px] font-medium text-accent-700">{edited} edited</span> : undefined}
+      actions={edited > 0 ? <span className="rounded-[6px] bg-accent-50 px-2 py-0.5 text-[11.5px] font-medium text-accent-700">{edited} edited</span> : undefined}
       padded={false}
     >
       {rows.length === 0 ? (

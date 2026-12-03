@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { FileArchive, FileJson, FolderSearch, GitBranch, Terminal, Trash2, TriangleAlert, Upload } from 'lucide-react'
+import { FileArchive, FileJson, FolderSearch, GitBranch, ShieldCheck, Terminal, Trash2, TriangleAlert, Upload } from 'lucide-react'
 import type { PageProps } from '../../App'
 import { codebaseStore, useScans } from '../../codebase/store'
 import type { ScanProgress, ScanResult, ScanSummary } from '../../codebase/types'
@@ -171,15 +171,15 @@ export default function SourcesPage({ onNavigate }: PageProps) {
     <>
       <PageHeader
         title="Codebase sources"
-        description="Connect a product codebase to list its components, where each is used, and which are duplicated or unused. Choose one of three ways to read the code."
+        description="Scan a product codebase by ZIP, GitHub or the local scanner."
       />
 
-      <div className="mb-5 rounded-card border border-line bg-surface px-4 py-3 text-[12.5px] leading-[1.55] text-ink-2">
-        <p><span className="font-semibold text-ink">How your code is handled.</span> Source code is parsed as text and never executed. <span className="font-mono text-[12px]">node_modules</span>, build output, generated files and assets are skipped. Scans are saved in this browser only.</p>
-      </div>
+      <p className="mb-5 flex items-center gap-2 text-[12.5px] text-ink-2" title="node_modules, build output, generated files and assets are skipped.">
+        <ShieldCheck size={15} aria-hidden className="shrink-0 text-ink-3" />Code is read as text, never run. Scans stay in this browser.
+      </p>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <MethodCard icon={<FileArchive size={16} aria-hidden />} title="Upload ZIP" summary="A .zip of the project folder. The archive is read in this browser and is not uploaded anywhere.">
+        <MethodCard icon={<FileArchive size={16} aria-hidden />} title="Upload ZIP" summary="Read in this browser, never uploaded.">
           <input ref={zipInput} type="file" accept=".zip,application/zip,application/x-zip-compressed" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { startZip(e.target.files?.[0]); e.target.value = '' }} />
           {running === 'zip' ? <ProgressPanel progress={progress} onCancel={cancel} /> : (
             <button
@@ -204,7 +204,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
           {done?.method === 'zip' && <DoneNote result={done.result} onOpen={openInventory} />}
         </MethodCard>
 
-        <MethodCard icon={<GitBranch size={16} aria-hidden />} title="GitHub repository" summary="Reads a public repository through GitHub's API, straight from this browser.">
+        <MethodCard icon={<GitBranch size={16} aria-hidden />} title="GitHub repository" summary="Any public repository.">
           {running === 'github' ? <ProgressPanel progress={progress} onCancel={cancel} /> : (
             <form className="flex flex-col gap-2.5" noValidate onSubmit={(e) => { e.preventDefault(); startGithub() }}>
               <Field label="Repository" htmlFor={repoId}>
@@ -232,10 +232,9 @@ export default function SourcesPage({ onNavigate }: PageProps) {
           {errors.github && <ErrorNote id={repoErrorId} message={errors.github} method="github" />}
           {notice?.method === 'github' && <p role="status" className="text-[12.5px] text-ink-2">{notice.text}</p>}
           {done?.method === 'github' && <DoneNote result={done.result} onOpen={openInventory} />}
-          <p className="mt-auto border-t border-line pt-3 text-[12px] leading-[1.5] text-ink-2">Public repositories only. Nothing is sent anywhere except GitHub's own API. For private repositories use the local scanner.</p>
         </MethodCard>
 
-        <MethodCard icon={<Terminal size={16} aria-hidden />} title="Local scanner" summary="Runs on your machine, so private code never leaves it. Only the resulting inventory is imported here.">
+        <MethodCard icon={<Terminal size={16} aria-hidden />} title="Local scanner" summary="For private code. Runs on your machine.">
           <ol className="flex list-decimal flex-col gap-2.5 pl-4 text-[12.5px] leading-[1.5] text-ink-2 marker:font-semibold marker:text-ink">
             <li>In this app's repository run <code className="font-mono text-[11.5px] text-ink">npm run scan-agent:build</code>, then copy <code className="font-mono text-[11.5px] text-ink [overflow-wrap:anywhere]">scanner-agent/dist/dsg-scan.mjs</code> into the project folder. It needs Node.js 18 or later and nothing else.</li>
             <li>
@@ -267,7 +266,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
         {!loaded ? (
           <p role="status" className="rounded-card border border-line bg-surface px-5 py-8 text-center text-[13px] text-ink-2">Loading saved scans</p>
         ) : summaries.length === 0 ? (
-          <EmptyState icon={<FolderSearch size={18} aria-hidden />} title="No scans yet" description="Scans you run appear here, newest first. Use one of the three options above to scan a project." />
+          <EmptyState icon={<FolderSearch size={18} aria-hidden />} title="No scans yet" description="Your scans will show here." />
         ) : (
           <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
             <div className="scrollbar-thin overflow-x-auto" tabIndex={0} role="region" aria-labelledby="cb-history">

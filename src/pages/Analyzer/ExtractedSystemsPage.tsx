@@ -11,7 +11,7 @@ export default function ExtractedSystemsPage({ onNavigate }: { onNavigate: (id: 
   const extracted = systems.filter((s) => s.source?.kind === 'analysis')
   return (
     <>
-      <PageHeader title="Extracted design systems" description="Systems generated from reference analyses. They are ordinary systems: open one to edit tokens, themes and components, and the analysis they came from stays linked." />
+      <PageHeader title="Extracted design systems" description="Systems built from your analyses." />
       {extracted.length === 0 ? (
         <EmptyState icon={<Layers size={18} />} title="Nothing generated yet" description="Open an analysis and use “Generate design system from analysis”. Accepted systems appear here." action={<Button variant="primary" onClick={() => onNavigate('analyses')}>Open analysis history</Button>} />
       ) : (
