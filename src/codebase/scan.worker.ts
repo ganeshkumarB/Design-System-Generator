@@ -9,7 +9,8 @@ import { fetchRaw, fetchTree, type GithubRef } from './github'
 import type { ScanCache, ScanProgress, ScanSource, SourceFile } from './types'
 
 export type ScanRequest =
-  | { type: 'zip'; name: string; buffer: ArrayBuffer; cache?: ScanCache }
+  /** One archive, or several scanned as one codebase: the first keeps its paths, the others sit under their archive name */
+  | { type: 'zip'; archives: Array<{ name: string; buffer: ArrayBuffer }>; cache?: ScanCache }
   | { type: 'github'; repo: GithubRef; cache?: ScanCache }
 
 /** Total source text accepted per scan; beyond this the local scanner is the right tool */
@@ -21,22 +22,43 @@ const MAX_GITHUB_FILES = 3000
 const post = (message: unknown) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(message)
 const progress = (p: ScanProgress) => post({ type: 'progress', progress: p })
 
-async function fromZip(name: string, buffer: ArrayBuffer): Promise<SourceFile[]> {
-  const all = listZip(buffer).filter((e) => !e.directory)
-  const root = commonRoot(all.map((e) => e.path))
-  const wanted = all.filter((e) => { const path = e.path.slice(root.length); return shouldReadPath(path) && e.size <= MAX_FILE_BYTES })
-  if (!wanted.length) throw new Error(`No source files the scanner can read were found in ${name}.`)
-  if (wanted.length > MAX_FILES) throw new Error(`${name} holds ${wanted.length.toLocaleString()} source files. Archives up to ${MAX_FILES.toLocaleString()} files are read in the browser; use the local scanner for this project.`)
-  const total = wanted.reduce((n, e) => n + e.size, 0)
-  if (total > MAX_TOTAL_BYTES) throw new Error(`${name} holds ${Math.round(total / 1048576)} MB of source. Use the local scanner for projects this large.`)
+async function fromZips(archives: Array<{ name: string; buffer: ArrayBuffer }>): Promise<SourceFile[]> {
+  const label = archives.map((a) => a.name).join(' and ')
+  const plans = archives.map((a, index) => {
+    const all = listZip(a.buffer).filter((e) => !e.directory)
+    const root = commonRoot(all.map((e) => e.path))
+    const wanted = all.filter((e) => { const path = e.path.slice(root.length); return shouldReadPath(path) && e.size <= MAX_FILE_BYTES })
+    if (!wanted.length) throw new Error(`No source files the scanner can read were found in ${a.name}.`)
+    return { ...a, root, wanted, mount: index === 0 ? '' : mountName(a.name) }
+  })
+  // A second archive sits in a folder named after it; a clash with the first archive's own folders gets a suffix
+  const taken = new Set(plans[0].wanted.map((e) => e.path.slice(plans[0].root.length).split('/')[0]))
+  for (const p of plans.slice(1)) {
+    let m = p.mount, n = 2
+    while (taken.has(m)) m = `${p.mount}-${n++}`
+    p.mount = m
+    taken.add(m)
+  }
+  const count = plans.reduce((n, p) => n + p.wanted.length, 0)
+  if (count > MAX_FILES) throw new Error(`${label} hold ${count.toLocaleString()} source files. Up to ${MAX_FILES.toLocaleString()} files are read in the browser; use the local scanner for this project.`)
+  const total = plans.reduce((n, p) => n + p.wanted.reduce((m, e) => m + e.size, 0), 0)
+  if (total > MAX_TOTAL_BYTES) throw new Error(`${label} hold ${Math.round(total / 1048576)} MB of source. Use the local scanner for projects this large.`)
   const decoder = new TextDecoder('utf-8')
   const files: SourceFile[] = []
-  for (let i = 0; i < wanted.length; i++) {
-    const path = wanted[i].path.slice(root.length)
-    files.push({ path, content: decoder.decode(await readZipEntry(buffer, wanted[i])) })
-    if (i % 25 === 0) progress({ phase: 'reading', done: i, total: wanted.length, file: path })
+  for (const p of plans) {
+    for (const entry of p.wanted) {
+      const rel = entry.path.slice(p.root.length)
+      const path = p.mount ? `${p.mount}/${rel}` : rel
+      files.push({ path, content: decoder.decode(await readZipEntry(p.buffer, entry)) })
+      if (files.length % 25 === 0) progress({ phase: 'reading', done: files.length, total: count, file: path })
+    }
   }
   return files
+}
+
+/** Folder a second archive is placed in: its file name without `.zip`, safe as a path segment */
+function mountName(name: string): string {
+  return name.replace(/\.zip$/i, '').trim().replace(/[\/\\]+/g, '-') || 'archive'
 }
 
 async function fromGithub(repo: GithubRef): Promise<{ files: SourceFile[]; source: ScanSource; warnings: string[] }> {
@@ -71,8 +93,8 @@ self.onmessage = async (event: MessageEvent<ScanRequest>) => {
     let source: ScanSource
     let warnings: string[] = []
     if (request.type === 'zip') {
-      files = await fromZip(request.name, request.buffer)
-      source = { kind: 'zip', label: request.name.replace(/\.zip$/i, '') }
+      files = await fromZips(request.archives)
+      source = { kind: 'zip', label: request.archives.map((a) => a.name.replace(/\.zip$/i, '')).join(' + ') }
     } else {
       ({ files, source, warnings } = await fromGithub(request.repo))
     }

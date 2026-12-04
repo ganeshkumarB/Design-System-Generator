@@ -386,10 +386,10 @@ export function Recursive({ depth }: { depth: number }) { return depth ? <Recurs
     const { result } = await scan([
       file('package.json', `{ "name": "app", "dependencies": { "react": "19" } }`),
       file('src/ui/Fancy.tsx', `export function Fancy() { return <div>fancy</div> }\n`),
-      file('src/screens/Home.tsx', `import { Fancy } from '@ui/Fancy'\nimport { Gone } from './gone'\nexport default function Home() { return <Fancy><Gone /></Fancy> }\n`),
+      file('src/screens/Home.tsx', `import { Fancy } from '@design/Fancy'\nimport { Gone } from './gone'\nexport default function Home() { return <Fancy><Gone /></Fancy> }\n`),
       file('src/main.tsx', `import Home from './screens/Home'\nrender(<Home />)\n`),
     ])
-    expect(result.unused).toEqual([{ id: 'src/ui/Fancy.tsx#Fancy', confidence: 'medium', reason: 'An import of Fancy from "@ui/Fancy" could not be resolved to a file; it may refer to this component' }])
+    expect(result.unused).toEqual([{ id: 'src/ui/Fancy.tsx#Fancy', confidence: 'medium', reason: 'An import of Fancy from "@design/Fancy" could not be resolved to a file; it may refer to this component' }])
     expect(result.warnings.join('\n')).toMatch(/2 import sources could not be matched/)
   })
 })

@@ -52,14 +52,23 @@ function run(prepare: () => Promise<{ request: ScanRequest; transfer: Transferab
   }
 }
 
-export function scanZip(file: File, onProgress: (p: ScanProgress) => void): IngestHandle {
+/**
+ * Scans one archive, or several as one codebase (an app and the shared library it imports).
+ * The largest archive keeps its paths, so re-imports of the app still line up; the others sit in a folder named after them.
+ */
+export function scanZip(input: File | File[], onProgress: (p: ScanProgress) => void): IngestHandle {
+  // The largest archive is taken as the app; libraries are usually smaller
+  const files = (Array.isArray(input) ? [...input] : [input]).sort((a, b) => b.size - a.size)
   return run(async () => {
-    if (!/\.zip$/i.test(file.name) && file.type !== 'application/zip' && file.type !== 'application/x-zip-compressed') throw new Error('Choose a .zip archive of the project.')
-    if (file.size > MAX_ZIP_BYTES) throw new Error(`This archive is ${Math.round(file.size / 1048576)} MB. Archives up to ${MAX_ZIP_BYTES / 1048576} MB are read in the browser; remove node_modules and build output before compressing, or use the local scanner.`)
-    onProgress({ phase: 'reading', done: 0, total: 0, file: file.name })
-    const buffer = await file.arrayBuffer()
-    const cache = await codebaseStore.cacheFor({ kind: 'zip', label: file.name.replace(/\.zip$/i, '') })
-    return { request: { type: 'zip', name: file.name, buffer, cache }, transfer: [buffer] }
+    if (!files.length) throw new Error('Choose a .zip archive of the project.')
+    for (const file of files) {
+      if (!/\.zip$/i.test(file.name) && file.type !== 'application/zip' && file.type !== 'application/x-zip-compressed') throw new Error(`"${file.name}" is not a .zip archive.`)
+      if (file.size > MAX_ZIP_BYTES) throw new Error(`${file.name} is ${Math.round(file.size / 1048576)} MB. Archives up to ${MAX_ZIP_BYTES / 1048576} MB are read in the browser; remove node_modules and build output before compressing, or use the local scanner.`)
+    }
+    onProgress({ phase: 'reading', done: 0, total: 0, file: files.map((f) => f.name).join(', ') })
+    const archives = await Promise.all(files.map(async (f) => ({ name: f.name, buffer: await f.arrayBuffer() })))
+    const cache = await codebaseStore.cacheFor({ kind: 'zip', label: files.map((f) => f.name.replace(/\.zip$/i, '')).join(' + ') })
+    return { request: { type: 'zip', archives, cache }, transfer: archives.map((a) => a.buffer) }
   }, onProgress)
 }
 

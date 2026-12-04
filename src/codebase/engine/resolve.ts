@@ -49,6 +49,8 @@ export class Resolver {
   private configsByDir = new Map<string, AliasConfig[]>()
   private packages = new Map<string, { dir: string; entries: string[] }>()
   private srcRoots: string[] = []
+  /** Folder name → every folder with that name, shortest path first */
+  private dirsByName = new Map<string, string[]>()
   private cache = new Map<string, Resolution>()
   /** Directories whose package.json or config marks a Next.js app */
   readonly nextRoots: string[] = []
@@ -70,6 +72,16 @@ export class Resolver {
       if (/^next\.config\.(js|mjs|cjs|ts|mts)$/.test(basename(p))) this.nextRoots.push(dirname(p))
     }
     this.srcRoots = [...dirs].sort((a, b) => b.length - a.length)
+    for (const p of this.files) {
+      const parts = p.split('/')
+      for (let i = 1; i < parts.length; i++) {
+        const name = parts[i - 1]
+        const list = this.dirsByName.get(name) ?? []
+        const dir = parts.slice(0, i).join('/')
+        if (!list.includes(dir)) { list.push(dir); this.dirsByName.set(name, list) }
+      }
+    }
+    for (const list of this.dirsByName.values()) list.sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
     const byPath = new Map(configs.map((c) => [c.path, c]))
     for (const c of configs) {
       const base = basename(c.path)
@@ -213,6 +225,15 @@ export class Resolver {
         if (hit) { this.conventionHits++; return { kind: 'file', path: hit } }
       }
       return { kind: 'missing' }
+    }
+    // A bundler alias the scan cannot read (`@packages/utils` from a webpack config): a folder named after the
+    // scope, in this codebase or a library archive scanned with it. Only for names no package.json declares.
+    const scoped = /^@([\w.-]+)\/(.+)$/.exec(spec)
+    if (scoped && this.hasPackageJson && !this.declaredDeps.has(pkgName)) {
+      for (const dir of this.dirsByName.get(scoped[1]) ?? []) {
+        const hit = this.tryFile(joinPath(dir, scoped[2]))
+        if (hit && hit !== fromFile) { this.conventionHits++; return { kind: 'file', path: hit } }
+      }
     }
     // Bare specifier that is really a project path (`src/components/Button`, `components/Button` with an implicit baseUrl)
     const first = spec.split('/')[0]

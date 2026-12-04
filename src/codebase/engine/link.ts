@@ -585,7 +585,7 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
     warnings.push(`${unresolvedSources.size} import source${unresolvedSources.size === 1 ? '' : 's'} could not be matched to a scanned file or a declared dependency (${sample}${unresolvedSources.size > 5 ? ', …' : ''}); usages through them are not counted.`)
   }
   if (resolver.conventionHits) {
-    warnings.push('Some imports were resolved by convention ("@/…" or bare project paths mapped to the source folder) because no tsconfig/jsconfig paths entry matched them.')
+    warnings.push('Some imports were resolved by convention ("@/…", bare project paths mapped to the source folder, or "@name/…" mapped to a folder called name) because no tsconfig/jsconfig paths entry matched them.')
   }
   return { components: product.map((c) => c.out), modules: moduleList, duplicates: dup.groups, unused, a11y, warnings, tokens: tokensOf(files), packages: packagesOf(configs) }
 }

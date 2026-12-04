@@ -139,10 +139,13 @@ export default function SourcesPage({ onNavigate }: PageProps) {
     setProgress(null)
   }
 
-  const startZip = (file: File | undefined) => {
-    if (!file) return
-    if (!/\.zip$/i.test(file.name) && !/zip/i.test(file.type)) { setDone(null); setErrors((e) => ({ ...e, zip: `"${file.name}" is not a ZIP archive.` })); return }
-    run('zip', () => scanZip(file, setProgress))
+  /** One archive, or an app with the library archives it imports, scanned as one codebase */
+  const startZip = (list: FileList | null | undefined) => {
+    const files = [...(list ?? [])]
+    if (!files.length) return
+    const bad = files.find((f) => !/\.zip$/i.test(f.name) && !/zip/i.test(f.type))
+    if (bad) { setDone(null); setErrors((e) => ({ ...e, zip: `"${bad.name}" is not a ZIP archive.` })); return }
+    run('zip', () => scanZip(files, setProgress))
   }
   const parsedRepo = repo.trim() ? parseGithubInput(repo.trim()) : null
   const startGithub = () => {
@@ -185,7 +188,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <MethodCard icon={<FileArchive size={16} aria-hidden />} title="Upload ZIP" summary="Read in this browser, never uploaded.">
-          <input ref={zipInput} type="file" accept=".zip,application/zip,application/x-zip-compressed" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { startZip(e.target.files?.[0]); e.target.value = '' }} />
+          <input ref={zipInput} type="file" accept=".zip,application/zip,application/x-zip-compressed" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { startZip(e.target.files); e.target.value = '' }} />
           {running === 'zip' ? <ProgressPanel progress={progress} onCancel={cancel} /> : (
             <button
               type="button"
@@ -193,17 +196,18 @@ export default function SourcesPage({ onNavigate }: PageProps) {
               onClick={() => zipInput.current?.click()}
               onDragOver={(e) => { e.preventDefault(); if (!running) setDragging(true) }}
               onDragLeave={() => setDragging(false)}
-              onDrop={(e) => { e.preventDefault(); setDragging(false); if (!running) startZip(e.dataTransfer.files?.[0]) }}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); if (!running) startZip(e.dataTransfer.files) }}
               className={cx(
                 'flex min-h-[112px] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed px-4 py-5 text-center motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                 dragging ? 'border-accent-500 bg-accent-50' : 'border-line-strong bg-surface-2 hover:border-accent-300 hover:bg-accent-50',
               )}
             >
               <Upload size={18} aria-hidden className="text-ink-3" />
-              <span className="text-[13px] font-semibold text-ink">Choose a ZIP file</span>
-              <span className="text-[12px] text-ink-2">or drop it here</span>
+              <span className="text-[13px] font-semibold text-ink">Choose ZIP files</span>
+              <span className="text-[12px] text-ink-2">or drop them here</span>
             </button>
           )}
+          {running !== 'zip' && <p className="text-[12px] text-ink-3">To include a shared library, select its ZIP together with the app's. They are scanned as one codebase; the smaller archive's files go in a folder named after it.</p>}
           {errors.zip && <ErrorNote message={errors.zip} method="zip" />}
           {notice?.method === 'zip' && <p role="status" className="text-[12.5px] text-ink-2">{notice.text}</p>}
           {done?.method === 'zip' && <DoneNote result={done.result} onOpen={openInventory} onGenerate={() => void generate(done.result)} generating={generating === done.result.id} />}

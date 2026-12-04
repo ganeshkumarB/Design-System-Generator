@@ -358,3 +358,28 @@ describe('empty scan description', () => {
     expect(emptyScanDescription({ unsupported: [], stats: { ...stats, parsedFiles: 3 } })).toMatch(/no React or Vue components were recognised/)
   })
 })
+
+describe('an app scanned with its shared library', () => {
+  const files = [
+    file('package.json', JSON.stringify({ name: 'portal', dependencies: { vue: '^2.7.0', '@vue/composition-api': '1.0.0' } })),
+    file('src/App.vue', `<template><div><SharedButton /></div></template>
+<script>
+import SharedButton from '@packages/ui/SharedButton.vue'
+import api from '@vue/composition-api'
+export default { name: 'App', components: { SharedButton } }
+</script>
+`),
+    file('zrepository/packages/ui/SharedButton.vue', `<template><button class="btn"><slot /></button></template>
+<script>
+export default { name: 'SharedButton' }
+</script>
+`),
+  ]
+
+  it('maps an alias the scan cannot read to a folder of that name, and leaves declared packages alone', async () => {
+    const { result } = await scan(files)
+    const shared = comp(result, 'zrepository/packages/ui/SharedButton.vue#SharedButton')
+    expect(shared.usages.map((u) => u.file)).toEqual(['src/App.vue'])
+    expect(result.warnings.some((w) => w.includes('"@name/…" mapped to a folder'))).toBe(true)
+  })
+})
