@@ -6,7 +6,7 @@
  * system's imported components. Product code is read from the scan only and never run.
  */
 import type { DesignSystem, GeneratorInput, ImportedComponent, RadiusToken, TokenSource } from '../types/designSystem'
-import type { ScanResult } from './types'
+import type { CodeToken, ScanResult } from './types'
 import { DEFAULT_INPUT, generateDesignSystem } from '../engine/generator'
 import { completeShadowScale } from '../engine/shadowScale'
 import { colourHex, detectComponents, lengthPx, mapValue, tokenIndex } from '../engine/componentDetect'
@@ -26,6 +26,34 @@ const MAX_SOURCES = 5
 
 const count = <T,>(items: T[]) => { const m = new Map<T, number>(); for (const i of items) m.set(i, (m.get(i) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]) }
 
+/** Definitions that apply to the light, default theme */
+const GLOBAL_SELECTOR = /^(|:root|html|:host|body|\[data-theme=["']?light["']?\]|\.light|:root\.light)$/i
+const DARK = /dark|night/i
+const BRAND_NAME = /(primary|brand)/i
+/** Names that describe a surface, text or a part rather than the brand colour itself */
+const NOT_BRAND = /(bg|background|text|font|border|logo|icon|page|hover|active|inactive|disabled|focus|shadow|light|dark|muted|subtle|placeholder|img|gradient)/i
+
+/**
+ * The variable that holds the brand colour, scored rather than taken by first match: large
+ * codebases define dozens of "primary" and "brand" variables for seasonal themes, dark mode,
+ * page backgrounds and text. Favours variables defined for the default theme, named for the
+ * brand colour itself, and used widely across components.
+ */
+export function pickBrandToken(scan: ScanResult): { token: CodeToken; hex: string; uses: number } | undefined {
+  const uses = new Map<string, number>()
+  for (const c of scan.components) for (const r of c.tokenRefs) if (r.kind === 'css-var' || r.kind === 'theme-path') uses.set(r.value, (uses.get(r.value) ?? 0) + r.count)
+  let best: { token: CodeToken; hex: string; uses: number; score: number } | undefined
+  for (const t of scan.tokens ?? []) {
+    if (!/(primary|brand|accent)/i.test(t.name) || DARK.test(t.selector)) continue
+    const hex = colourHex(t.value)
+    if (!hex || hueOf(hex) === 'neutral') continue
+    const n = uses.get(t.name) ?? 0
+    const score = (GLOBAL_SELECTOR.test(t.selector.trim()) ? 3 : -2) + (BRAND_NAME.test(t.name) ? 3 : 1) + (NOT_BRAND.test(t.name.replace(/^--|^\$/, '')) ? -4 : 0) + 2 * Math.log2(1 + n)
+    if (!best || score > best.score) best = { token: t, hex, uses: n, score }
+  }
+  return best && best.score > 0 ? { token: best.token, hex: best.hex, uses: best.uses } : undefined
+}
+
 export function buildSystemFromScan(scan: ScanResult, opts: { now?: string; input?: Partial<GeneratorInput> } = {}): ImportResult {
   const now = opts.now ?? new Date().toISOString()
   const notes: string[] = []
@@ -35,7 +63,8 @@ export function buildSystemFromScan(scan: ScanResult, opts: { now?: string; inpu
 
   // Brand colours: a variable named for the brand, then what primary buttons are painted with, then the most used colour
   const colourHexes = byFamily('color').map((v) => colourHex(v.value)).filter((h): h is string => !!h && hueOf(h) !== 'neutral')
-  const named = (scan.tokens ?? []).filter((t) => /(primary|brand|accent)/i.test(t.name)).map((t) => colourHex(t.value)).find((h) => h && hueOf(h) !== 'neutral')
+  const brand = pickBrandToken(scan)
+  const named = brand?.hex
   const buttonFill = scan.components
     .filter((c) => classes.get(c.id)?.kind === 'Button')
     .map((c) => c.style?.decls.base?.['background-color']?.[0] ?? c.style?.decls.base?.background?.[0])
@@ -45,6 +74,9 @@ export function buildSystemFromScan(scan: ScanResult, opts: { now?: string; inpu
   const primary = named ?? buttonFill ?? ranked[0]
   const secondary = primary ? ranked.find((h) => hueOf(h) !== hueOf(primary)) : undefined
   if (!primary) notes.push('No brand colour was found in the code, so the default primary colour is used.')
+  else if (brand) notes.push(`Primary colour ${brand.hex} is ${brand.token.name} (${brand.token.file.split('/').pop()}), used ${brand.uses} ${brand.uses === 1 ? 'time' : 'times'}.`)
+  else if (primary === buttonFill) notes.push(`Primary colour ${primary} is the fill of the primary button; no brand variable was found.`)
+  else notes.push(`Primary colour ${primary} is the most used colour; no brand variable or button fill was found.`)
 
   const input: GeneratorInput = {
     ...DEFAULT_INPUT,

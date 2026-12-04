@@ -85,3 +85,21 @@ describe('codebase import', () => {
     expect(ds.input.primaryColor).toBe('#2563eb')
   })
 })
+
+describe('brand colour', () => {
+  it('prefers the widely used default-theme brand variable over the first name that matches', async () => {
+    const files = [
+      { path: 'src/styles/seasonal.less', content: '.sr-vars() { --app-sr-accent-color: #896327; }' },
+      { path: 'src/styles/dark.css', content: ':root.appdark { --app-primary-theme-color: #297ACC; }' },
+      { path: 'src/styles/vars.css', content: ':root { --app-primary-theme-color: #0080ff; --app-primary-text-color: #ff0000; --app-brand-active-bg: #eefbf3; }' },
+      { path: 'src/components/Chip.css', content: '.chip { background-color: var(--app-primary-theme-color); border-radius: 4px; } .chip:hover { color: var(--app-primary-theme-color); }' },
+      { path: 'src/components/Chip.tsx', content: "import './Chip.css'\nexport function Chip({ label }: { label: string }) { return <span className=\"chip\">{label}</span> }\n" },
+      { path: 'src/components/Link.css', content: '.lnk { color: var(--app-primary-theme-color); }' },
+      { path: 'src/components/Link.tsx', content: "import './Link.css'\nexport function Link({ href }: { href: string }) { return <a className=\"lnk\" href={href}>x</a> }\n" },
+    ]
+    const s = (await scanFiles(files, { source: { kind: 'sample', label: 'brand' } })).result
+    const { system, notes } = buildSystemFromScan(s, { now: '2026-12-04T00:00:00.000Z' })
+    expect(system.input.primaryColor?.toLowerCase()).toBe('#0080ff')
+    expect(notes.join(' ')).toMatch(/--app-primary-theme-color/)
+  })
+})
