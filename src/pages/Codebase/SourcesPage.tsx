@@ -9,6 +9,7 @@ import { cx } from '../../utils/format'
 import { AGENT_COMMAND, importAgentScan, parseGithubInput, scanGithub, scanZip, type IngestHandle } from './deps'
 import { SOURCE_KIND_LABEL, formatDateTime, formatDuration, plural } from './helpers'
 import { CB_ROUTE } from './routes'
+import { useGenerateSystem } from './useGenerateSystem'
 
 type Method = 'zip' | 'github' | 'agent'
 const PHASE_LABEL: Record<ScanProgress['phase'], string> = { reading: 'Reading files', parsing: 'Parsing source', linking: 'Linking usages between files', done: 'Saving the scan' }
@@ -28,12 +29,15 @@ function ErrorNote({ id, message, method }: { id?: string; message: string; meth
   )
 }
 
-function DoneNote({ result, onOpen }: { result: ScanResult; onOpen: () => void }) {
+function DoneNote({ result, onOpen, onGenerate, generating }: { result: ScanResult; onOpen: () => void; onGenerate: () => void; generating: boolean }) {
   return (
     <div role="status" className="rounded-[12px] border border-lime-200 bg-lime-100 px-3 py-2.5 text-[12.5px] leading-[1.5] text-lime-800">
       <p className="font-semibold">Scan complete: {plural(result.stats.components, 'component')} in {plural(result.stats.parsedFiles, 'file')}.</p>
       {result.stats.cachedFiles > 0 && <p>{plural(result.stats.cachedFiles, 'unchanged file')} reused from the previous scan.</p>}
-      <Button size="xs" variant="primary" className="mt-2" onClick={onOpen}>Open inventory</Button>
+      <span className="mt-2 flex flex-wrap gap-1.5">
+        <Button size="xs" variant="primary" onClick={onOpen}>Open inventory</Button>
+        <Button size="xs" loading={generating} onClick={onGenerate}>Generate system</Button>
+      </span>
     </div>
   )
 }
@@ -89,6 +93,7 @@ function MethodCard({ icon, title, summary, children }: { icon: ReactNode; title
 export default function SourcesPage({ onNavigate }: PageProps) {
   const { summaries, activeId, loaded } = useScans()
   const { toast } = useToast()
+  const { generate, busy: generating } = useGenerateSystem(onNavigate)
   const zipInput = useRef<HTMLInputElement>(null)
   const agentInput = useRef<HTMLInputElement>(null)
   const repoId = useId()
@@ -201,7 +206,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
           )}
           {errors.zip && <ErrorNote message={errors.zip} method="zip" />}
           {notice?.method === 'zip' && <p role="status" className="text-[12.5px] text-ink-2">{notice.text}</p>}
-          {done?.method === 'zip' && <DoneNote result={done.result} onOpen={openInventory} />}
+          {done?.method === 'zip' && <DoneNote result={done.result} onOpen={openInventory} onGenerate={() => void generate(done.result)} generating={generating === done.result.id} />}
         </MethodCard>
 
         <MethodCard icon={<GitBranch size={16} aria-hidden />} title="GitHub repository" summary="Any public repository.">
@@ -231,7 +236,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
           )}
           {errors.github && <ErrorNote id={repoErrorId} message={errors.github} method="github" />}
           {notice?.method === 'github' && <p role="status" className="text-[12.5px] text-ink-2">{notice.text}</p>}
-          {done?.method === 'github' && <DoneNote result={done.result} onOpen={openInventory} />}
+          {done?.method === 'github' && <DoneNote result={done.result} onOpen={openInventory} onGenerate={() => void generate(done.result)} generating={generating === done.result.id} />}
         </MethodCard>
 
         <MethodCard icon={<Terminal size={16} aria-hidden />} title="Local scanner" summary="For private code. Runs on your machine.">
@@ -253,7 +258,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
             </li>
           </ol>
           {errors.agent && <ErrorNote message={errors.agent} method="agent" />}
-          {done?.method === 'agent' && <DoneNote result={done.result} onOpen={openInventory} />}
+          {done?.method === 'agent' && <DoneNote result={done.result} onOpen={openInventory} onGenerate={() => void generate(done.result)} generating={generating === done.result.id} />}
         </MethodCard>
       </div>
       {running && running !== 'agent' && <p className="mt-2 text-[12px] text-ink-2">One scan runs at a time. The other options are available again when this scan finishes or is cancelled.</p>}
@@ -304,6 +309,7 @@ export default function SourcesPage({ onNavigate }: PageProps) {
                         <td className="px-4 py-2">
                           <span className="flex items-center justify-end gap-1.5">
                             <Button size="xs" onClick={() => view(s)} aria-label={`View ${s.source.label}, scanned ${formatDateTime(s.createdAt)}`}>View</Button>
+                            <Button size="xs" loading={generating === s.id} disabled={!!generating && generating !== s.id} onClick={() => void generate(s.id)} aria-label={`Generate a design system from ${s.source.label}, scanned ${formatDateTime(s.createdAt)}`}>Generate system</Button>
                             <Button size="xs" variant="ghost" icon={<Trash2 size={12} aria-hidden />} onClick={() => setDeleting(s)} aria-label={`Delete ${s.source.label}, scanned ${formatDateTime(s.createdAt)}`}>Delete</Button>
                           </span>
                         </td>

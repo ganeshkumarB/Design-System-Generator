@@ -240,6 +240,7 @@ const StoreContext = createContext<StoreApi | null>(null)
 
 function describeOrigin(system: DesignSystem): string {
   if (system.source?.kind === 'analysis') return `Generated from the analysis of ${system.source.reference}`
+  if (system.origin?.kind === 'codebase') return `Generated from the codebase ${system.origin.source}`
   if (system.meta?.templateId) return 'Created from a template'
   switch (system.input.mode) {
     case 'prompt': return 'Generated from a prompt'

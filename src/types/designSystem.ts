@@ -87,6 +87,8 @@ export interface ShadowToken {
   name: string
   /** CSS box-shadow value */
   value: string
+  /** True when the step was made up to complete the scale rather than found in imported code */
+  generated?: boolean
 }
 
 export interface NamedSize {
@@ -249,6 +251,93 @@ export interface DesignSystem {
   source?: { kind: 'analysis'; analysisId: string; reference: string; createdAt: string }
   /** Workspace bookkeeping. Optional so systems saved before the workspace existed load unchanged. */
   meta?: ProjectMeta
+  /** Set when the system was generated from a scanned product codebase */
+  origin?: CodebaseOrigin
+  /** Token path → the source lines its value was read from (codebase imports only) */
+  provenance?: Record<string, TokenSource[]>
+  /** Product components found in an imported codebase (codebase imports only) */
+  components?: ImportedComponent[]
+}
+
+/** A line of product source a token or component was read from */
+export interface TokenSource { file: string; line?: number }
+
+export interface CodebaseOrigin {
+  kind: 'codebase'
+  /** The scan the system was built from */
+  scanId: string
+  /** Scan source label: repository, archive or folder name */
+  source: string
+  /** Every scanned file with its content hash, so a later scan can be diffed against the import */
+  files: Array<{ name: string; hash: string }>
+  importedAt: string
+}
+
+export type ImportedStatus = 'ready' | 'review' | 'replaced'
+export type ImportedStateId = 'hover' | 'focus' | 'disabled' | 'loading' | 'empty'
+export type ComponentSlotKey = 'background' | 'text' | 'border' | 'hover' | 'padding' | 'radius' | 'shadow' | 'font-size'
+
+/**
+ * One visual property of an imported component. Its value lives in `componentTokens` under `token`,
+ * so editing it changes the CSS and JSON exports; `detected` is what the import set, for "Reset to detected".
+ */
+export interface ComponentSlot {
+  key: ComponentSlotKey
+  /** Component token path, e.g. `invoice-table.background` */
+  token: string
+  /** Value at import: a `{token}` alias when the code value matched a system token, otherwise the literal */
+  detected: string
+  /** The value as written in the code */
+  raw: string
+  source?: TokenSource
+}
+
+export interface ImportedState {
+  state: ImportedStateId
+  /** Styles or props for this state were found in the code */
+  found: boolean
+}
+
+export interface ComponentReplacement {
+  kind: 'library' | 'system' | 'manual'
+  /** Library component id, `systemId:componentId`, or the pasted file name */
+  ref: string
+  name: string
+  /** Where the replacement came from, e.g. "Built-in library" or a system name */
+  from: string
+  /** Product prop → replacement prop, or null when the replacement has no equivalent */
+  propMap: Record<string, string | null>
+  /** Pasted or uploaded source for a manual replacement; parsed, never run */
+  code?: string
+  at: string
+}
+
+export interface ImportedComponent {
+  /** Slug, unique within the system; also the component token prefix */
+  id: string
+  name: string
+  /** Id of the scanned component (`file#name`) */
+  scanId: string
+  sourceFile: string
+  line: number
+  /** Library component it matches (`text-input`, `table`…), or null for a Custom component */
+  catalogType: string | null
+  /** Classifier kind, e.g. "Button", "Tabs"; kept for Custom components too */
+  kind?: string
+  propNames: string[]
+  variants: Array<{ prop: string; values: string[] }>
+  states: ImportedState[]
+  slots: ComponentSlot[]
+  /** Files that use the component, and the route modules among them (screens) */
+  usage: { count: number; files: string[]; screens: string[] }
+  status: ImportedStatus
+  /** Why the component needs review, in plain language */
+  reasons: string[]
+  /** Set after a replace; holds the component as it was so the replace can be undone */
+  replacement?: ComponentReplacement
+  replacedFrom?: Omit<ImportedComponent, 'replacedFrom' | 'replacement'>
+  /** Slot values before the replace, restored on undo */
+  replacedTokens?: Array<{ name: string; value: string }>
 }
 
 export type ProjectStatus = 'draft' | 'in-review' | 'published'

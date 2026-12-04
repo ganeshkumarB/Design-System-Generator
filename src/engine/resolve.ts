@@ -147,7 +147,13 @@ export function flattenTokens(ds: DesignSystem, theme: Theme): FlatToken[] {
   for (const b of ds.borders ?? []) push(`border.${b.id}`, `${b.value}px`, `${b.value}px`, 'border', 'Borders')
   for (const o of ds.opacity ?? []) push(`opacity.${o.id}`, String(o.value), String(o.value), 'opacity', 'Opacity')
   for (const z of ds.zIndex ?? []) push(`z.${z.id}`, String(z.value), String(z.value), 'zIndex', 'Z-index')
-  for (const c of ds.componentTokens ?? []) push(c.name, c.value, resolveAlias(ds, theme, c.value) ?? c.value, 'dimension', `Component · ${c.name.split('.')[0]}`)
+  for (const c of ds.componentTokens ?? []) {
+    const resolved = resolveAlias(ds, theme, c.value) ?? c.value
+    // Imported component tokens (`component.<id>.<slot>`) hold colours and shadows as well as sizes
+    const type: FlatToken['type'] = /^(#|rgb|hsl|oklch)/i.test(resolved) || /^(transparent|currentcolor)$/i.test(resolved) ? 'color' : /\b\d+(\.\d+)?px\s+-?\d+(\.\d+)?px\b/.test(resolved) && /shadow/.test(c.name) ? 'shadow' : 'dimension'
+    const group = c.name.startsWith('component.') ? `Component · ${c.name.split('.')[1]}` : `Component · ${c.name.split('.')[0]}`
+    push(c.name, c.value, resolved, type, group)
+  }
   for (const c of ds.customTokens ?? []) push(c.name, c.value, resolveAlias(ds, theme, c.value) ?? c.value, c.type, `Custom · ${c.category}`)
   return out
 }
