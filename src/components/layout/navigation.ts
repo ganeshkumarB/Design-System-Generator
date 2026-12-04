@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Archive, Blend, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, LayoutTemplate, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SquareCode, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
+import { Archive, Blend, CopyCheck, Diff, FileChartColumn, GitPullRequestArrow, HeartPulse, ListChecks, MessagesSquare, Radar, ShieldCheck, Tags, Combine, Copy, FolderGit2, GitFork, Grid3x3, Network, Rows3, GalleryHorizontalEnd, Accessibility, Activity, ArrowLeftRight, FolderCog, House, Settings, SwatchBook, Blocks, BookOpen, Boxes, Braces, Brain, Code2, Component, Database, FileCode2, FileInput, FileJson2, FileOutput, FlaskConical, Gauge, GitCompareArrows, Globe, History, ImageUp, Layers, LayoutDashboard, Library, Package, Palette, PenTool, Ruler, ScanSearch, ScrollText, Sparkles, SquareCode, SunMoon, Type, Variable, Wand2, Wind } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 
 export interface NavItem {
@@ -73,7 +73,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'cg-gallery', label: 'Discovery Gallery', icon: GalleryHorizontalEnd, description: 'Browse rendered component styles, then customize one', section: 'Component Generator' },
       { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens' },
       { id: 'cg-library', label: 'My Components', icon: Library, description: 'Saved custom components' },
-      { id: 'cg-templates', label: 'Component Templates', icon: LayoutTemplate, description: 'Start from a template' },
       { id: 'cg-composition', label: 'Composition Builder', icon: Boxes, description: 'Combine components into larger ones' },
       { id: 'cg-export', label: 'Code Export', icon: FileOutput, description: 'React, CSS and HTML for custom components' },
     ],
