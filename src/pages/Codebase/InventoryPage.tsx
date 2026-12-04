@@ -15,6 +15,12 @@ import { sourceKey } from '../../codebase/store'
 import { CheckFilter, Chip, FilePath, Pager, ScanBar, ScanGate, StatusBadge, type HeaderText } from './codebaseUi'
 import { inventoryCsv, inventoryJson, inventoryMarkdown } from './deps'
 import { KIND_LABEL, NO_FILTERS, emptyScanDescription, STATUS_LABEL, activeFilterCount, defaultDir, elementList, exportLabel, fileStem, filterComponents, moduleName, pageSlice, plural, sortComponents, variantSummary, type InventoryFilters, type ScanIndex, type SortKey, type SortState } from './helpers'
+import { ComponentThumb } from './ComponentThumb'
+import { useDsStyle } from '../../components/common/DsPreview'
+import { useDesignSystem } from '../../store/designSystemStore'
+import { useFontLoader } from '../../hooks/useFontLoader'
+import type { CSSProperties } from 'react'
+import type { DesignSystem } from '../../types/designSystem'
 import { readInventoryView, writeInventoryView, type CodebaseContext, type InventoryView } from './useCodebase'
 
 const HEADER: HeaderText = {
@@ -56,10 +62,13 @@ function ModulesCell({ c, index }: { c: ScannedComponent; index: ScanIndex }) {
   )
 }
 
-function InventoryTable({ rows, index, classes, sort, onSort, onOpen, selectedId }: { rows: ScannedComponent[]; index: ScanIndex; classes: Map<string, Classification>; sort: SortState; onSort: (k: SortKey) => void; onOpen: (id: string) => void; selectedId: string | null }) {
+/** The active system, scoped once for every thumbnail on the page */
+interface ThumbContext { ds: DesignSystem; vars: CSSProperties }
+
+function InventoryTable({ rows, index, classes, sort, onSort, onOpen, selectedId, thumb }: { rows: ScannedComponent[]; index: ScanIndex; classes: Map<string, Classification>; sort: SortState; onSort: (k: SortKey) => void; onOpen: (id: string) => void; selectedId: string | null; thumb: ThumbContext }) {
   return (
     <div className="scrollbar-thin max-h-[calc(100vh-200px)] min-h-[240px] overflow-auto" tabIndex={0} role="region" aria-label="Component inventory table">
-      <table className="w-full min-w-[1680px] table-fixed border-separate border-spacing-0 text-left text-[12.5px]">
+      <table className="w-full min-w-[1808px] table-fixed border-separate border-spacing-0 text-left text-[12.5px]">
         <caption className="sr-only">Components in the scan. Column headers sort the table.</caption>
         <thead>
           <tr>
@@ -84,7 +93,9 @@ function InventoryTable({ rows, index, classes, sort, onSort, onOpen, selectedId
                   </button>
                 </th>
               )
-            })}
+            }).flatMap((th, i) => (i === 0 ? [th, (
+              <th key="preview" scope="col" title="Approximation: the matching library component drawn with the styles found in the code" className="sticky top-0 z-20 w-[136px] border-b border-line bg-surface-2 px-3 text-[11.5px] font-semibold text-ink-2">Preview</th>
+            )] : [th]))}
           </tr>
         </thead>
         <tbody>
@@ -99,6 +110,12 @@ function InventoryTable({ rows, index, classes, sort, onSort, onOpen, selectedId
                     {c.name}
                   </button>
                 </th>
+                <td className={cx(cell, 'py-1')}>
+                  {/* Mouse shortcut to the details; the name is the keyboard and screen reader route */}
+                  <div aria-hidden onClick={() => onOpen(c.id)} className="w-fit cursor-pointer rounded-[6px] hover:ring-2 hover:ring-accent-200">
+                    <ComponentThumb c={c} k={classes.get(c.id)} ds={thumb.ds} vars={thumb.vars} />
+                  </div>
+                </td>
                 <td className={cell}><CategoryBadge k={classes.get(c.id)} /></td>
                 <td className={cell}><FilePath path={c.file} max={34} className="block truncate" /></td>
                 <td className={cx(cell, 'text-ink-2')}>{KIND_LABEL[c.kind]}</td>
@@ -119,11 +136,14 @@ function InventoryTable({ rows, index, classes, sort, onSort, onOpen, selectedId
   )
 }
 
-function GalleryCard({ c, index, k, onOpen }: { c: ScannedComponent; index: ScanIndex; k: Classification | undefined; onOpen: (id: string) => void }) {
+function GalleryCard({ c, index, k, onOpen, thumb }: { c: ScannedComponent; index: ScanIndex; k: Classification | undefined; onOpen: (id: string) => void; thumb: ThumbContext }) {
   const elements = elementList(c)
   const modules = c.modules.map((m) => moduleName(index, m))
   return (
     <li className="flex min-w-0 flex-col rounded-card border border-line bg-surface p-4 shadow-card">
+      <div aria-hidden onClick={() => onOpen(c.id)} className="mb-3 cursor-pointer rounded-[6px] hover:ring-2 hover:ring-accent-200">
+        <ComponentThumb c={c} k={k} ds={thumb.ds} vars={thumb.vars} size="card" />
+      </div>
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 text-[13.5px] font-semibold leading-5">
           <button type="button" onClick={() => onOpen(c.id)} className="block max-w-full truncate rounded-[4px] text-left text-ink underline decoration-line-strong underline-offset-2 hover:text-accent-800 hover:decoration-accent-600" title={`Open details for ${c.name}`}>{c.name}</button>
@@ -211,6 +231,10 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
   const detected = useMemo(() => classifyScan(scan), [scan])
   const overrides = useCategoryOverrides(sourceKey(scan))
   const classes = useMemo(() => withOverrides(detected, overrides), [detected, overrides])
+  const { active } = useDesignSystem()
+  const thumbVars = useDsStyle(active)
+  useFontLoader(active.typography)
+  const thumb = useMemo(() => ({ ds: active, vars: thumbVars }), [active, thumbVars])
   const counts = useMemo(() => categoryCounts(classes), [classes])
   const iconIds = useMemo(() => new Set([...classes].filter(([, k]) => k.category === 'icon').map(([id]) => id)), [classes])
   const [sort, setSort] = useState<SortState>({ key: 'usages', dir: 'desc' })
@@ -309,7 +333,7 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
         <EmptyState icon={<SearchX size={18} aria-hidden />} title="No component matches these filters" description="Try a shorter search or remove a filter." action={<Button size="sm" onClick={() => { setFilters(NO_FILTERS); setPage(1) }}>Clear filters</Button>} />
       ) : view === 'table' ? (
         <section aria-describedby={resultId} aria-busy={stale} className={cx('overflow-hidden rounded-card border border-line bg-surface shadow-card', stale && 'opacity-70')}>
-          <InventoryTable key={slice.page} rows={slice.items} index={index} classes={classes} sort={sort} onSort={onSort} onOpen={setSelectedId} selectedId={selectedId} />
+          <InventoryTable key={slice.page} rows={slice.items} index={index} classes={classes} sort={sort} onSort={onSort} onOpen={setSelectedId} selectedId={selectedId} thumb={thumb} />
           <Pager {...slice} total={sorted.length} noun="Inventory" onPage={setPage} />
         </section>
       ) : (
@@ -319,7 +343,7 @@ function InventoryBody({ scan, index, summaries, onGo }: CodebaseContext & { onG
             <span>Summaries are built from source code. Components are not rendered because the app never runs your code.</span>
           </p>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {slice.items.map((c) => <GalleryCard key={c.id} c={c} index={index} k={classes.get(c.id)} onOpen={setSelectedId} />)}
+            {slice.items.map((c) => <GalleryCard key={c.id} c={c} index={index} k={classes.get(c.id)} onOpen={setSelectedId} thumb={thumb} />)}
           </ul>
           <div className="mt-3 overflow-hidden rounded-card border border-line bg-surface [&>nav]:border-t-0"><Pager {...slice} total={sorted.length} noun="Gallery" onPage={setPage} /></div>
         </section>

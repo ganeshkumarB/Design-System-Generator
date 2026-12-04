@@ -86,7 +86,7 @@ export function foundStates(c: ScannedComponent): Record<ImportedStateId, boolea
 
 // ── Values onto tokens ───────────────────────────────────────────────────────
 
-const SLOT_PROPS: Record<ComponentSlotKey, Array<[StyleState, string]>> = {
+export const SLOT_PROPS: Record<ComponentSlotKey, Array<[StyleState, string]>> = {
   background: [['base', 'background-color'], ['base', 'background']],
   text: [['base', 'color']],
   border: [['base', 'border-color'], ['base', 'border']],
