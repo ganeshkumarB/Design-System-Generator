@@ -21,10 +21,32 @@ export function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"])\/\/[^\n]*/g, (m, lead: string) => lead + ' '.repeat(m.length - lead.length))
 }
 
-function combine(parent: string, child: string): string {
+/** Selector list split on top-level commas (not those inside `:is(a, b)` or `[x="a,b"]`) */
+export function splitSelectors(list: string): string[] {
+  const out: string[] = []
+  let depth = 0, from = 0
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i]
+    if (c === '(' || c === '[') depth++
+    else if ((c === ')' || c === ']') && depth > 0) depth--
+    else if (c === ',' && depth === 0) { out.push(list.slice(from, i).trim()); from = i + 1 }
+  }
+  out.push(list.slice(from).trim())
+  return out.filter(Boolean)
+}
+
+/** Nested selectors flattened: every child is combined with every parent (`.a, .b { .c, &:hover {} }` → four selectors) */
+export function combine(parent: string, child: string): string {
   if (!parent) return child
-  if (child.includes('&')) return child.replace(/&/g, parent)
-  return `${parent} ${child}`
+  const parents = splitSelectors(parent)
+  const out: string[] = []
+  for (const c of splitSelectors(child)) {
+    for (const p of parents) {
+      if (out.length >= 64) break
+      out.push(c.includes('&') ? c.replace(/&/g, p) : `${p} ${c}`)
+    }
+  }
+  return out.join(', ')
 }
 
 /** Brace-matching rule reader for CSS, SCSS and Less: nested selectors are flattened, `&` is substituted */
@@ -190,12 +212,15 @@ function lineAt(starts: number[], offset: number): number {
 }
 
 /** Class rules and variable definitions of a stylesheet. `defs` lists every definition, theme overrides under other selectors included. */
-export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRules; vars: Record<string, string>; defs: VarDef[] } {
+export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRules; vars: Record<string, string>; defs: VarDef[]; bare: string[] } {
   const clean = stripComments(src)
   const rules: ClassRules = {}
   const vars: Record<string, string> = {}
   const rootVars: Record<string, string> = {}
   const defs: VarDef[] = []
+  /** Keys with a rule of their own (`.siq-btn {…}`), not only inside another selector (`.popup .siq-btn {…}`) */
+  const bare = new Set<string>()
+  const inContext: ClassRules = {}
   const starts = [0]
   for (let i = 0; i < clean.length; i++) if (clean.charCodeAt(i) === 10) starts.push(i + 1)
   const defLine = (name: string, from: number): number => {
@@ -206,7 +231,7 @@ export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRule
   let parsed: Rule[]
   try { parsed = parseRules(clean) } catch { parsed = [] }
   for (const rule of parsed) {
-    for (const raw of rule.selector.split(',')) {
+    for (const raw of splitSelectors(rule.selector)) {
       const sel = raw.trim()
       for (const d of rule.decls) {
         if (!d.prop.startsWith('--')) continue
@@ -223,10 +248,15 @@ export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRule
       if (!Object.hasOwn(rules, key)) { if (keys >= MAX_RULE_KEYS) continue; keys++; rules[key] = {} }
       // Dark-theme overrides and error states are not the component's default look
       if (notDefaultLook(sel, compound)) continue
+      // A rule only inside another selector (`.line-input .field`) is kept apart: it counts only when the class has no rule of its own
+      const own = sel === compound
+      if (own) bare.add(key)
+      const target = own ? rules[key] : (Object.hasOwn(inContext, key) ? inContext[key] : (inContext[key] = {}))
       const state = stateOf(compound)
-      for (const d of rule.decls) if (!d.prop.startsWith('--')) addDecl(rules[key], state, d.prop, d.value)
+      for (const d of rule.decls) if (!d.prop.startsWith('--')) addDecl(target, state, d.prop, d.value)
     }
   }
+  for (const [k, decls] of Object.entries(inContext)) if (!bare.has(k) && Object.hasOwn(rules, k)) mergeDecls(rules[k], decls)
   for (const k of Object.keys(rules)) if (!declCount(rules[k])) delete rules[k]
   // SCSS variables at the top level: `$radius-md: 6px;`
   for (const m of clean.matchAll(/^\s*\$([\w-]+)\s*:\s*([^;{}]+);/gm)) {
@@ -234,7 +264,7 @@ export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRule
     if (!Object.hasOwn(vars, `$${m[1]}`)) vars[`$${m[1]}`] = value
     if (defs.length < MAX_VAR_DEFS) defs.push({ name: `$${m[1]}`, value, selector: '', line: defLine(`$${m[1]}`, m.index ?? 0) })
   }
-  return { rules, vars: { ...vars, ...rootVars }, defs }
+  return { rules, vars: { ...vars, ...rootVars }, defs, bare: [...bare].filter((k) => Object.hasOwn(rules, k)) }
 }
 
 /** Declarations of a styled-components or emotion template: top-level ones are the base state, `&:hover {…}` and the like set the others */

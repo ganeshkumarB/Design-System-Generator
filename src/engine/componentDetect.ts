@@ -130,12 +130,23 @@ export function isOwnValue(c: ScannedComponent, state: StyleState, prop: string,
 export function ownSlotValue(c: ScannedComponent, key: ComponentSlotKey): { state: StyleState; prop: string; raw: string } | undefined {
   // When the scan knows the outermost element, only rules that style it count: an inner list or icon is not the component's surface
   const root = c.style?.root ? new Set(c.style.root) : undefined
-  for (const [state, prop] of SLOT_PROPS[key]) {
-    // On the root a shared class is the component's look (a codebase styled with global LESS); elsewhere it is not trusted
-    const raw = c.style?.decls[state]?.[prop]?.find((v) => (root ? root.has(styleKey(state, prop, v)) : isOwnValue(c, state, prop, v)) && usableSlotValue(key, v))
-    if (raw) return { state, prop, raw }
+  // A root that is only a wrapper leaves the look to its direct children (the field inside `<div class="input-wrapper">`)
+  const near = new Set(c.style?.near ?? [])
+  const pick = (slot: ComponentSlotKey, allowed: (state: StyleState, prop: string, v: string) => boolean) => {
+    for (const [state, prop] of SLOT_PROPS[slot]) {
+      const raw = c.style?.decls[state]?.[prop]?.find((v) => allowed(state, prop, v) && usableSlotValue(slot, v))
+      if (raw) return { state, prop, raw }
+    }
+    return undefined
   }
-  return undefined
+  // On the root a shared class is the component's look (a codebase styled with global LESS); elsewhere it is not trusted
+  if (!root) return pick(key, (state, prop, v) => isOwnValue(c, state, prop, v))
+  const onRoot = (state: StyleState, prop: string, v: string) => root.has(styleKey(state, prop, v))
+  const fromRoot = pick(key, onRoot)
+  if (fromRoot || !near.size) return fromRoot
+  // Children stand in only for a root that is a pure wrapper; a root with a surface of its own is not mixed with its children
+  const wrapper = ![...SURFACE_SLOTS].some((slot) => pick(slot, onRoot))
+  return wrapper ? pick(key, (state, prop, v) => near.has(styleKey(state, prop, v))) : undefined
 }
 
 /** Slots found in a component's own styles; text unreadable on the detected background is dropped, as it most likely belongs to another element */

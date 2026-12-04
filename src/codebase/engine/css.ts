@@ -35,6 +35,7 @@ export function analyzeStyles(file: SourceFile): FileAnalysis {
   out.tokens = bagToRefs(bag)
   const facts = stylesheetFacts(file.content)
   if (Object.keys(facts.rules).length) out.classRules = facts.rules
+  if (facts.bare.length) out.classRulesBare = facts.bare
   if (Object.keys(facts.vars).length) out.customProps = facts.vars
   if (facts.defs.length) out.tokenDefs = facts.defs
 

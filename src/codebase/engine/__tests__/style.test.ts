@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notDefaultLook, stateOf, stylesheetFacts, templateDecls, utilityDecl } from '../style'
+import { combine, notDefaultLook, stateOf, stylesheetFacts, templateDecls, utilityDecl } from '../style'
 import { comp, file, scan } from './helpers'
 import { catalogTypeOf, ownSlotValue } from '../../../engine/componentDetect'
 
@@ -300,5 +300,84 @@ export default { name: 'AutoComplete' }
     expect(ownSlotValue(a, 'background')?.raw).toBe('#fff')
     expect(ownSlotValue(a, 'border')?.raw).toBe('1px solid #e8e8e8')
     expect(ownSlotValue(a, 'radius')?.raw).toBe('4px')
+  })
+})
+
+describe('nested selector lists', () => {
+  it('combines every child with every parent, so an override in context stays in context', () => {
+    expect(combine('.a, .b', '.c, &:hover')).toBe('.a .c, .b .c, .a:hover, .b:hover')
+    const f = stylesheetFacts(`.btn { background: blue; }
+.popup { .btn, .btn:hover { background: grey; } }
+.chip { color: red; }
+.panel .tag { color: green; }`)
+    expect(f.rules.btn.base?.['background-color']).toEqual(['blue'])
+    expect(f.rules.btn.hover).toBeUndefined()
+    expect(f.bare).toEqual(expect.arrayContaining(['btn', 'chip']))
+    expect(f.bare).not.toContain('tag')
+    // A class styled only in context still has those values
+    expect(f.rules.tag.base?.color).toEqual(['green'])
+  })
+})
+
+describe('classes that come from props, computed properties and wrapper children', () => {
+  const files = [
+    file('package.json', JSON.stringify({ name: 'portal', dependencies: { vue: '^2.7.0' } })),
+    file('src/styles/style.less', `.siq-btn { background-color: #0080ff; border-radius: 4px; }
+.popup .siq-btn { background-color: #8d9398; }
+.modal .siq-btn { background-color: #8d9398; }
+.sheet .siq-btn { background-color: #8d9398; }
+.drawer .siq-btn { background-color: #8d9398; }
+`),
+    file('src/components/ButtonComponent.vue', `<template>
+  <div :class="[className, { 'btn-disabled': isDisabled }]"><span>{{ content }}</span></div>
+</template>
+<script>
+export default { name: 'ButtonComponent', props: { className: { type: String, default: 'siq-btn' }, isDisabled: Boolean, content: String } }
+</script>
+`),
+    file('src/components/InputComponent.vue', `<template>
+  <div class="input-wrapper">
+    <slot name="pre" />
+    <div :class="[containerClass]"><input /></div>
+    <div class="emoji-cont">:)</div>
+  </div>
+</template>
+<script>
+export default {
+  name: 'InputComponent',
+  props: { hasError: Boolean },
+  computed: {
+    containerClass() {
+      let list = ['input-container']
+      if (this.hasError) list.push('input-error')
+      return list
+    }
+  }
+}
+</script>
+<style scoped>
+.input-wrapper { line-height: 1; }
+.input-container { background-color: #ffffff; border: 1px solid #d6d6d6; border-radius: 4px; }
+.input-error { border-color: #cc3939; }
+.emoji-cont { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.line-input .input-container { border-radius: 0; }
+</style>
+`),
+  ]
+
+  it('reads the class a prop defaults to, and its plain rule over overrides elsewhere', async () => {
+    const { result } = await scan(files)
+    const b = comp(result, 'src/components/ButtonComponent.vue#ButtonComponent')
+    expect(ownSlotValue(b, 'background')?.raw).toBe('#0080ff')
+    expect(ownSlotValue(b, 'radius')?.raw).toBe('4px')
+  })
+
+  it('takes a wrapper’s first classed child as the surface, with classes a computed property always returns', async () => {
+    const { result } = await scan(files)
+    const i = comp(result, 'src/components/InputComponent.vue#InputComponent')
+    expect(ownSlotValue(i, 'background')?.raw).toBe('#ffffff')
+    expect(ownSlotValue(i, 'border')?.raw).toBe('1px solid #d6d6d6')
+    expect(ownSlotValue(i, 'radius')?.raw).toBe('4px')
+    expect(ownSlotValue(i, 'shadow')).toBeUndefined()
   })
 })

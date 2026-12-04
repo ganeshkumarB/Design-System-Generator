@@ -8,18 +8,25 @@ import { styleKey, type DeclValues, type ResolvedStyle, type StateDecls, type St
 import type { StyleFacts } from './analysis'
 import { addDecl, mergeDecls, utilityDecl, type ClassRules } from './style'
 
-export interface Sheet { path: string; rules?: ClassRules; vars?: Record<string, string> }
+export interface Sheet { path: string; rules?: ClassRules; vars?: Record<string, string>; /** Keys with a rule of their own, not only inside another selector */ bare?: string[] }
 
 /** Class rules of every stylesheet in the scan, indexed by each class a rule key needs */
 export class StyleIndex {
   private byClass = new Map<string, Array<{ sheet: Sheet; key: string }>>()
   private keyFiles = new Map<string, number>()
+  /** Files defining a key with a rule of its own; where any does, rules that only style it inside another selector are overrides */
+  private bareFiles = new Map<string, number>()
+  private bareKeys = new Map<Sheet, Set<string>>()
   private vars = new Map<string, string>()
   readonly utilities: boolean
 
   constructor(sheets: Sheet[], utilities: boolean) {
     this.utilities = utilities
     for (const sheet of [...sheets].sort((a, b) => (a.path < b.path ? -1 : 1))) {
+      if (sheet.bare?.length) {
+        this.bareKeys.set(sheet, new Set(sheet.bare))
+        for (const key of sheet.bare) this.bareFiles.set(key, (this.bareFiles.get(key) ?? 0) + 1)
+      }
       for (const key of Object.keys(sheet.rules ?? {})) {
         this.keyFiles.set(key, (this.keyFiles.get(key) ?? 0) + 1)
         for (const cls of key.split('.')) {
@@ -40,7 +47,9 @@ export class StyleIndex {
     const seen = new Set<string>()
     const consider = (hit: { sheet: Sheet; key: string }) => {
       const id = `${hit.sheet.path}\n${hit.key}`
-      if (seen.has(id) || skip.has(hit.sheet.path) || (this.keyFiles.get(hit.key) ?? 0) > 3) return
+      if (seen.has(id) || skip.has(hit.sheet.path)) return
+      const bare = this.bareFiles.get(hit.key)
+      if (bare ? !this.bareKeys.get(hit.sheet)?.has(hit.key) || bare > 3 : (this.keyFiles.get(hit.key) ?? 0) > 3) return
       seen.add(id)
       if (keyMatches(hit.key, classes, prefixes)) out.push(hit)
     }
@@ -115,11 +124,15 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   const rootClasses = facts.rootClasses ? new Set(facts.rootClasses) : undefined
   /** Raw value keys from rules whose classes are all on the outermost element */
   const rootRaw = new Set<string>()
-  const onRoot = (key: string) => !!rootClasses && key.split('.').every((c) => rootClasses.has(c) || [...rootClasses].some((r) => r.endsWith('-') && r.length > 1 && c.startsWith(r)))
+  const nearClasses = facts.nearClasses ? new Set(facts.nearClasses) : undefined
+  const nearRaw = new Set<string>()
+  const within = (set: Set<string> | undefined, key: string) => !!set && key.split('.').every((c) => set.has(c) || [...set].some((r) => r.endsWith('-') && r.length > 1 && c.startsWith(r)))
+  const onRoot = (key: string) => within(rootClasses, key)
   for (const [prop, values] of Object.entries(facts.rootInline ?? {})) for (const v of values) rootRaw.add(styleKey('base', prop, v.trim()))
   const markRoot = (key: string, rule: StateDecls) => {
-    if (!onRoot(key)) return
-    for (const [state, bucket] of Object.entries(rule) as Array<[StyleState, DeclValues | undefined]>) for (const [prop, values] of Object.entries(bucket ?? {})) for (const v of values) rootRaw.add(styleKey(state, prop, v))
+    const target = onRoot(key) ? rootRaw : within(nearClasses, key) ? nearRaw : undefined
+    if (!target) return
+    for (const [state, bucket] of Object.entries(rule) as Array<[StyleState, DeclValues | undefined]>) for (const [prop, values] of Object.entries(bucket ?? {})) for (const v of values) target.add(styleKey(state, prop, v))
   }
   const applyRules = (sheet: Sheet, kind: StyleSourceKind, keyFilter?: (key: string) => boolean) => {
     for (const [key, rule] of Object.entries(sheet.rules ?? {})) {
@@ -180,6 +193,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   const resolve = resolver([facts.ownVars, ...imported.map((s) => s.vars), ...Object.values(modules).map((s) => s.vars)], index)
   const outOrigins: Record<string, number> = {}
   const root = new Set<string>()
+  const near = new Set<string>()
   const viaToken: Record<string, string> = {}
   for (const [state, bucket] of Object.entries(decls) as Array<[StyleState, DeclValues | undefined]>) {
     if (!bucket) continue
@@ -192,6 +206,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
         const o = origins.get(styleKey(state, prop, raw))
         if (o !== undefined && !Object.hasOwn(outOrigins, k)) outOrigins[k] = o
         if (rootRaw.has(styleKey(state, prop, raw))) root.add(k)
+        if (nearRaw.has(styleKey(state, prop, raw))) near.add(k)
         const tok = TOKEN_IN_VALUE.exec(raw)
         if (tok && !Object.hasOwn(viaToken, k)) viaToken[k] = tok[1] ?? `$${tok[2]}`
       }
@@ -207,6 +222,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   if (Object.keys(outOrigins).length) out.origins = outOrigins
   if (Object.keys(viaToken).length) out.viaToken = viaToken
   if (rootClasses) out.root = [...root]
+  if (near.size) out.near = [...near]
   return out
 }
 

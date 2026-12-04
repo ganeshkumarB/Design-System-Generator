@@ -146,6 +146,38 @@ function classTokens(attr: Attr, bag: TokenBag, names: Set<string>): void {
 /** Elements that wrap the real root without rendering one */
 const ROOT_WRAPPERS = new Set(['template', 'transition', 'transition-group', 'keep-alive', 'slot'])
 
+/** Names read in a `:class` binding (`[className, { on: x }]` → className, x); matched against prop names later, so keywords and locals are harmless */
+function classIdents(attr: Attr, out: Set<string>): void {
+  if (attr.name === 'class' || !attr.value) return
+  const code = attr.value.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, ' ').replace(/[{,]\s*[A-Za-z_$][\w$-]*\s*:/g, ' ')
+  for (const m of code.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) out.add(m[0])
+}
+
+/**
+ * Class names a computed property or method returns: `containerClass() { return ['input-container'] }`.
+ * Only quoted strings that read as class lists are taken; the body is never run.
+ */
+function returnedClasses(script: string, name: string): string[] {
+  const def = new RegExp(`(?:^|[\\s,{])${name.replace(/\$/g, '\\$')}\\s*(?:\\([^)]*\\)|:\\s*function\\s*\\([^)]*\\)|:\\s*\\([^)]*\\)\\s*=>)\\s*\\{`).exec(script)
+  if (!def) return []
+  let depth = 0, i = def.index + def[0].length - 1
+  const start = i
+  for (; i < script.length; i++) {
+    if (script[i] === '{') depth++
+    else if (script[i] === '}' && --depth === 0) break
+  }
+  // Classes added under a condition (`if (hasError) list.push('input-error')`) are states, not the default look
+  const full = script.slice(start, i).replace(/\/\/[^\n]*/g, '')
+  const cut = full.search(/\bif\s*\(|\?|&&|\|\||\.push\(|\bswitch\b/)
+  const body = cut < 0 ? full : full.slice(0, cut)
+  const out: string[] = []
+  for (const m of body.matchAll(/'([^'\n]*)'|"([^"\n]*)"/g)) {
+    const text = (m[1] ?? m[2] ?? '').trim()
+    if (/^-?[A-Za-z_][\w-]*(\s+-?[A-Za-z_][\w-]*)*$/.test(text)) out.push(...text.split(/\s+/))
+  }
+  return out.slice(0, 30)
+}
+
 const VUE_SEMANTIC = new Set(['aria-modal', 'aria-haspopup', 'aria-expanded', 'aria-selected', 'aria-current', 'aria-pressed', 'aria-checked', 'aria-controls', 'href', '@click', 'v-on:click'])
 
 export function analyzeVue(file: SourceFile): FileAnalysis {
@@ -363,6 +395,14 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   /** Classes on the outermost element: the one whose styles are the component's own look */
   let rootClasses: Set<string> | undefined
   const rootInline: StateDecls = {}
+  const classProps = new Set<string>()
+  let rootClassProps: Set<string> | undefined
+  /** Classes on the outermost element's direct children: the field inside a wrapper `<div>` */
+  const nearClasses = new Set<string>()
+  const nearClassProps = new Set<string>()
+  let nearTaken = false
+  /** Open elements; true for those that count as a level (wrappers such as <template> do not) */
+  const open: boolean[] = []
   const semantics = new Set<string>()
   const inline: StateDecls = {}
   const sig: string[] = []
@@ -374,21 +414,28 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
     else if (typeof template.attrs.src === 'string') note(`The template is loaded from ${template.attrs.src} and is not read here`, true)
     else {
       walkTemplate(src, template.start, template.end, (e) => {
-        if (e.type === 'close') { if (!VOID.has(e.name.toLowerCase())) sig.push(')'); return }
+        if (e.type === 'close') { if (!VOID.has(e.name.toLowerCase())) { sig.push(')'); open.pop() } return }
         const { tag } = e
         const lower = tag.name.toLowerCase()
-        const open = !tag.selfClosing && !VOID.has(lower)
-        sig.push(open ? `${lower}(` : lower)
+        const isOpen = !tag.selfClosing && !VOID.has(lower)
+        sig.push(isOpen ? `${lower}(` : lower)
+        const level = open.filter(Boolean).length
+        // Only the first classed child: the field inside a wrapper, not the popups and icons beside it
+        if (rootClasses && level === 1 && !nearTaken && !ROOT_WRAPPERS.has(lower)) {
+          for (const a of tag.attrs) if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') { nearTaken = true; classTokens(a, new Map(), nearClasses); classIdents(a, nearClassProps) }
+        }
+        if (isOpen) open.push(!ROOT_WRAPPERS.has(lower))
         tagCount++
         if (!rootClasses && !ROOT_WRAPPERS.has(lower)) {
           rootClasses = new Set()
+          rootClassProps = new Set()
           for (const a of tag.attrs) {
-            if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') classTokens(a, new Map(), rootClasses)
+            if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') { classTokens(a, new Map(), rootClasses); classIdents(a, rootClassProps) }
             else if (a.name === 'style' && a.value) for (const decl of a.value.split(';')) { const i = decl.indexOf(':'); if (i > 0) addDecl(rootInline, 'base', decl.slice(0, i), decl.slice(i + 1)) }
           }
         }
         for (const a of tag.attrs) {
-          if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') classTokens(a, tokens, classNames)
+          if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') { classTokens(a, tokens, classNames); classIdents(a, classProps) }
           else if ((a.name === 'style' || a.name === ':style') && a.value) {
             collectCssVars(a.value, tokens); collectHex(a.value, tokens)
             if (a.name === 'style') for (const decl of a.value.split(';')) { const i = decl.indexOf(':'); if (i > 0) addDecl(inline, 'base', decl.slice(0, i), decl.slice(i + 1)) }
@@ -495,8 +542,21 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   const style: StyleFacts = { classes: [...classNames].slice(0, 120) }
   if (Object.keys(inline).length) style.inline = inline.base ?? {}
   if (Object.keys(ownRules).length) style.ownRules = ownRules
+  // Classes a computed property or method returns count where its name is bound
+  for (const name of classProps) {
+    const found = returnedClasses(scriptSrc, name)
+    if (!found.length) continue
+    addClasses(classNames, found.join(' '))
+    if (rootClassProps?.has(name)) for (const c of found) rootClasses?.add(c)
+    if (nearClassProps.has(name)) for (const c of found) nearClasses.add(c)
+  }
+  style.classes = [...classNames].slice(0, 120)
   if (rootClasses) style.rootClasses = [...rootClasses].slice(0, 40)
+  if (nearClasses.size) style.nearClasses = [...nearClasses].slice(0, 40)
+  if (nearClassProps.size) style.nearClassProps = [...nearClassProps].slice(0, 20)
   if (rootInline.base) style.rootInline = rootInline.base
+  if (classProps.size) style.classProps = [...classProps].slice(0, 40)
+  if (rootClassProps?.size) style.rootClassProps = [...rootClassProps].slice(0, 20)
   if (Object.keys(ownVars).length) style.ownVars = ownVars
   if (tokenDefs.length) out.tokenDefs = tokenDefs
   if (src.includes('@deprecated')) {
@@ -509,7 +569,7 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
     }
     if (dep) comp.deprecated = dep
   }
-  if (style.classes.length || style.inline || style.ownRules) comp.style = style
+  if (style.classes.length || style.inline || style.ownRules || style.classProps) comp.style = style
   if (semantics.size) comp.semantics = [...semantics].sort()
   // Another component can mix in or extend this one by importing its default export, which is bound to compName
   if (out.vueOptions && defaultLocalName && out.vueOptions[defaultLocalName] && defaultLocalName !== compName) {

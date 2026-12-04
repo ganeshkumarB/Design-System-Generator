@@ -6,7 +6,7 @@
 import type {
   CodeA11yFinding, CodeToken, DuplicateGroup, ModuleInfo, PackageDependency, PropInfo, ScannedComponent, UnusedComponent, UsageSite, VariantInfo,
 } from '../types'
-import type { ComponentAnalysis, FileAnalysis, ImportRecord, JsxUse } from './analysis'
+import type { ComponentAnalysis, FileAnalysis, ImportRecord, JsxUse, StyleFacts } from './analysis'
 import { findDuplicates, type DupInput } from './duplicates'
 import { moduleOf, type ModuleRef } from './modules'
 import { mergeRefs } from './react/tokens'
@@ -370,7 +370,7 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
 
   // ── Props and variants that live in other files; style files ─────────────────
   const sheets: Sheet[] = []
-  for (const f of files) if (!f.isTest && (f.analysis.classRules || f.analysis.customProps)) sheets.push({ path: f.path, rules: f.analysis.classRules, vars: f.analysis.customProps })
+  for (const f of files) if (!f.isTest && (f.analysis.classRules || f.analysis.customProps)) sheets.push({ path: f.path, rules: f.analysis.classRules, vars: f.analysis.customProps, bare: f.analysis.classRulesBare })
   const sheetByPath = new Map(sheets.map((s) => [s.path, s]))
   const UTILITY_DEPS = ['tailwindcss', '@tailwindcss/vite', '@tailwindcss/postcss', 'unocss', '@unocss/vite', 'windicss', 'twind']
   const styleIndex = new StyleIndex(sheets, !resolver.hasPackageJson || UTILITY_DEPS.some((d) => resolver.declaredDeps.has(d)))
@@ -437,7 +437,7 @@ export function link(files: LinkFile[], configs: ConfigFile[]): LinkResult {
       const sheet = r.kind === 'file' ? sheetByPath.get(r.path) : undefined
       if (sheet) imported.push(sheet)
     }
-    const style = resolveStyle(comp.a.style, comp.file.path, imported, moduleSheets, styleIndex)
+    const style = resolveStyle(withPropClasses(comp.a.style, out.props), comp.file.path, imported, moduleSheets, styleIndex)
     if (style) out.style = style
     if (comp.a.semantics?.length) out.semantics = [...comp.a.semantics]
     if (comp.a.deprecated) out.deprecated = comp.a.deprecated
@@ -606,4 +606,27 @@ function fileSystemRoute(path: string, nextRoot: string | undefined): string | u
     return '/' + p
   }
   return undefined
+}
+
+/**
+ * Classes a component gets from its own props: `:class="[className]"` with `className` defaulting to
+ * `'siq-btn'` renders `siq-btn`. Mixin props count, as they are merged by now.
+ */
+function withPropClasses(facts: StyleFacts | undefined, props: PropInfo[]): StyleFacts | undefined {
+  if (!facts?.classProps?.length) return facts
+  const defaults = (names: string[] | undefined) => (names ?? []).flatMap((n) => {
+    const d = props.find((p) => p.name === n)?.defaultValue?.trim()
+    const m = d ? /^(['"`])([\w\s-]*)\1$/.exec(d) : null
+    return m ? m[2].split(/\s+/).filter(Boolean) : []
+  })
+  const all = defaults(facts.classProps)
+  if (!all.length) return facts
+  const root = defaults(facts.rootClassProps)
+  const near = defaults(facts.nearClassProps)
+  return {
+    ...facts,
+    classes: [...new Set([...facts.classes, ...all])],
+    ...(facts.rootClasses ? { rootClasses: [...new Set([...facts.rootClasses, ...root])] } : {}),
+    ...(near.length ? { nearClasses: [...new Set([...(facts.nearClasses ?? []), ...near])] } : {}),
+  }
 }

@@ -6,7 +6,7 @@ import type { A11ySeverity, AnalysisStatus, ComponentKind, DeclValues, Language,
 import type { ClassRules, VarDef } from './style'
 
 /** Bump when the shape or the extraction rules change, so stale cache entries are re-parsed */
-export const ANALYSIS_VERSION = 9
+export const ANALYSIS_VERSION = 15
 
 /** One JSX element (or equivalent render edge) whose tag is a binding rather than an HTML element */
 export interface JsxUse {
@@ -114,6 +114,12 @@ export interface StyleFacts {
   rootClasses?: string[]
   /** Vue: the outermost element's static style attribute */
   rootInline?: DeclValues
+  /** Vue: names read in `:class` bindings, and those on the outermost element; a prop among them adds its default classes */
+  classProps?: string[]
+  rootClassProps?: string[]
+  /** Vue: classes on the outermost element's direct children, and names bound there; used when the root is only a wrapper */
+  nearClasses?: string[]
+  nearClassProps?: string[]
 }
 
 /** A Vue options object (a component definition or a mixin) as other files see it, for mixin merging */
@@ -164,6 +170,8 @@ export interface FileAnalysis {
   registrations?: Array<{ name: string; local: string; line: number }>
   /** Stylesheets: class rules by the class names they select, and `--var` / `$var` definitions */
   classRules?: ClassRules
+  /** Keys of `classRules` that have a rule of their own, not only inside another selector */
+  classRulesBare?: string[]
   customProps?: Record<string, string>
   /** Every variable definition in the file with its selector and line (stylesheets and Vue <style> blocks) */
   tokenDefs?: VarDef[]

@@ -101,6 +101,8 @@ export interface ResolvedStyle {
   viaToken?: Record<string, string>
   /** Values from rules that style the outermost element (`state|prop|value`); absent when the root is not known */
   root?: string[]
+  /** Values from rules that style the outermost element's direct children, used for slots the root does not style */
+  near?: string[]
 }
 
 /** Key of one value in `ResolvedStyle.decls`, used by `origins` and `viaToken` */
