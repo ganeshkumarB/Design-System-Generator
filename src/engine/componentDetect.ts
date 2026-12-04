@@ -8,13 +8,14 @@
  * twin, values off the scales, no library match) is listed as a reason for review.
  */
 import type { ComponentSlot, ComponentSlotKey, ComponentToken, DesignSystem, ImportedComponent, ImportedState, ImportedStateId, TokenSource } from '../types/designSystem'
-import type { ScanResult, ScannedComponent, StyleState } from '../codebase/types'
+import { styleKey, type ScanResult, type ScannedComponent, type StyleState } from '../codebase/types'
 import { classifyScan, type Classification } from '../codebase/classify'
 import { inferRole, nameWords, type ComponentRole } from '../codebase/intelligence'
 import { componentValues } from '../governance/collect'
 import { CLOSE_COLOUR, colourInShorthand, labDistance, normaliseShadow, parseColour, parseLength, splitOutside, TAILWIND_TEXT, toLab } from '../governance/values'
 import { TAILWIND_HEX } from '../codebase/tailwindPalette'
 import { getTheme, resolveTokenValue } from './resolve'
+import { contrastRatio } from './color'
 
 // ── Catalog matching ─────────────────────────────────────────────────────────
 
@@ -54,6 +55,8 @@ export function catalogTypeOf(c: Pick<ScannedComponent, 'name' | 'elements'>, k:
   const role = byKind ? undefined : inferRole(c)?.role
   const id = byKind ?? (role ? ROLE_TO_CATALOG[role] : undefined)
   if (!id) return null
+  // The progress role covers spinners and loaders too, and the library has no spinner: a bar would misdraw them
+  if (id === 'progress-bar' && !byKind && nameWords(c.name).some((w) => /^(spinner|spin|loader|loading)$/.test(w))) return null
   return id === 'primary-button' ? buttonVariant(c.name) : id
 }
 
@@ -97,6 +100,53 @@ export const SLOT_PROPS: Record<ComponentSlotKey, Array<[StyleState, string]>> =
   'font-size': [['base', 'font-size']],
 }
 export const SLOT_ORDER: ComponentSlotKey[] = ['background', 'text', 'border', 'hover', 'padding', 'radius', 'shadow', 'font-size']
+
+const PLAIN_LENGTH = /^-?\d*\.?\d+(px|rem|em)?( -?\d*\.?\d+(px|rem|em)?){0,3}$/
+
+/**
+ * Whether a value can stand for a slot: a colour for colour slots, a plain length (or a Tailwind
+ * utility) for sizes, a shadow. Unresolved variables, images, gradients and percentages are
+ * left out: they say little about the component and draw badly (a 50% radius makes an input an oval).
+ */
+export function usableSlotValue(key: ComponentSlotKey, raw: string): boolean {
+  const v = raw.trim()
+  if (/var\(|url\(|gradient\(|\$|@/.test(v)) return false
+  if (COLOUR_SLOTS.has(key)) return !!colourHex(v)
+  if (key === 'shadow' || v.startsWith('tw:')) return true
+  return PLAIN_LENGTH.test(v)
+}
+
+/**
+ * Values from shared global utility classes (`.posrel`, `.clr8`, an icon's background) describe
+ * whichever inner element uses them, not the component, so only the component's own styles, the
+ * stylesheets it imports and inline styles count.
+ */
+export function isOwnValue(c: ScannedComponent, state: StyleState, prop: string, value: string): boolean {
+  const at = c.style?.origins?.[styleKey(state, prop, value)]
+  return at === undefined || c.style?.sources[at]?.kind !== 'global-class'
+}
+
+/** The component's own value for a slot, from the first property that has a usable one */
+export function ownSlotValue(c: ScannedComponent, key: ComponentSlotKey): { state: StyleState; prop: string; raw: string } | undefined {
+  // When the scan knows the outermost element, only rules that style it count: an inner list or icon is not the component's surface
+  const root = c.style?.root ? new Set(c.style.root) : undefined
+  for (const [state, prop] of SLOT_PROPS[key]) {
+    const raw = c.style?.decls[state]?.[prop]?.find((v) => (!root || root.has(styleKey(state, prop, v))) && isOwnValue(c, state, prop, v) && usableSlotValue(key, v))
+    if (raw) return { state, prop, raw }
+  }
+  return undefined
+}
+
+/** Slots found in a component's own styles; text unreadable on the detected background is dropped, as it most likely belongs to another element */
+export function ownSlotValues(c: ScannedComponent): Array<{ key: ComponentSlotKey; state: StyleState; prop: string; raw: string }> {
+  const out = SLOT_ORDER.flatMap((key) => { const v = ownSlotValue(c, key); return v ? [{ key, ...v }] : [] })
+  const bg = out.find((v) => v.key === 'background'), text = out.find((v) => v.key === 'text')
+  const bgHex = bg && colourHex(bg.raw), textHex = text && colourHex(text.raw)
+  return bgHex && textHex && contrastRatio(textHex, bgHex) < 3 ? out.filter((v) => v.key !== 'text') : out
+}
+
+/** Slots that describe a component's surface; padding or font size alone would draw the system's own component */
+export const SURFACE_SLOTS = new Set<ComponentSlotKey>(['background', 'text', 'border', 'radius', 'shadow'])
 export const SLOT_LABEL: Record<ComponentSlotKey, string> = { background: 'Background', text: 'Text', border: 'Border', hover: 'Hover background', padding: 'Padding', radius: 'Radius', shadow: 'Shadow', 'font-size': 'Font size' }
 const COLOUR_SLOTS = new Set<ComponentSlotKey>(['background', 'text', 'border', 'hover'])
 /** Semantic groups preferred for each colour slot when two tokens are equally close */
@@ -230,7 +280,9 @@ export function detectComponents(scan: ScanResult, ds: DesignSystem, classes: Ma
     for (let n = 2; used.has(id); n++) id = `${slug(c.name)}-${n}`
     used.add(id)
     const k = classes.get(c.id)
-    const catalogType = catalogTypeOf(c, k)
+    // A low-confidence category is a guess; matching it to a library component would claim more than the code says
+    const guess = !!k && k.confidence.label === 'low' && !k.manual
+    const catalogType = guess ? null : catalogTypeOf(c, k)
     const reasons: string[] = []
 
     // States
@@ -245,9 +297,8 @@ export function detectComponents(scan: ScanResult, ds: DesignSystem, classes: Ma
     const values = componentValues(c)
     const slots: ComponentSlot[] = []
     const unmapped: string[] = []
-    for (const key of SLOT_ORDER) {
-      const hit = SLOT_PROPS[key].map(([state, prop]) => ({ prop, state, raw: c.style?.decls[state]?.[prop]?.[0] })).find((x) => x.raw !== undefined)
-      if (!hit?.raw) continue
+    for (const hit of ownSlotValues(c)) {
+      const key = hit.key
       const { value, mapped } = mapValue(key, hit.raw, idx)
       const at = values.find((x) => x.state === hit.state && x.prop === hit.prop)
       const source: TokenSource | undefined = at ? { file: at.file, ...(at.line ? { line: at.line } : {}) } : { file: c.file, line: c.line }
@@ -268,7 +319,8 @@ export function detectComponents(scan: ScanResult, ds: DesignSystem, classes: Ma
       if (twins.length) reasons.push(`Nearly identical to ${twins.map((t) => nameOf.get(t)).join(', ')} (${pct(g.similarity)} similar)`)
     }
 
-    if (!catalogType) reasons.push(k?.kind ? `No library component for ${/^[aeiou]/i.test(k.kind) ? 'an' : 'a'} ${k.kind.toLowerCase()}; kept as Custom` : 'No matching library component; kept as Custom')
+    if (!catalogType && guess) reasons.push(`Its type is a low-confidence guess (${k?.kind ?? 'unclear'}, ${Math.round(k!.confidence.score * 100)}%); kept as Custom until a person sets its category`)
+    else if (!catalogType) reasons.push(k?.kind ? `No library component for ${/^[aeiou]/i.test(k.kind) ? 'an' : 'a'} ${k.kind.toLowerCase()}; kept as Custom` : 'No matching library component; kept as Custom')
 
     const files = [...new Set(c.usages.map((u) => u.file))]
     const screens = [...new Set(c.usages.map((u) => moduleById.get(u.module)).filter((m) => m?.kind === 'route').map((m) => m!.name))]

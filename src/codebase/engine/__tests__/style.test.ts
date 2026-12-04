@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { stateOf, stylesheetFacts, templateDecls, utilityDecl } from '../style'
+import { notDefaultLook, stateOf, stylesheetFacts, templateDecls, utilityDecl } from '../style'
 import { comp, file, scan } from './helpers'
+import { catalogTypeOf, ownSlotValue } from '../../../engine/componentDetect'
 
 describe('style facts', () => {
   it('reads utility classes with their states', () => {
@@ -201,5 +202,71 @@ export default { props: { tone: { type: String, default: 'info' } } }
     expect(p.style?.decls.base?.['border-radius']).toEqual(['999px'])
     expect(p.style?.decls.base?.['background-color']).toEqual(['#e8f1fb', '#fdecec'])
     expect(p.style?.decls.base?.['font-size']).toEqual(['12px'])
+  })
+})
+
+describe('overrides are not the default look', () => {
+  it('leaves out dark-theme ancestors and error states, and keeps the rest', () => {
+    const { rules } = stylesheetFacts(`
+      .dropdown { background-color: #ffffff; border-radius: 4px; }
+      html.zsiqdark .dropdown { background-color: #333333; }
+      [data-theme="dark"] .dropdown { color: #eeeeee; }
+      .dropdown.error { border-color: #cc3939; }
+      .field:invalid { border-color: #cc3939; }
+      .dropdown:hover { background-color: #f3f4f6; }
+      .btn-dark { background-color: #111111; }
+    `)
+    expect(rules.dropdown.base).toEqual({ 'background-color': ['#ffffff'], 'border-radius': ['4px'] })
+    expect(rules.dropdown.hover).toEqual({ 'background-color': ['#f3f4f6'] })
+    expect(rules['dropdown.error']).toBeUndefined()
+    expect(rules.field).toBeUndefined()
+    // a dark variant of a component is still that component's look
+    expect(rules['btn-dark'].base).toEqual({ 'background-color': ['#111111'] })
+  })
+
+  it('recognises theme and error selectors', () => {
+    expect(notDefaultLook('.dark .card', '.card')).toBe(true)
+    expect(notDefaultLook('body.night-mode .card', '.card')).toBe(true)
+    expect(notDefaultLook('.card', '.card')).toBe(false)
+    expect(notDefaultLook('.darken .card', '.card')).toBe(false)
+    expect(notDefaultLook('.input.has-error', '.input.has-error')).toBe(true)
+  })
+})
+
+describe('the outermost element is the component surface', () => {
+  const files = [
+    file('package.json', JSON.stringify({ name: 'portal', dependencies: { vue: '^2.7.0' } })),
+    file('src/components/DropDown.vue', `<template>
+  <transition name="fade">
+    <div class="dropdown" style="padding: 6px">
+      <ul class="option-list"><li class="option">One</li></ul>
+    </div>
+  </transition>
+</template>
+<script>
+export default { name: 'DropDown' }
+</script>
+<style>
+.dropdown { background: #ffffff; border-radius: 4px; }
+.option-list { background: #333333; color: #ffffff; }
+</style>
+`),
+  ]
+
+  it('records which values style the root, so an inner list does not colour the whole component', async () => {
+    const { result } = await scan(files)
+    const d = comp(result, 'src/components/DropDown.vue#DropDown')
+    expect(d.style?.decls.base?.['background-color']).toEqual(['#ffffff', '#333333'])
+    expect(d.style?.root).toEqual(expect.arrayContaining(['base|background-color|#ffffff', 'base|border-radius|4px', 'base|padding|6px']))
+    expect(d.style?.root).not.toContain('base|background-color|#333333')
+    expect(ownSlotValue(d, 'background')?.raw).toBe('#ffffff')
+    expect(ownSlotValue(d, 'text')).toBeUndefined()
+  })
+})
+
+describe('library match for loaders', () => {
+  it('does not draw a spinner as a progress bar', () => {
+    expect(catalogTypeOf({ name: 'LoadingIcon', elements: {} }, undefined)).toBeNull()
+    expect(catalogTypeOf({ name: 'UploadProgress', elements: {} }, undefined)).toBe('progress-bar')
   })
 })

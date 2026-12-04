@@ -164,6 +164,19 @@ function lastCompound(selector: string): string | undefined {
 
 const ROOT_SELECTOR = /^(:root|html|body|:host)$/
 
+const DARK_THEME = /(^|[^a-z])(dark|night)([^a-z]|$)|dark(mode|theme)|[a-z]dark\b|\[data-(?:theme|mode|color-scheme)=["']?dark/i
+const ERROR_STATE = /\.(?:is-|has-)?(?:error|invalid|danger)\b|:invalid\b|:user-invalid\b|\[aria-invalid(?:=["']?true["']?)?\]/i
+
+/**
+ * A rule under a dark-theme ancestor (`.dark .card`, `.zsiqdark .dropdown`, `[data-theme=dark] …`)
+ * or for an error state (`.input.error`, `:invalid`) describes an override, not how the component
+ * normally looks, so it is left out of the component's declarations. Theme variables are still read.
+ */
+export function notDefaultLook(selector: string, compound: string): boolean {
+  const ancestors = selector.slice(0, Math.max(0, selector.lastIndexOf(compound)))
+  return DARK_THEME.test(ancestors) || DARK_THEME.test(compound.replace(/\.[\w-]+/, '')) || ERROR_STATE.test(compound)
+}
+
 /** One `--x: value` or `$x: value` definition, with the selector it sits under (`:root`, `.dark`, empty for SCSS top level) and its line */
 export interface VarDef { name: string; value: string; selector: string; line: number }
 /** Definitions kept per stylesheet; enough for theme files without letting a generated sheet balloon the scan */
@@ -207,6 +220,8 @@ export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRule
       if (!classes.length) continue
       const key = [...new Set(classes)].sort().join('.')
       if (!Object.hasOwn(rules, key)) { if (keys >= MAX_RULE_KEYS) continue; keys++; rules[key] = {} }
+      // Dark-theme overrides and error states are not the component's default look
+      if (notDefaultLook(sel, compound)) continue
       const state = stateOf(compound)
       for (const d of rule.decls) if (!d.prop.startsWith('--')) addDecl(rules[key], state, d.prop, d.value)
     }

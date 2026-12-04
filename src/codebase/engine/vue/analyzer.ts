@@ -143,6 +143,9 @@ function classTokens(attr: Attr, bag: TokenBag, names: Set<string>): void {
   for (const k of attr.value.matchAll(/\$style\.([\w-]+)|\$style\[\s*['"]([\w-]+)['"]\s*\]/g)) addClasses(names, k[1] ?? k[2])
 }
 
+/** Elements that wrap the real root without rendering one */
+const ROOT_WRAPPERS = new Set(['template', 'transition', 'transition-group', 'keep-alive', 'slot'])
+
 const VUE_SEMANTIC = new Set(['aria-modal', 'aria-haspopup', 'aria-expanded', 'aria-selected', 'aria-current', 'aria-pressed', 'aria-checked', 'aria-controls', 'href', '@click', 'v-on:click'])
 
 export function analyzeVue(file: SourceFile): FileAnalysis {
@@ -357,6 +360,9 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   const elements: Record<string, number> = {}
   const tokens: TokenBag = new Map()
   const classNames = new Set<string>()
+  /** Classes on the outermost element: the one whose styles are the component's own look */
+  let rootClasses: Set<string> | undefined
+  const rootInline: StateDecls = {}
   const semantics = new Set<string>()
   const inline: StateDecls = {}
   const sig: string[] = []
@@ -374,6 +380,13 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
         const open = !tag.selfClosing && !VOID.has(lower)
         sig.push(open ? `${lower}(` : lower)
         tagCount++
+        if (!rootClasses && !ROOT_WRAPPERS.has(lower)) {
+          rootClasses = new Set()
+          for (const a of tag.attrs) {
+            if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') classTokens(a, new Map(), rootClasses)
+            else if (a.name === 'style' && a.value) for (const decl of a.value.split(';')) { const i = decl.indexOf(':'); if (i > 0) addDecl(rootInline, 'base', decl.slice(0, i), decl.slice(i + 1)) }
+          }
+        }
         for (const a of tag.attrs) {
           if (a.name === 'class' || a.name === ':class' || a.name === 'v-bind:class') classTokens(a, tokens, classNames)
           else if ((a.name === 'style' || a.name === ':style') && a.value) {
@@ -482,6 +495,8 @@ export function analyzeVue(file: SourceFile): FileAnalysis {
   const style: StyleFacts = { classes: [...classNames].slice(0, 120) }
   if (Object.keys(inline).length) style.inline = inline.base ?? {}
   if (Object.keys(ownRules).length) style.ownRules = ownRules
+  if (rootClasses) style.rootClasses = [...rootClasses].slice(0, 40)
+  if (rootInline.base) style.rootInline = rootInline.base
   if (Object.keys(ownVars).length) style.ownVars = ownVars
   if (tokenDefs.length) out.tokenDefs = tokenDefs
   if (src.includes('@deprecated')) {

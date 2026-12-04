@@ -10,7 +10,7 @@ import { Badge, Button, Card, Input, Select, Textarea } from '../../../component
 import { useDesignSystem } from '../../../store/designSystemStore'
 import { useToast } from '../../../hooks/useToast'
 import { markForReview, markReady, replaceComponent, revertReplacement } from '../../../engine/importedComponents'
-import { usageLabel } from '../../../engine/componentDetect'
+import { SURFACE_SLOTS, usageLabel } from '../../../engine/componentDetect'
 import { cx } from '../../../utils/format'
 import { CustomSummary, ImportedPreview, LibraryPreview } from './importedUi'
 import { candidates, matchProps, parseManual, replacementFor, replacementSlots, type Candidate, type ManualParse } from './replaceSources'
@@ -21,7 +21,9 @@ type Mode = 'keep' | 'mine' | 'manual'
 export function ReplacementPreview({ c, ds }: { c: ImportedComponent; ds: DesignSystem }) {
   const r = c.replacement
   if (!r) return null
-  if (!r.catalogType) return <CustomSummary c={{ name: r.name, kind: undefined, propNames: Object.keys(r.propMap), sourceFile: r.ref }} />
+  if (!r.catalogType) return <CustomSummary c={{ name: r.name, kind: undefined, propNames: Object.keys(r.propMap), sourceFile: r.ref, catalogType: null, reasons: [] }} />
+  // With none of the component's own surface values, the replacement is simply the library component
+  if (!c.slots.some((s) => SURFACE_SLOTS.has(s.key))) return <LibraryPreview id={r.catalogType} ds={ds} />
   return <ImportedPreview c={{ ...c, catalogType: r.catalogType }} ds={ds} />
 }
 

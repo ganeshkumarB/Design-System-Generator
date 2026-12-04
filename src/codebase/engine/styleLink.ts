@@ -112,10 +112,18 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
     else classes.add(c)
   }
   const matched = new Set<string>()
+  const rootClasses = facts.rootClasses ? new Set(facts.rootClasses) : undefined
+  /** Raw value keys from rules whose classes are all on the outermost element */
+  const rootRaw = new Set<string>()
+  const onRoot = (key: string) => !!rootClasses && key.split('.').every((c) => rootClasses.has(c) || [...rootClasses].some((r) => r.endsWith('-') && r.length > 1 && c.startsWith(r)))
+  for (const [prop, values] of Object.entries(facts.rootInline ?? {})) for (const v of values) rootRaw.add(styleKey('base', prop, v.trim()))
   const applyRules = (sheet: Sheet, kind: StyleSourceKind, keyFilter?: (key: string) => boolean) => {
     for (const [key, rule] of Object.entries(sheet.rules ?? {})) {
       if (keyFilter ? !keyFilter(key) : !keyMatches(key, classes, prefixes)) continue
       add(kind, `.${key.split('.').join('.')}`, sheet.path, () => mergeDecls(decls, rule))
+      if (onRoot(key)) {
+        for (const [state, bucket] of Object.entries(rule) as Array<[StyleState, DeclValues | undefined]>) for (const [prop, values] of Object.entries(bucket ?? {})) for (const v of values) rootRaw.add(styleKey(state, prop, v))
+      }
       for (const c of key.split('.')) matched.add(c)
     }
   }
@@ -168,6 +176,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   // Each resolved value keeps its source, and remembers the variable it was written through.
   const resolve = resolver([facts.ownVars, ...imported.map((s) => s.vars), ...Object.values(modules).map((s) => s.vars)], index)
   const outOrigins: Record<string, number> = {}
+  const root = new Set<string>()
   const viaToken: Record<string, string> = {}
   for (const [state, bucket] of Object.entries(decls) as Array<[StyleState, DeclValues | undefined]>) {
     if (!bucket) continue
@@ -179,6 +188,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
         const k = styleKey(state, prop, v)
         const o = origins.get(styleKey(state, prop, raw))
         if (o !== undefined && !Object.hasOwn(outOrigins, k)) outOrigins[k] = o
+        if (rootRaw.has(styleKey(state, prop, raw))) root.add(k)
         const tok = TOKEN_IN_VALUE.exec(raw)
         if (tok && !Object.hasOwn(viaToken, k)) viaToken[k] = tok[1] ?? `$${tok[2]}`
       }
@@ -193,6 +203,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   if (rest.length) out.unmatched = rest
   if (Object.keys(outOrigins).length) out.origins = outOrigins
   if (Object.keys(viaToken).length) out.viaToken = viaToken
+  if (rootClasses) out.root = [...root]
   return out
 }
 

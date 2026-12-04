@@ -4,59 +4,26 @@
  * styles. It is drawn only when that says something true about the component.
  */
 import type { ComponentSlotKey } from '../../types/designSystem'
-import { styleKey, type ScannedComponent, type StyleState } from '../../codebase/types'
+import { styleKey, type ScannedComponent } from '../../codebase/types'
 import type { Classification } from '../../codebase/classify'
 import { findComponent } from '../../components/ui-library'
-import { catalogTypeOf, colourHex, SLOT_ORDER, SLOT_PROPS } from '../../engine/componentDetect'
-import { contrastRatio } from '../../engine/color'
+import { catalogTypeOf, colourHex, ownSlotValues, SLOT_ORDER, SURFACE_SLOTS } from '../../engine/componentDetect'
 import { varsFor } from '../Components/imported/libraryVars'
-
-const COLOUR_SLOTS = new Set<ComponentSlotKey>(['background', 'text', 'border', 'hover'])
-const LENGTHS = /^-?\d*\.?\d+(px|rem|em)?( -?\d*\.?\d+(px|rem|em)?){0,3}$/
-
-/**
- * A detected value only when it is clearly the right kind: a colour for colour slots, a plain
- * length for sizes, a shadow without product variables. Large components carry styles of inner
- * elements too, so anything doubtful falls back to the system's value instead of guessing.
- */
-function cleanValue(key: ComponentSlotKey, raw: string): string | undefined {
-  if (/var\(|url\(|gradient\(|^tw:|\$|@/.test(raw)) return undefined
-  if (COLOUR_SLOTS.has(key)) return colourHex(raw)
-  if (key === 'shadow') return raw
-  return LENGTHS.test(raw.trim()) ? raw.trim() : undefined
-}
-
-/**
- * Values from shared global utility classes (`.posrel`, `.clr8`, an icon's background) describe
- * whatever element in the component happens to use them, not the component itself, so only the
- * component's own styles, the stylesheets it imports and inline styles are used.
- */
-function ownValue(c: ScannedComponent, state: StyleState, prop: string, value: string): boolean {
-  const at = c.style?.origins?.[styleKey(state, prop, value)]
-  return at === undefined || c.style?.sources[at]?.kind !== 'global-class'
-}
 
 export interface Found { key: ComponentSlotKey; value: string; file: string }
 
+/** The component's own values (see ownSlotValues), in a form a browser can paint: Tailwind sizes and names are not */
 function detectedValues(c: ScannedComponent): Found[] {
-  const found: Found[] = []
-  for (const key of SLOT_ORDER) {
-    for (const [state, prop] of SLOT_PROPS[key]) {
-      const raw = c.style?.decls[state]?.[prop]?.find((x) => ownValue(c, state, prop, x) && cleanValue(key, x))
-      if (!raw) continue
-      const at = c.style?.origins?.[styleKey(state, prop, raw)]
-      found.push({ key, value: cleanValue(key, raw)!, file: (at !== undefined ? c.style?.sources[at]?.file : undefined) ?? c.file })
-      break
-    }
+  const out: Found[] = []
+  for (const v of ownSlotValues(c)) {
+    const colour = v.key === 'background' || v.key === 'text' || v.key === 'border' || v.key === 'hover'
+    const value = colour ? colourHex(v.raw) : v.raw.startsWith('tw:') ? undefined : v.raw.trim()
+    if (!value) continue
+    const at = c.style?.origins?.[styleKey(v.state, v.prop, v.raw)]
+    out.push({ key: v.key, value, file: (at !== undefined ? c.style?.sources[at]?.file : undefined) ?? c.file })
   }
-  // Text that would be unreadable on the detected background most likely belongs to another element
-  const bg = found.find((f) => f.key === 'background')?.value
-  const text = found.find((f) => f.key === 'text')?.value
-  return bg && text && contrastRatio(text, bg) < 3 ? found.filter((f) => f.key !== 'text') : found
+  return out
 }
-
-/** Slots that describe a component's surface; padding or font size alone would draw the system's own component */
-const SURFACE_SLOTS = new Set<ComponentSlotKey>(['background', 'text', 'border', 'radius', 'shadow'])
 
 export type PreviewPlan =
   | { draw: true; catalog: string; name: string; vars: Record<string, string>; fromCode: Found[]; fromSystem: ComponentSlotKey[] }

@@ -103,3 +103,23 @@ describe('brand colour', () => {
     expect(notes.join(' ')).toMatch(/--app-primary-theme-color/)
   })
 })
+
+describe('component values come from the component itself', () => {
+  it('ignores global utility classes and percentage radii', async () => {
+    const files = [
+      { path: 'src/styles/common.css', content: '.icn-bg { background-color: #292e45; } .round { border-radius: 50%; }' },
+      { path: 'src/components/input.css', content: '.text-input { border: 1px solid #d0d5dd; border-radius: 30px; padding: 0 12px; }' },
+      { path: 'src/components/TextInput.tsx', content: "import './input.css'\nexport function TextInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) { return <div className=\"text-input icn-bg\"><input className=\"round\" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} /></div> }\n" },
+    ]
+    const s = (await scanFiles(files, { source: { kind: 'sample', label: 'own' } })).result
+    const comp = s.components.find((c) => c.name === 'TextInput')!
+    // the scan does see the global values; the import must not use them
+    expect(JSON.stringify(comp.style?.decls)).toContain('#292e45')
+    const { system } = buildSystemFromScan(s, { now: '2026-12-04T00:00:00.000Z' })
+    const t = system.components!.find((c) => c.name === 'TextInput')!
+    const raw = Object.fromEntries(t.slots.map((x) => [x.key, x.raw]))
+    expect(raw.background).toBeUndefined()
+    expect(raw.radius).toBe('30px')
+    expect(raw.border).toMatch(/#d0d5dd/)
+  })
+})

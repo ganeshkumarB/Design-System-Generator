@@ -6,7 +6,7 @@ import type { A11ySeverity, AnalysisStatus, ComponentKind, DeclValues, Language,
 import type { ClassRules, VarDef } from './style'
 
 /** Bump when the shape or the extraction rules change, so stale cache entries are re-parsed */
-export const ANALYSIS_VERSION = 6
+export const ANALYSIS_VERSION = 8
 
 /** One JSX element (or equivalent render edge) whose tag is a binding rather than an HTML element */
 export interface JsxUse {
@@ -110,6 +110,10 @@ export interface StyleFacts {
   /** Vue: class rules and variables of the file's own <style> blocks */
   ownRules?: ClassRules
   ownVars?: Record<string, string>
+  /** Vue: classes on the template's outermost element; absent when the root is not known */
+  rootClasses?: string[]
+  /** Vue: the outermost element's static style attribute */
+  rootInline?: DeclValues
 }
 
 /** A Vue options object (a component definition or a mixin) as other files see it, for mixin merging */

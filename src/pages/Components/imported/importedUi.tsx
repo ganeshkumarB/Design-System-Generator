@@ -12,6 +12,7 @@ import type { DesignSystem, ImportedComponent, ImportedStatus } from '../../../t
 import { Badge, DsPreview } from '../../../components/common'
 import { findComponent, type ComponentDef, type PlayProps } from '../../../components/ui-library'
 import { toVarName } from '../../../engine/resolve'
+import { SURFACE_SLOTS } from '../../../engine/componentDetect'
 import { varsFor } from './libraryVars'
 import { cx } from '../../../utils/format'
 
@@ -63,7 +64,8 @@ function Stage({ ds, fit, children, className }: { ds: DesignSystem; fit?: boole
 /** The imported component as the system would draw it, from its detected values */
 export function ImportedPreview({ c, ds, fit, className, values }: { c: ImportedComponent; ds: DesignSystem; fit?: boolean; className?: string; values?: Record<string, string> }) {
   const def = findComponent(c.catalogType)
-  if (!def || !c.catalogType) return <CustomSummary c={c} fit={fit} className={className} />
+  // Without its own fill, text, border, radius or shadow the drawing would be the system's component, not this one
+  if (!def || !c.catalogType || !c.slots.some((s) => SURFACE_SLOTS.has(s.key))) return <CustomSummary c={c} fit={fit} className={className} />
   return <Stage ds={ds} fit={fit} className={className}><LibraryRender def={def} ds={ds} style={slotStyle(c, values)} /></Stage>
 }
 
@@ -74,12 +76,18 @@ export function LibraryPreview({ id, ds, fit, className }: { id: string; ds: Des
   return <Stage ds={ds} fit={fit} className={className}><LibraryRender def={def} ds={ds} /></Stage>
 }
 
-export function CustomSummary({ c, fit, className }: { c: Pick<ImportedComponent, 'name' | 'kind' | 'propNames' | 'sourceFile'>; fit?: boolean; className?: string }) {
+function noPreviewReason(c: Pick<ImportedComponent, 'catalogType' | 'reasons'>): string {
+  if (c.catalogType) return 'Its own styles do not describe its surface, so no preview.'
+  if (c.reasons.some((r) => r.startsWith('Its type is a low-confidence guess'))) return 'Its type is uncertain, so no preview.'
+  return 'No library match, so no preview.'
+}
+
+export function CustomSummary({ c, fit, className }: { c: Pick<ImportedComponent, 'name' | 'kind' | 'propNames' | 'sourceFile' | 'catalogType' | 'reasons'>; fit?: boolean; className?: string }) {
   return (
     <div className={cx('flex flex-col items-center justify-center gap-1.5 rounded-control border border-dashed border-line-strong bg-surface-2 px-4 text-center', fit ? 'h-[132px]' : 'min-h-[180px] py-6', className)}>
       <Code2 size={18} aria-hidden className="text-ink-3" />
-      <p className="text-[12.5px] font-medium text-ink-2">{c.kind ? `Custom ${c.kind.toLowerCase()}` : 'Custom component'}</p>
-      <p className="text-[11.5px] text-ink-3">No library match, so no preview. {c.propNames.length} {c.propNames.length === 1 ? 'prop' : 'props'}.</p>
+      <p className="text-[12.5px] font-medium text-ink-2">{c.catalogType ? (findComponent(c.catalogType)?.name ?? 'Component') : c.kind ? `Custom ${c.kind.toLowerCase()}` : 'Custom component'}</p>
+      <p className="text-[11.5px] text-ink-3">{noPreviewReason(c)} {c.propNames.length} {c.propNames.length === 1 ? 'prop' : 'props'}.</p>
     </div>
   )
 }

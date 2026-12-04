@@ -99,6 +99,8 @@ export interface ResolvedStyle {
   origins?: Record<string, number>
   /** Values written through a variable: `state|prop|value` → the variable as written (`--radius-lg`, `$radius-pill`) */
   viaToken?: Record<string, string>
+  /** Values from rules that style the outermost element (`state|prop|value`); absent when the root is not known */
+  root?: string[]
 }
 
 /** Key of one value in `ResolvedStyle.decls`, used by `origins` and `viaToken` */
