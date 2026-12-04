@@ -54,6 +54,7 @@ const CANON: Record<string, string> = {
   isdisabled: 'disabled', onpress: 'onclick', onvaluechange: 'onchange',
   kind: 'variant', type: 'variant', appearance: 'variant', tone: 'variant', intent: 'variant', color: 'variant',
   ischecked: 'checked', isloading: 'loading', busy: 'loading', pending: 'loading', isopen: 'open',
+  rows: 'data', items: 'data', records: 'data', datasource: 'data',
   helpertext: 'hint', description: 'hint', error: 'errormessage', errortext: 'errormessage',
 }
 const canon = (p: string) => { const k = p.toLowerCase(); return CANON[k] ?? k }

@@ -64,3 +64,15 @@ describe('imported component edits', () => {
     expect(findImported(markReady(ds, table.id), table.id)!.status).toBe('ready')
   })
 })
+
+describe('component tokens in the W3C JSON export', () => {
+  it('a slot edit reaches the W3C tree, resolved, with its source token kept', async () => {
+    const { tokensJson } = await import('../exporters')
+    const slot = button.slots.find((s) => s.key === 'radius')!
+    const next = setSlot(ds, button.id, 'radius', '{radius.lg}')
+    const tree = tokensJson(next) as { component: Record<string, Record<string, { $value: string; $extensions?: Record<string, string> }>> }
+    const node = tree.component[button.id][slot.key]
+    expect(node.$value).toBe(`${next.radius.find((r) => r.id === 'lg')!.value}px`)
+    expect(node.$extensions?.['com.dsg.token']).toBe('radius.lg')
+  })
+})

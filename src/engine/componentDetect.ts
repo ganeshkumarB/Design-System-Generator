@@ -268,7 +268,7 @@ export function detectComponents(scan: ScanResult, ds: DesignSystem, classes: Ma
       if (twins.length) reasons.push(`Nearly identical to ${twins.map((t) => nameOf.get(t)).join(', ')} (${pct(g.similarity)} similar)`)
     }
 
-    if (!catalogType) reasons.push(k?.kind ? `No library component for a ${k.kind.toLowerCase()}; kept as Custom` : 'No matching library component; kept as Custom')
+    if (!catalogType) reasons.push(k?.kind ? `No library component for ${/^[aeiou]/i.test(k.kind) ? 'an' : 'a'} ${k.kind.toLowerCase()}; kept as Custom` : 'No matching library component; kept as Custom')
 
     const files = [...new Set(c.usages.map((u) => u.file))]
     const screens = [...new Set(c.usages.map((u) => moduleById.get(u.module)).filter((m) => m?.kind === 'route').map((m) => m!.name))]

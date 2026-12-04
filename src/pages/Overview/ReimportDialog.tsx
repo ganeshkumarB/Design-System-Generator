@@ -70,7 +70,9 @@ export function ReimportDialog({ open, onClose, onNavigate }: { open: boolean; o
   const { summaries } = useScans()
   const origin = active.origin
   const scans = useMemo(() => summaries.filter((s) => s.source.label === origin?.source), [summaries, origin?.source])
-  const newer = scans.filter((s) => s.id !== origin?.scanId)
+  // Only scans made after the one the system is based on now; comparing with an older scan would read as changes undone
+  const since = scans.find((s) => s.id === origin?.scanId)?.createdAt ?? origin?.importedAt ?? ''
+  const newer = scans.filter((s) => s.id !== origin?.scanId && s.createdAt > since)
   const [scanId, setScanId] = useState<string>('')
   const chosen = scanId || newer[0]?.id || ''
   const [scan, setScan] = useState<{ id: string; result: ScanResult | null }>({ id: '', result: null })

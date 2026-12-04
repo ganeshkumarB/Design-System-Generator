@@ -3,7 +3,7 @@ import { applyKeyCase, camelPath, exportConfig, jsonIndent } from './exportConfi
 
 export { jsonIndent }
 import { SHADE_KEYS, type DesignSystem, type Theme } from '../types/designSystem'
-import { resolveTokenValue } from './resolve'
+import { flattenTokens, getTheme, resolveTokenValue } from './resolve'
 import { SEMANTIC_TOKEN_DEFS } from './themes'
 import { TOKEN_CATEGORIES, buildTokenIndex, type TokenCategory, type TokenEntry } from './tokenModel'
 import { COMPONENT_SOURCE_FILES } from './componentSource'
@@ -170,6 +170,24 @@ export function tokensJson(ds: DesignSystem): Record<string, unknown> {
     container: Object.fromEntries(ds.layout.containers.map((c) => [c.name, { $type: 'dimension', $value: `${c.value}px` }])),
     breakpoint: Object.fromEntries(ds.layout.breakpoints.map((b) => [b.name, { $type: 'dimension', $value: `${b.value}px` }])),
   }
+  // Component tokens, resolved for the default theme. Many point at tokens this tree does not
+  // hold (sizing, semantic roles), so the source token is kept as a plain path in $extensions
+  // rather than as a W3C alias that would not resolve
+  const component: TokenTree = {}
+  const names = new Set(ds.componentTokens.map((t) => t.name))
+  for (const t of flattenTokens(ds, getTheme(ds))) {
+    if (!names.has(t.path)) continue
+    const parts = t.path.replace(/^component\./, '').split('.')
+    let node = component
+    for (const p of parts.slice(0, -1)) node = (node[p] ??= {}) as TokenTree
+    const alias = /^\{.+\}$/.test(t.value) ? t.value.slice(1, -1) : undefined
+    node[parts[parts.length - 1]] = {
+      ...(t.type === 'color' || t.type === 'shadow' || (t.type === 'dimension' && /^-?\d*\.?\d+(px|rem|em)$/.test(t.resolved)) ? { $type: t.type } : {}),
+      $value: t.resolved,
+      ...(alias ? { $extensions: { 'com.dsg.token': alias } } : {}),
+      $description: ds.componentTokens.find((c) => c.name === t.path)?.description,
+    } as TokenNode
+  }
   return {
     $schema: 'https://design-tokens.github.io/community-group/format/',
     $name: ds.name,
@@ -183,6 +201,7 @@ export function tokensJson(ds: DesignSystem): Record<string, unknown> {
     radius,
     shadow,
     layout,
+    ...(Object.keys(component).length ? { component } : {}),
   }
 }
 

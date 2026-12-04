@@ -35,6 +35,7 @@ export function TopBar({ route, onNavigate, mobile, onOpenDrawer, onOpenSystems,
   const { toast } = useToast()
   const { profile } = useProfile()
   const area = areaOf(route)
+  const toReview = (active.components ?? []).filter((c) => c.status === 'review').length
   // Keeps "Saved 3 min ago" honest while nothing else re-renders the bar
   const [, tick] = useState(0)
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 60_000); return () => window.clearInterval(t) }, [])
@@ -106,14 +107,15 @@ export function TopBar({ route, onNavigate, mobile, onOpenDrawer, onOpenSystems,
                 const current = g.id === area.id
                 const target = areaEntry(g)
                 const Icon = g.icon
+                const badge = g.id === 'components' ? toReview : 0
                 return (
                   <li key={g.id} className="flex shrink-0">
                     <a
                       href={routeHref(target)}
                       onClick={(e) => { e.preventDefault(); onNavigate(target) }}
                       aria-current={current ? 'true' : undefined}
-                      aria-label={g.label}
-                      title={g.label}
+                      aria-label={badge ? `${g.label}, ${badge} to review` : g.label}
+                      title={badge ? `${g.label} · ${badge} to review` : g.label}
                       className={cx(
                         'group/tab relative flex items-center px-1 text-[13px] font-medium outline-none transition-colors',
                         current ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-ink-3 hover:text-ink',
@@ -122,6 +124,8 @@ export function TopBar({ route, onNavigate, mobile, onOpenDrawer, onOpenSystems,
                       <span className="flex h-8 items-center gap-2 rounded-control px-2 group-hover/tab:bg-slate-100 group-focus-visible/tab:ring-2 group-focus-visible/tab:ring-accent-500">
                         <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0 xl:hidden', current ? 'text-ink' : 'text-ink-3')} />
                         <span className="hidden xl:inline">{g.label}</span>
+                        {badge > 0 && <span aria-hidden className="hidden h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-100 px-1.5 text-[10.5px] font-semibold text-amber-900 tabular xl:inline-flex">{badge > 999 ? '999+' : badge}</span>}
+                        {badge > 0 && <span aria-hidden className="-ml-1.5 h-1.5 w-1.5 self-start mt-2 rounded-full bg-amber-500 xl:hidden" />}
                       </span>
                     </a>
                   </li>

@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { DesignSystem, ImportedStatus } from '../../../types/designSystem'
-import { SegmentedControl } from '../../../components/common'
+import { Button, SearchInput, SegmentedControl } from '../../../components/common'
 import { useQueryParam } from '../../../hooks/useQueryParam'
 import { ImportedPreview, StatusBadge, importedHref } from './importedUi'
 
@@ -9,16 +9,28 @@ const FILTERS = ['all', 'review', 'replaced', 'ready'] as const
 
 /**
  * Every imported component as a card: preview, name, source file, variants and status.
- * The filter lives in the URL so a link to "Needs review" stays one.
+ * The filter lives in the URL so a link to "Needs review" stays one. Large codebases import
+ * hundreds of components, so cards are drawn a page at a time: on the Overview one page with a
+ * link to the full list, on Components with "Show more".
  */
 export function ImportedGrid({ ds, route, headingId }: { ds: DesignSystem; route: 'overview' | 'components'; headingId?: string }) {
+  const pageSize = route === 'overview' ? 12 : 48
+  const [query, setQuery] = useState('')
+  const [pages, setPages] = useState({ key: '', n: 1 })
   const [filter, setFilter] = useQueryParam<Filter>(route, 'status', 'all', FILTERS)
   const all = useMemo(() => ds.components ?? [], [ds.components])
   const counts = useMemo(() => ({ all: all.length, review: all.filter((c) => c.status === 'review').length, replaced: all.filter((c) => c.status === 'replaced').length, ready: all.filter((c) => c.status === 'ready').length }), [all])
-  const shown = filter === 'all' ? all : all.filter((c) => c.status === filter)
+  const q = query.trim().toLowerCase()
+  const matching = all.filter((c) => (filter === 'all' || c.status === filter) && (!q || c.name.toLowerCase().includes(q) || c.sourceFile.toLowerCase().includes(q)))
+  // Back to the first page whenever the filter or search changes
+  const pageKey = `${filter}|${q}`
+  const limit = (pages.key === pageKey ? pages.n : 1) * pageSize
+  const shown = matching.slice(0, limit)
+  const fullList = `#/components?view=imported${filter === 'all' ? '' : `&status=${filter}`}`
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <SegmentedControl
         ariaLabel="Show components"
         value={filter}
@@ -31,9 +43,13 @@ export function ImportedGrid({ ds, route, headingId }: { ds: DesignSystem; route
         ]}
         className="self-start"
       />
+      {all.length > pageSize && (
+        <SearchInput value={query} onChange={setQuery} placeholder="Search by name or file" ariaLabel="Search imported components" className="w-full max-w-[320px]" />
+      )}
+      </div>
       {shown.length === 0 ? (
         <p className="rounded-control border border-dashed border-line px-4 py-8 text-center text-[13px] text-ink-3">
-          {filter === 'review' ? 'Nothing left to review.' : filter === 'replaced' ? 'No component has been replaced yet.' : 'No components in this group.'}
+          {q ? `No component matches “${query.trim()}”.` : filter === 'review' ? 'Nothing left to review.' : filter === 'replaced' ? 'No component has been replaced yet.' : 'No components in this group.'}
         </p>
       ) : (
         <ul aria-labelledby={headingId} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -56,6 +72,14 @@ export function ImportedGrid({ ds, route, headingId }: { ds: DesignSystem; route
             )
           })}
         </ul>
+      )}
+      {matching.length > shown.length && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[12.5px] text-ink-3 tabular" role="status">Showing {shown.length} of {matching.length}</span>
+          {route === 'overview'
+            ? <a href={fullList} className="text-[12.5px] font-medium text-accent-700 hover:underline">View all {matching.length} in Components</a>
+            : <Button size="sm" onClick={() => setPages({ key: pageKey, n: (pages.key === pageKey ? pages.n : 1) + 1 })}>Show {Math.min(pageSize, matching.length - shown.length)} more</Button>}
+        </div>
       )}
     </div>
   )
