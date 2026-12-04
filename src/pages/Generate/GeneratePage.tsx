@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, Check, Image as ImageIcon, LayoutTemplate, Link2, MessageSquare, Palette, RefreshCw, Sparkles, SquareDashed, Wand2 } from 'lucide-react'
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Check, ChevronDown, Image as ImageIcon, LayoutTemplate, Link2, MessageSquare, Palette, RefreshCw, Sparkles, SquareDashed, Wand2 } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { InputMode } from '../../types/designSystem'
 import { defaultInput, generateWithDefaults, regenerateWithDefaults } from '../../workspace/defaults'
@@ -23,14 +23,6 @@ const MODES: { id: InputMode; label: string; short: string; icon: React.ReactNod
   { id: 'brand', label: 'Brand / Logo', short: 'Brand', icon: <Palette size={16} aria-hidden /> },
   { id: 'scratch', label: 'Start from scratch', short: 'Scratch', icon: <SquareDashed size={16} aria-hidden /> },
 ]
-
-const STEPS = [
-  { id: 'studio-step-product', label: 'Product' },
-  { id: 'studio-step-style', label: 'Style' },
-  { id: 'studio-step-generate', label: 'Generate' },
-] as const
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce'
 
 /** Five input modes as a compact tab grid that fits a narrow column without hiding any of them */
 function ModePicker({ value, onChange }: { value: InputMode; onChange: (m: InputMode) => void }) {
@@ -76,28 +68,30 @@ function ModePicker({ value, onChange }: { value: InputMode; onChange: (m: Input
   )
 }
 
-function StepHeading({ id, n, title, hint }: { id: string; n: number; title: string; hint?: string }) {
-  return (
-    <div className="flex items-start gap-3">
-      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-100 text-[12px] font-semibold text-accent-800">{n}</span>
-      <div className="min-w-0">
-        <h2 id={id} tabIndex={-1} className="text-[15px] font-semibold leading-6 text-ink outline-none">{title}</h2>
-        {hint && <p className="text-[12.5px] leading-[1.45] text-ink-3">{hint}</p>}
-      </div>
-    </div>
-  )
-}
+type Section = 'product' | 'style'
 
-/** Decorative line field behind the hero metrics; static, so it needs no reduced-motion handling */
-function HeroWaves() {
-  const paths = Array.from({ length: 9 }, (_, i) => {
-    const o = i * 9
-    return `M0 ${150 + o} C 140 ${60 + o}, 260 ${230 - o}, 420 ${120 + o * 0.6} S 640 ${20 + o}, 760 ${90 + o}`
-  })
+/**
+ * One collapsible step. Closed, it still says what was chosen, so the form stays
+ * short without hiding a decision; a step that blocks generation says so in place.
+ */
+function Fold({ id, n, title, summary, done, attention, open, onToggle, children }: { id: Section; n: number; title: string; summary: string; done: boolean; attention?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const panelId = `studio-${id}`
   return (
-    <svg aria-hidden focusable="false" viewBox="0 0 760 260" preserveAspectRatio="none" className="pointer-events-none absolute -right-4 -top-6 hidden h-[260px] w-[70%] text-accent-300 lg:block">
-      {paths.map((d, i) => <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth="1" opacity={0.18 + i * 0.05} />)}
-    </svg>
+    <section aria-labelledby={`${panelId}-h`} className="border-b border-line last:border-b-0">
+      <h2 id={`${panelId}-h`}>
+        <button type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle} className="flex w-full items-start gap-3 px-5 py-4 text-left outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
+          <span aria-hidden className={cx('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold', attention ? 'bg-red-50 text-red-700' : open ? 'bg-accent-600 text-white' : done ? 'bg-accent-100 text-accent-800' : 'bg-slate-100 text-ink-3')}>
+            {done && !open && !attention ? <Check size={13} strokeWidth={3} /> : n}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-semibold leading-6 text-ink">{title}</span>
+            {!open && <span className={cx('block truncate text-[12.5px]', attention ? 'text-red-600' : 'text-ink-3')}>{attention ?? summary}</span>}
+          </span>
+          <ChevronDown size={16} aria-hidden className={cx('mt-1 shrink-0 text-ink-3 motion-safe:transition-transform', open && 'rotate-180')} />
+        </button>
+      </h2>
+      <div id={panelId} hidden={!open} className="flex flex-col gap-5 px-5 pb-5">{children}</div>
+    </section>
   )
 }
 
@@ -115,6 +109,9 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (id: RouteId)
   const [loadedFrom, setLoadedFrom] = useState<string | null>(startMode ? null : active.name)
   const [previewTheme, setPreviewTheme] = useState<'light' | 'dark' | null>(null)
   const [confirmRegenerate, setConfirmRegenerate] = useState(false)
+  // Product is where most people start; one step open at a time keeps the action in view
+  const [open, setOpen] = useState<Section | null>('product')
+  const toggle = (k: Section) => setOpen((o) => (o === k ? null : k))
 
   const preview = useMemo(() => generateWithDefaults(validInput), [validInput])
   const effectiveTheme = previewTheme ?? (input.themePreference === 'dark' ? 'dark' : 'light')
@@ -150,124 +147,72 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (id: RouteId)
     scratch: <ScratchBlock form={form} />,
   }[input.mode]
 
-  // A step is done once it holds what generation needs from it; the first open step is the current one
+  // A step is done once it holds what generation needs from it
   const productDone = input.mode === 'scratch' || !!(input.prompt.trim() || input.brandName.trim() || input.reference?.trim())
   const styleDone = !form.primaryError && !form.secondaryError
-  const done = [productDone, styleDone, false]
-  const currentStep = done.findIndex((d) => !d)
-  const goToStep = (id: string) => {
-    const el = document.getElementById(id)
-    el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
-    el?.focus({ preventScroll: true })
-  }
-  const summary = [
-    { label: 'Name', value: preview.name },
-    { label: 'Category', value: CATEGORIES.find((c) => c.id === input.category)?.name },
-    { label: 'Style', value: STYLES.find((x) => x.id === input.style)?.name },
-    { label: 'Density', value: DENSITIES.find((d) => d.id === input.density)?.name },
-  ]
+  const name = (list: { id: string; name: string }[], id: string) => list.find((x) => x.id === id)?.name
+  const theme = input.themePreference === 'dark' ? 'Dark' : input.themePreference === 'both' ? 'Light and dark' : 'Light'
+  const productSummary = `${MODES.find((m) => m.id === input.mode)?.label} · ${preview.name} · ${name(CATEGORIES, input.category)}`
+  const styleSummary = `${name(STYLES, input.style)} · ${name(DENSITIES, input.density)} · ${theme}`
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-labelledby="studio-title" className="relative grid gap-6 pt-2 lg:grid-cols-12 lg:items-end">
-        <HeroWaves />
-        <div className="relative lg:col-span-5">
-          <p className="mb-3 inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-accent-50 px-3 text-[12.5px] font-medium text-accent-700 ring-1 ring-accent-100">
-            <Sparkles size={13} aria-hidden />Canvas Studio
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="mb-2 inline-flex h-6 items-center gap-1.5 rounded-[6px] bg-accent-50 px-2.5 text-[12px] font-medium text-accent-700 ring-1 ring-accent-100">
+            <Sparkles size={12} aria-hidden />Canvas Studio
           </p>
-          <h1 id="studio-title" className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[42px]">Build your<br />design system</h1>
-          <p className="mt-3 max-w-[440px] text-[15px] leading-[1.5] text-ink-2">Generate a production-ready design system with tokens, components and guidelines from a prompt, brand, website or screenshot.</p>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Button type="submit" form="studio-form" variant="primary" className="h-11 px-5 text-[14px]" iconRight={<ArrowRight size={16} aria-hidden />} disabled={!!blockingReason}>
-              Generate design system
-            </Button>
-            <Button className="h-11 px-4 text-[14px]" variant="ghost" icon={<LayoutTemplate size={16} aria-hidden />} onClick={() => onNavigate('templates')}>
-              Start from a template
-            </Button>
-          </div>
+          <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">Build your design system</h1>
+          <p className="mt-1 max-w-[600px] text-[14px] leading-[1.5] text-ink-2">Tokens, components and guidelines from a prompt, brand, website or screenshot.</p>
         </div>
-        <div className="relative lg:col-span-7">
-          <StudioStats ds={preview} />
-        </div>
-      </section>
+        <Button variant="ghost" icon={<LayoutTemplate size={15} aria-hidden />} onClick={() => onNavigate('templates')}>Start from a template</Button>
+      </header>
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
         <form
-          id="studio-form"
           aria-label="Design system settings"
-          className="@container flex flex-col rounded-card border border-line bg-surface shadow-card lg:col-span-5 2xl:col-span-4"
+          className="@container flex flex-col rounded-card border border-line bg-surface shadow-card lg:sticky lg:top-2 lg:col-span-5 lg:max-h-[max(520px,calc(100vh-200px))] 2xl:col-span-4"
           onSubmit={(e) => { e.preventDefault(); generate() }}
           // Enter in a text field would otherwise submit the form and create a system the user did not ask for
           onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type !== 'submit' && e.target.type !== 'button') e.preventDefault() }}
           noValidate
         >
-          <nav aria-label="Steps" className="border-b border-line px-5 py-3.5">
-            <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2">
-              {STEPS.map((step, i) => (
-                <li key={step.id} className="flex items-center gap-2">
-                  {i > 0 && <span aria-hidden className="h-1 w-1 rounded-full bg-line-strong" />}
-                  <button
-                    type="button"
-                    onClick={() => goToStep(step.id)}
-                    aria-current={i === currentStep ? 'step' : undefined}
-                    className="flex h-8 items-center gap-1.5 rounded-full pl-1 pr-2 text-[13px] font-medium text-ink-2 outline-none hover:bg-slate-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500"
-                  >
-                    <span className={cx('flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold', done[i] ? 'bg-accent-100 text-accent-800' : i === currentStep ? 'bg-accent-600 text-white' : 'bg-slate-100 text-ink-3')}>
-                      {done[i] ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}
-                    </span>
-                    {step.label}
-                    {done[i] && <span className="sr-only">(done)</span>}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <section aria-labelledby={STEPS[0].id} className="flex scroll-mt-4 flex-col gap-5 p-5">
-            <StepHeading id={STEPS[0].id} n={1} title="Product details" hint="Start from a description, a website, a screenshot, a brand colour or nothing at all." />
-            <ModePicker value={input.mode} onChange={form.setMode} />
-            {loadedFrom && (
-              <p className="-mt-2 text-[12px] text-ink-3">
-                Loaded settings from <span className="font-medium text-ink-2">{loadedFrom}</span>.{' '}
-                <button type="button" onClick={resetDefaults} className="font-medium text-accent-700 underline-offset-2 hover:underline">Reset to defaults</button>
+          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+            <Fold id="product" n={1} title="Product" summary={productSummary} done={productDone} open={open === 'product'} onToggle={() => toggle('product')}>
+              <ModePicker value={input.mode} onChange={form.setMode} />
+              {loadedFrom && (
+                <p className="-mt-2 text-[12px] text-ink-3">
+                  Loaded settings from <span className="font-medium text-ink-2">{loadedFrom}</span>.{' '}
+                  <button type="button" onClick={resetDefaults} className="font-medium text-accent-700 underline-offset-2 hover:underline">Reset to defaults</button>
+                </p>
+              )}
+              <div id="studio-mode-panel" role="tabpanel" aria-labelledby={`studio-mode-${input.mode}`} className="flex flex-col gap-5">
+                {modeBlock}
+                <ProductFields form={form} showBrandName={!MODE_OWNS_BRAND.includes(input.mode)} />
+              </div>
+            </Fold>
+            <Fold id="style" n={2} title="Style and theme" summary={styleSummary} done={styleDone} attention={styleDone ? undefined : 'A colour needs fixing'} open={open === 'style'} onToggle={() => toggle('style')}>
+              <StyleFields form={form} showColors={!MODE_OWNS_COLORS.includes(input.mode)} />
+            </Fold>
+          </div>
+          {/* The action stays under the form however long the open step is */}
+          <footer className="flex flex-col gap-2.5 rounded-b-card border-t border-line bg-surface-2 p-4">
+            <Button type="submit" variant="primary" className="h-11 w-full justify-center text-[14px]" icon={<Wand2 size={15} aria-hidden />} disabled={!!blockingReason}>
+              Generate design system
+            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p className={blockingReason ? 'text-[12px] text-red-600' : 'text-[12px] text-ink-3'} role={blockingReason ? 'alert' : undefined}>
+                {blockingReason ?? 'Creates a new system and makes it active. Nothing is sent anywhere.'}
               </p>
-            )}
-            <div id="studio-mode-panel" role="tabpanel" aria-labelledby={`studio-mode-${input.mode}`} className="flex flex-col gap-5">
-              {modeBlock}
-              <ProductFields form={form} showBrandName={!MODE_OWNS_BRAND.includes(input.mode)} />
-            </div>
-          </section>
-
-          <section aria-labelledby={STEPS[1].id} className="flex scroll-mt-4 flex-col gap-5 border-t border-line p-5">
-            <StepHeading id={STEPS[1].id} n={2} title="Style & theme" hint="The preview redraws with every change." />
-            <StyleFields form={form} showColors={!MODE_OWNS_COLORS.includes(input.mode)} />
-          </section>
-
-          <section aria-labelledby={STEPS[2].id} className="flex scroll-mt-4 flex-col gap-4 rounded-b-card border-t border-line bg-surface-2 p-5">
-            <StepHeading id={STEPS[2].id} n={3} title="Generate" />
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px]">
-              {summary.map((row) => (
-                <div key={row.label} className="min-w-0">
-                  <dt className="text-ink-3">{row.label}</dt>
-                  <dd className="truncate font-medium text-ink">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" variant="primary" icon={<Wand2 size={15} aria-hidden />} disabled={!!blockingReason}>
-                Generate design system
-              </Button>
-              <Button type="button" icon={<RefreshCw size={14} aria-hidden />} disabled={!!blockingReason} onClick={() => setConfirmRegenerate(true)}>
-                Regenerate current system
+              <Button type="button" variant="ghost" size="sm" icon={<RefreshCw size={13} aria-hidden />} disabled={!!blockingReason} onClick={() => setConfirmRegenerate(true)}>
+                Regenerate current
               </Button>
             </div>
-            <p className={blockingReason ? 'text-[12px] text-red-600' : 'text-[12px] text-ink-3'} role={blockingReason ? 'alert' : undefined}>
-              {blockingReason ?? 'Creates a new system and makes it active. Nothing is sent anywhere.'}
-            </p>
-          </section>
+          </footer>
         </form>
 
-        <div className="lg:sticky lg:top-2 lg:col-span-7 2xl:col-span-8">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-2 lg:col-span-7 2xl:col-span-8">
+          <StudioStats ds={preview} />
           <StudioPreview ds={preview} theme={effectiveTheme} onThemeChange={setPreviewTheme} />
         </div>
       </div>
