@@ -5,57 +5,14 @@
  * no library match get a plain placeholder. Thumbnails render only once they scroll near the
  * viewport, so a page of a hundred rows stays light.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Code2 } from 'lucide-react'
-import type { ComponentSlotKey, DesignSystem } from '../../types/designSystem'
-import { styleKey, type ScannedComponent, type StyleState } from '../../codebase/types'
+import type { DesignSystem } from '../../types/designSystem'
+import type { ScannedComponent } from '../../codebase/types'
 import type { Classification } from '../../codebase/classify'
 import { findComponent } from '../../components/ui-library'
-import { catalogTypeOf, colourHex, SLOT_ORDER, SLOT_PROPS } from '../../engine/componentDetect'
-import { contrastRatio } from '../../engine/color'
-import { varsFor } from '../Components/imported/libraryVars'
+import { previewPlan } from './previewPlan'
 import { cx } from '../../utils/format'
-
-const COLOUR_SLOTS = new Set<ComponentSlotKey>(['background', 'text', 'border', 'hover'])
-const LENGTHS = /^-?\d*\.?\d+(px|rem|em)?( -?\d*\.?\d+(px|rem|em)?){0,3}$/
-
-/**
- * A detected value only when it is clearly the right kind: a colour for colour slots, a plain
- * length for sizes, a shadow without product variables. Large components carry styles of inner
- * elements too, so anything doubtful falls back to the system's value instead of guessing.
- */
-function cleanValue(key: ComponentSlotKey, raw: string): string | undefined {
-  if (/var\(|url\(|gradient\(|^tw:|\$|@/.test(raw)) return undefined
-  if (COLOUR_SLOTS.has(key)) return colourHex(raw)
-  if (key === 'shadow') return raw
-  return LENGTHS.test(raw.trim()) ? raw.trim() : undefined
-}
-
-/**
- * Values from shared global utility classes (`.posrel`, `.clr8`, an icon's background) describe
- * whatever element in the component happens to use them, not the component itself, so only the
- * component's own styles, the stylesheets it imports and inline styles are used.
- */
-function ownValue(c: ScannedComponent, state: StyleState, prop: string, value: string): boolean {
-  const at = c.style?.origins?.[styleKey(state, prop, value)]
-  return at === undefined || c.style?.sources[at]?.kind !== 'global-class'
-}
-
-function detectedVars(c: ScannedComponent, catalog: string): Record<string, string> {
-  const map = varsFor(catalog)
-  const found: Partial<Record<ComponentSlotKey, string>> = {}
-  for (const key of SLOT_ORDER) {
-    for (const [state, prop] of SLOT_PROPS[key]) {
-      const v = c.style?.decls[state]?.[prop]?.find((x) => ownValue(c, state, prop, x) && cleanValue(key, x))
-      if (v) { found[key] = cleanValue(key, v); break }
-    }
-  }
-  // Text that would be unreadable on the detected background most likely belongs to another element
-  if (found.text && found.background && contrastRatio(found.text, found.background) < 3) delete found.text
-  const out: Record<string, string> = {}
-  for (const key of SLOT_ORDER) if (found[key]) for (const v of map[key] ?? []) out[v] = found[key]!
-  return out
-}
 
 function useNearViewport<T extends Element>() {
   const ref = useRef<T>(null)
@@ -72,14 +29,14 @@ function useNearViewport<T extends Element>() {
 
 const noop = () => {}
 
-const SIZE = { row: { w: 112, h: 44 }, card: { w: 0, h: 104 } }
+const SIZE = { row: { w: 112, h: 44 }, card: { w: 0, h: 104 }, detail: { w: 0, h: 200 } }
 
-export function ComponentThumb({ c, k, ds, vars, size = 'row', className }: { c: ScannedComponent; k: Classification | undefined; ds: DesignSystem; vars: CSSProperties; size?: 'row' | 'card'; className?: string }) {
+export function ComponentThumb({ c, k, ds, vars, size = 'row', className }: { c: ScannedComponent; k: Classification | undefined; ds: DesignSystem; vars: CSSProperties; size?: keyof typeof SIZE; className?: string }) {
   const { ref, seen } = useNearViewport<HTMLDivElement>()
   const inner = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
-  const catalog = catalogTypeOf(c, k)
-  const def = findComponent(catalog)
+  const plan = useMemo(() => previewPlan(c, k), [c, k])
+  const def = plan.draw ? findComponent(plan.catalog) : undefined
   const box = SIZE[size]
 
   // Shrink the drawing to fit the box, and again if fonts or layout change its size
@@ -98,13 +55,13 @@ export function ComponentThumb({ c, k, ds, vars, size = 'row', className }: { c:
     return () => ro.disconnect()
   }, [seen, def, box.w, box.h, ref])
 
-  const frame = cx('relative flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border', size === 'row' ? 'w-[112px]' : 'w-full', className)
+  const frame = cx('relative flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border', size === 'row' ? 'w-[112px]' : 'w-full', size === 'detail' && 'rounded-[10px]', className)
   const height = { height: box.h }
 
-  if (!def || !catalog) {
+  if (!plan.draw || !def) {
     return (
-      <div ref={ref} aria-hidden title="No library match, so no preview" className={cx(frame, 'border-dashed border-line bg-surface-2 text-ink-3')} style={height}>
-        <Code2 size={size === 'row' ? 14 : 18} />
+      <div ref={ref} aria-hidden title={plan.draw ? undefined : `No preview. ${plan.reason}`} className={cx(frame, 'border-dashed border-line bg-surface-2 text-ink-3')} style={height}>
+        <Code2 size={size === 'row' ? 14 : 20} />
       </div>
     )
   }
@@ -113,9 +70,9 @@ export function ComponentThumb({ c, k, ds, vars, size = 'row', className }: { c:
     <div
       ref={ref}
       aria-hidden
-      title={`Approximation: the library ${def.name.toLowerCase()} drawn with the styles found in the code`}
+      title={`Approximation: the library ${def.name.toLowerCase()} drawn with ${plan.fromCode.length} ${plan.fromCode.length === 1 ? 'value' : 'values'} from this component's own styles`}
       className={cx(frame, 'ds-preview pointer-events-none border-line')}
-      style={{ ...vars, ...detectedVars(c, catalog), ...height }}
+      style={{ ...vars, ...plan.vars, ...height }}
     >
       {seen && (
         <div ref={inner} inert className="flex w-max shrink-0 items-center justify-center" style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}>

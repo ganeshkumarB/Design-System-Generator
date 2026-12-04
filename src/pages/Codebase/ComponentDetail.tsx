@@ -6,6 +6,12 @@ import { Badge, Button, CopyButton, Dialog } from '../../components/common'
 import { Chip, ComponentLink, GoLink, SourceRef, StatusBadge } from './codebaseUi'
 import { CategorySection, VisualStyleSection } from './ClassificationPanel'
 import type { Classification } from '../../codebase/classify'
+import { ComponentThumb } from './ComponentThumb'
+import { previewPlan } from './previewPlan'
+import { SLOT_LABEL } from '../../engine/componentDetect'
+import { useDesignSystem } from '../../store/designSystemStore'
+import { useDsStyle } from '../../components/common/DsPreview'
+import { useFontLoader } from '../../hooks/useFontLoader'
 import { KIND_LABEL, STATUS_HELP, TOKEN_KIND_LABEL, cbHref, elementList, exportLabel, groupUsages, moduleName, plural, type ScanIndex } from './helpers'
 
 const SITES_PER_MODULE = 25
@@ -64,6 +70,59 @@ function UsageModule({ scan, index, module, sites }: { scan: ScanResult; index: 
   )
 }
 
+/**
+ * A picture of the component when the code supports one, and an account of where each value in
+ * it came from, so a difference from the real screen can be traced. When the code does not
+ * support a picture, the reason is shown instead of a generic library component.
+ */
+function PreviewSection({ c, classification }: { c: ScannedComponent; classification?: Classification }) {
+  const { active } = useDesignSystem()
+  const vars = useDsStyle(active)
+  useFontLoader(active.typography)
+  const plan = useMemo(() => previewPlan(c, classification), [c, classification])
+  const short = (f: string) => f.split('/').pop()
+  return (
+    <section className="border-t border-line py-4">
+      <h3 className="mb-2.5 text-[13px] font-semibold text-ink">Preview</h3>
+      {plan.draw ? (
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px]">
+          <ComponentThumb c={c} k={classification} ds={active} vars={vars} size="detail" />
+          <div className="flex min-w-0 flex-col gap-3 text-[12.5px]">
+            <p className="leading-[1.5] text-ink-2">An approximation: the library {plan.name.toLowerCase()} drawn with values from this component's own styles. The code is never run, so its content, icons and layout are not shown.</p>
+            <dl className="flex flex-col gap-2">
+              <div>
+                <dt className="text-[11.5px] font-medium text-ink-3">From the code</dt>
+                <dd className="mt-1 flex flex-col gap-1">
+                  {plan.fromCode.map((f) => (
+                    <span key={f.key} className="flex min-w-0 items-baseline gap-1.5">
+                      <span className="shrink-0 text-ink-2">{SLOT_LABEL[f.key]}</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-ink">
+                        {/^#/.test(f.value) && <span aria-hidden className="inline-block size-3 rounded-[3px] border border-line" style={{ background: f.value }} />}
+                        {f.value}
+                      </span>
+                      <span className="min-w-0 truncate font-mono text-[11px] text-ink-3" title={f.file}>{short(f.file)}</span>
+                    </span>
+                  ))}
+                </dd>
+              </div>
+              {plan.fromSystem.length > 0 && (
+                <div>
+                  <dt className="text-[11.5px] font-medium text-ink-3">From the active system</dt>
+                  <dd className="mt-1 text-ink-2">{plan.fromSystem.map((k) => SLOT_LABEL[k]).join(', ')}: not found in its own styles</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-[10px] border border-dashed border-line-strong bg-surface-2 px-4 py-5 text-[12.5px] leading-[1.5] text-ink-2">
+          <span className="font-medium text-ink">No preview.</span> {plan.reason}
+        </p>
+      )}
+    </section>
+  )
+}
+
 function Detail({ scan, index, component: c, classification, iconIds, onGo, onSelect }: { scan: ScanResult; index: ScanIndex; component: ScannedComponent; classification?: Classification; iconIds: Set<string>; onGo: PageProps['onGo']; onSelect: (id: string) => void }) {
   const usageGroups = useMemo(() => groupUsages(c.usages), [c])
   const tokens = useMemo(() => TOKEN_ORDER.map((kind) => ({ kind, refs: c.tokenRefs.filter((t) => t.kind === kind).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)) })).filter((g) => g.refs.length), [c])
@@ -102,6 +161,7 @@ function Detail({ scan, index, component: c, classification, iconIds, onGo, onSe
       </dl>
       {unused && <p className="-mt-1 mb-4 text-[12.5px] text-ink-2">Reported as unused ({unused.confidence} confidence): {unused.reason}</p>}
 
+      <PreviewSection c={c} classification={classification} />
       <CategorySection scan={scan} component={c} classification={classification} />
       <VisualStyleSection scan={scan} component={c} classification={classification} iconIds={iconIds} />
 
