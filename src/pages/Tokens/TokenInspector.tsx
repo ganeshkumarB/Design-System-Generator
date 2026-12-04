@@ -142,6 +142,19 @@ export function TokenInspector({ ds, theme, entry, generatedValue, usedBy, refer
           </dl>
         </section>
 
+        {ds.origin?.kind === 'codebase' && (
+          <section aria-labelledby="insp-src">
+            <h3 id="insp-src" className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">Found in code</h3>
+            {ds.provenance?.[entry.path]?.length ? (
+              <ul className="flex flex-col gap-1">
+                {ds.provenance[entry.path].map((s) => <li key={`${s.file}:${s.line ?? ''}`} className="font-mono text-[11.5px] text-ink-2 [overflow-wrap:anywhere]">{s.file}{s.line ? `:${s.line}` : ''}</li>)}
+              </ul>
+            ) : (
+              <p className="text-[12px] text-ink-4">Not found in the code: the value was generated to complete the system.</p>
+            )}
+          </section>
+        )}
+
         {entry.tier === 'custom' && (
           <section aria-labelledby="insp-custom" className="flex flex-col gap-3 border-t border-line pt-3">
             <h3 id="insp-custom" className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">Custom token</h3>

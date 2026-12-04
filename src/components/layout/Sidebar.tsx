@@ -5,17 +5,26 @@ import { routeHref } from '../../hooks/useHashRoute'
 import { NAV_GROUPS, areaOf, navTarget, type NavGroup, type NavItem } from './navigation'
 import { cx } from '../../utils/format'
 import { readJson, writeJson } from '../../workspace/storage'
+import { useDesignSystem } from '../../store/designSystemStore'
 
 const GROUPS_KEY = 'dsg.nav.areas'
 
+/** Imported components waiting for review, shown on the Components library item */
+function useBadge(item: NavItem): number {
+  const { active } = useDesignSystem()
+  return item.id === 'components' ? (active.components ?? []).filter((c) => c.status === 'review').length : 0
+}
+
 function RailLink({ item, active, labelled, onNavigate }: { item: NavItem; active: boolean; labelled: boolean; onNavigate: (id: RouteId) => void }) {
   const Icon = item.icon
+  const badge = useBadge(item)
+  const badgeText = badge ? `${badge} to review` : ''
   return (
     <a
       href={routeHref(item.id)}
       onClick={(e) => { e.preventDefault(); onNavigate(item.id) }}
       aria-current={active ? 'page' : undefined}
-      aria-label={labelled ? undefined : item.label}
+      aria-label={labelled ? (badge ? `${item.label}, ${badgeText}` : undefined) : badge ? `${item.label}, ${badgeText}` : item.label}
       className={cx(
         'group/link relative flex h-8 items-center gap-2.5 rounded-control text-[13px] font-medium outline-none transition-colors',
         'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
@@ -25,13 +34,17 @@ function RailLink({ item, active, labelled, onNavigate }: { item: NavItem; activ
     >
       <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0', active ? 'text-accent-600' : 'text-ink-3 group-hover/link:text-ink-2')} />
       {labelled ? (
-        <span className="truncate">{item.label}</span>
+        <>
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {badge > 0 && <span aria-hidden className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900 tabular">{badge}</span>}
+        </>
       ) : (
         // Visible on hover and on keyboard focus, unlike a title attribute
         <span role="presentation" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-medium text-white shadow-pop group-hover/link:block group-focus-visible/link:block">
-          {item.label}
+          {item.label}{badge ? ` · ${badgeText}` : ''}
         </span>
       )}
+      {!labelled && badge > 0 && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-canvas" />}
     </a>
   )
 }

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, Download, Pencil, Wand2, X } from 'lucide-react'
+import { Check, Download, GitCompareArrows, ListChecks, Pencil, Wand2, X } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { CATEGORIES, DENSITIES, STYLES } from '../../engine/generator'
 import { Button, IconButton, PageHeader, Textarea } from '../../components/common'
 import { formatRelative } from '../../utils/format'
+import { reviewQueue } from '../../codebase/importSystem'
+import { importedHref } from '../Components/imported/importedUi'
 
-export function OverviewHeader({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
+export function OverviewHeader({ onNavigate, onReimport }: { onNavigate: (id: RouteId) => void; onReimport?: () => void }) {
   const { active, renameSystem, updateActive } = useDesignSystem()
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(active.name)
@@ -41,12 +43,14 @@ export function OverviewHeader({ onNavigate }: { onNavigate: (id: RouteId) => vo
   const style = STYLES.find((s) => s.id === active.input.style)?.name ?? active.input.style
   const density = DENSITIES.find((d) => d.id === active.input.density)?.name ?? active.input.density
   const created = new Date(active.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const origin = active.origin?.kind === 'codebase' ? active.origin : null
+  const queue = origin ? reviewQueue(active) : []
 
   return (
     <div className="mb-6">
       <PageHeader
         className="mb-2"
-        eyebrow="Active system"
+        eyebrow={origin ? 'Generated from codebase' : 'Active system'}
         title={
           editingTitle ? (
             <span className="flex items-center gap-2">
@@ -79,10 +83,19 @@ export function OverviewHeader({ onNavigate }: { onNavigate: (id: RouteId) => vo
           )
         }
         actions={
-          <>
-            <Button icon={<Wand2 size={14} aria-hidden />} onClick={() => onNavigate('generate')}>Open generator</Button>
-            <Button variant="primary" icon={<Download size={14} aria-hidden />} onClick={() => onNavigate('css')}>Export</Button>
-          </>
+          origin ? (
+            <>
+              {onReimport && <Button icon={<GitCompareArrows size={14} aria-hidden />} onClick={onReimport}>Re-import &amp; compare</Button>}
+              <Button variant="primary" icon={<ListChecks size={14} aria-hidden />} disabled={!queue.length} onClick={() => { if (queue[0]) window.location.hash = importedHref(queue[0].id).slice(1) }}>
+                {queue.length ? `Review ${queue.length} ${queue.length === 1 ? 'component' : 'components'}` : 'Nothing to review'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button icon={<Wand2 size={14} aria-hidden />} onClick={() => onNavigate('generate')}>Open generator</Button>
+              <Button variant="primary" icon={<Download size={14} aria-hidden />} onClick={() => onNavigate('css')}>Export</Button>
+            </>
+          )
         }
       />
 
@@ -109,7 +122,9 @@ export function OverviewHeader({ onNavigate }: { onNavigate: (id: RouteId) => vo
           </p>
         )}
         <p className="mt-2 text-[12px] text-ink-3">
-          Created {created} · Updated {formatRelative(active.updatedAt)} · v{active.version} · {category} · {style} · {density}
+          {origin
+            ? <>{origin.files.length.toLocaleString()} files from <span className="font-medium text-ink-2">{origin.source}</span> · Imported {formatRelative(origin.importedAt)} · Updated {formatRelative(active.updatedAt)} · v{active.version}</>
+            : <>Created {created} · Updated {formatRelative(active.updatedAt)} · v{active.version} · {category} · {style} · {density}</>}
         </p>
       </div>
     </div>

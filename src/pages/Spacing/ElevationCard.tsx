@@ -34,7 +34,7 @@ export function ElevationCard() {
     updateActive((ds) => ({ ...ds, shadows: generateShadows(shadowColor, style) }))
     toast({ title: level === 'default' ? `Shadows regenerated from the ${active.input.style} style` : `Shadows set to ${level}` })
   }
-  const setValue = (id: string, value: string) => updateActive((ds) => ({ ...ds, shadows: ds.shadows.map((s) => (s.id === id ? { ...s, value } : s)) }))
+  const setValue = (id: string, value: string) => updateActive((ds) => ({ ...ds, shadows: ds.shadows.map((s) => (s.id === id ? { id: s.id, name: s.name, value } : s)) }))
 
   const cols = `repeat(${Math.max(1, active.shadows.length)}, minmax(160px, 1fr))`
 
@@ -58,7 +58,7 @@ export function ElevationCard() {
           <DsPreview ds={active} className="grid gap-6 rounded-[10px] px-6 py-7" style={{ gridTemplateColumns: cols, background: 'var(--ds-color-background-subtle)' }}>
             {active.shadows.map((s) => (
               <div key={s.id} className="flex justify-center">
-                <div className="h-24 w-40" style={{ background: 'var(--ds-color-surface-default)', boxShadow: `var(--ds-shadow-${s.id})`, borderRadius: 'var(--ds-radius-lg)' }} role="img" aria-label={`${s.name} preview`} />
+                <div className="h-24 w-40" style={{ background: 'var(--ds-color-surface-default)', boxShadow: `var(--ds-shadow-${s.id})`, borderRadius: 'var(--ds-radius-lg)', ...(s.generated && active.origin ? { outline: '1.5px dashed var(--ds-color-border-strong)', outlineOffset: 4 } : {}) }} role="img" aria-label={`${s.name} preview${s.generated && active.origin ? ', not found in the code' : ''}`} />
               </div>
             ))}
           </DsPreview>
@@ -74,6 +74,7 @@ export function ElevationCard() {
                 </div>
                 <Input id={`shadow-${s.id}`} mono inputSize="sm" value={s.value} aria-invalid={invalid || undefined} onChange={(e) => setValue(s.id, e.target.value)} title={s.value} />
                 {invalid && <p role="alert" className="text-[11.5px] text-red-600">Not a valid box-shadow value</p>}
+                {s.generated && active.origin && <p className="text-[11.5px] text-ink-3">Not found in the code; generated to complete the scale. Editing it makes it yours.</p>}
               </div>
             )
           })}

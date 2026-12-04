@@ -102,17 +102,23 @@ export function SpacingCard({ onNavigate }: { onNavigate: Nav }) {
   )
 }
 
+/** For an imported system, says how many steps came from the code; dashed steps were generated */
+function elevationNote(shadows: Array<{ generated?: boolean }>): string {
+  const made = shadows.filter((s) => s.generated).length
+  return made ? `${shadows.length - made} of ${shadows.length} found in the code. Dashed steps are not found in the code and were generated.` : `${shadows.length} levels, all found in the code`
+}
+
 export function ElevationCard({ onNavigate }: { onNavigate: Nav }) {
   const { active } = useDesignSystem()
   return (
-    <Card title="Elevation" description={`${active.shadows.length} levels, tinted with the darkest neutral`} actions={<ViewLink to="spacing" onNavigate={onNavigate} />} className="col-span-12 md:col-span-6 lg:col-span-4">
+    <Card title="Elevation" description={active.origin ? elevationNote(active.shadows) : `${active.shadows.length} levels, tinted with the darkest neutral`} actions={<ViewLink to="spacing" onNavigate={onNavigate} />} className="col-span-12 md:col-span-6 lg:col-span-4">
       <DsPreview ds={active} themeId="light" className="rounded-control border border-line p-4">
         <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, listStyle: 'none', margin: 0, padding: '4px 0' }}>
           {active.shadows.map((s) => (
             <li key={s.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
               <span
-                title={s.value}
-                style={{ display: 'block', width: '100%', aspectRatio: '1', background: 'var(--ds-color-surface-default)', borderRadius: 'var(--ds-radius-md)', boxShadow: `var(--ds-shadow-${s.id})` }}
+                title={s.generated && active.origin ? `${s.value} · not found in the code` : s.value}
+                style={{ display: 'block', width: '100%', aspectRatio: '1', background: 'var(--ds-color-surface-default)', borderRadius: 'var(--ds-radius-md)', boxShadow: `var(--ds-shadow-${s.id})`, ...(s.generated && active.origin ? { outline: '1.5px dashed var(--ds-color-border-strong)', outlineOffset: 3 } : {}) }}
               />
               <span className="ds-caption ds-mono">{s.id}</span>
             </li>

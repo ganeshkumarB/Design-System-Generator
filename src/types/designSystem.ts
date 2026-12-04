@@ -271,6 +271,8 @@ export interface CodebaseOrigin {
   /** Every scanned file with its content hash, so a later scan can be diffed against the import */
   files: Array<{ name: string; hash: string }>
   importedAt: string
+  /** What the import could not take from the code, in plain language */
+  notes?: string[]
 }
 
 export type ImportedStatus = 'ready' | 'review' | 'replaced'
@@ -305,6 +307,8 @@ export interface ComponentReplacement {
   name: string
   /** Where the replacement came from, e.g. "Built-in library" or a system name */
   from: string
+  /** Library component the replacement is drawn as, when it has one */
+  catalogType?: string | null
   /** Product prop → replacement prop, or null when the replacement has no equivalent */
   propMap: Record<string, string | null>
   /** Pasted or uploaded source for a manual replacement; parsed, never run */

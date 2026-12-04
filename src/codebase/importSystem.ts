@@ -133,7 +133,7 @@ export function buildSystemFromScan(scan: ScanResult, opts: { now?: string; inpu
   for (const s of detected.components.flatMap((c) => c.slots)) if (s.source) add(s.token, s.source)
 
   ds.provenance = provenance
-  ds.origin = { kind: 'codebase', scanId: scan.id, source: scan.source.label, files: scan.files.map((f) => ({ name: f.path, hash: f.hash })), importedAt: now }
+  ds.origin = { kind: 'codebase', scanId: scan.id, source: scan.source.label, files: scan.files.map((f) => ({ name: f.path, hash: f.hash })), importedAt: now, notes }
   const ready = detected.components.filter((c) => c.status === 'ready').length
   ds.description = `Generated from ${scan.source.label}: ${detected.components.length} components from ${scan.stats.files} files, ${ready} ready and ${detected.components.length - ready} to review.`
   return { system: ds, notes }
