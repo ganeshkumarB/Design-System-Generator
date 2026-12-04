@@ -117,13 +117,15 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
   const rootRaw = new Set<string>()
   const onRoot = (key: string) => !!rootClasses && key.split('.').every((c) => rootClasses.has(c) || [...rootClasses].some((r) => r.endsWith('-') && r.length > 1 && c.startsWith(r)))
   for (const [prop, values] of Object.entries(facts.rootInline ?? {})) for (const v of values) rootRaw.add(styleKey('base', prop, v.trim()))
+  const markRoot = (key: string, rule: StateDecls) => {
+    if (!onRoot(key)) return
+    for (const [state, bucket] of Object.entries(rule) as Array<[StyleState, DeclValues | undefined]>) for (const [prop, values] of Object.entries(bucket ?? {})) for (const v of values) rootRaw.add(styleKey(state, prop, v))
+  }
   const applyRules = (sheet: Sheet, kind: StyleSourceKind, keyFilter?: (key: string) => boolean) => {
     for (const [key, rule] of Object.entries(sheet.rules ?? {})) {
       if (keyFilter ? !keyFilter(key) : !keyMatches(key, classes, prefixes)) continue
       add(kind, `.${key.split('.').join('.')}`, sheet.path, () => mergeDecls(decls, rule))
-      if (onRoot(key)) {
-        for (const [state, bucket] of Object.entries(rule) as Array<[StyleState, DeclValues | undefined]>) for (const [prop, values] of Object.entries(bucket ?? {})) for (const v of values) rootRaw.add(styleKey(state, prop, v))
-      }
+      markRoot(key, rule)
       for (const c of key.split('.')) matched.add(c)
     }
   }
@@ -168,6 +170,7 @@ export function resolveStyle(facts: StyleFacts | undefined, file: string, import
     for (const hit of index.global(new Set([...left, ...[...classes].filter((c) => STATE_CLASS.test(c))]), prefixes, skip)) {
       if (!hit.key.split('.').some((c) => left.has(c) || prefixes.some((p) => c.startsWith(p)))) continue
       add('global-class', `.${hit.key}`, hit.sheet.path, () => mergeDecls(decls, hit.sheet.rules![hit.key]))
+      markRoot(hit.key, hit.sheet.rules![hit.key])
       for (const c of hit.key.split('.')) left.delete(c)
     }
   }

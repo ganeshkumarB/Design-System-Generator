@@ -210,8 +210,9 @@ export function stylesheetFacts(src: string, lineOffset = 0): { rules: ClassRule
       const sel = raw.trim()
       for (const d of rule.decls) {
         if (!d.prop.startsWith('--')) continue
-        const target = ROOT_SELECTOR.test(sel) ? rootVars : vars
-        if (!Object.hasOwn(target, d.prop)) target[d.prop] = cleanValue(d.value)
+        // A dark-theme override is not the variable's value: it stays in `defs` as a theme, never as the default
+        const target = DARK_THEME.test(sel) ? undefined : ROOT_SELECTOR.test(sel) ? rootVars : vars
+        if (target && !Object.hasOwn(target, d.prop)) target[d.prop] = cleanValue(d.value)
         if (defs.length < MAX_VAR_DEFS) defs.push({ name: d.prop, value: cleanValue(d.value), selector: sel, line: defLine(d.prop, rule.offset) })
       }
       const compound = lastCompound(sel)

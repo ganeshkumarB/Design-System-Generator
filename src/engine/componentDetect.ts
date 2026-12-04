@@ -131,7 +131,8 @@ export function ownSlotValue(c: ScannedComponent, key: ComponentSlotKey): { stat
   // When the scan knows the outermost element, only rules that style it count: an inner list or icon is not the component's surface
   const root = c.style?.root ? new Set(c.style.root) : undefined
   for (const [state, prop] of SLOT_PROPS[key]) {
-    const raw = c.style?.decls[state]?.[prop]?.find((v) => (!root || root.has(styleKey(state, prop, v))) && isOwnValue(c, state, prop, v) && usableSlotValue(key, v))
+    // On the root a shared class is the component's look (a codebase styled with global LESS); elsewhere it is not trusted
+    const raw = c.style?.decls[state]?.[prop]?.find((v) => (root ? root.has(styleKey(state, prop, v)) : isOwnValue(c, state, prop, v)) && usableSlotValue(key, v))
     if (raw) return { state, prop, raw }
   }
   return undefined

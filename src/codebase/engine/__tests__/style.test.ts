@@ -270,3 +270,35 @@ describe('library match for loaders', () => {
     expect(catalogTypeOf({ name: 'UploadProgress', elements: {} }, undefined)).toBe('progress-bar')
   })
 })
+
+describe('a codebase styled with global LESS and a dark theme', () => {
+  const files = [
+    file('package.json', JSON.stringify({ name: 'portal', dependencies: { vue: '^2.7.0' } })),
+    file('src/styles/dark-variables.less', `:root.zsiqdark { --field-bg: #101019; --field-bdr: #333538; }
+`),
+    file('src/styles/lite-variables.less', `:root { --field-bg: #fff; --field-bdr: #e8e8e8; }
+`),
+    file('src/styles/settings.less', `.drpdwn-input { background-color: var(--field-bg); border: 1px solid var(--field-bdr); border-radius: 4px; }
+.drpdwn-list { background-color: #292e45; }
+`),
+    file('src/components/AutoComplete.vue', `<template>
+  <div class="drpdwn-input">
+    <ul class="drpdwn-list"><li>One</li></ul>
+  </div>
+</template>
+<script>
+export default { name: 'AutoComplete' }
+</script>
+`),
+  ]
+
+  it('reads variables from the light theme and takes the shared class on the root as the look', async () => {
+    const { result } = await scan(files)
+    const a = comp(result, 'src/components/AutoComplete.vue#AutoComplete')
+    expect(a.style?.decls.base?.['background-color']).toContain('#fff')
+    expect(a.style?.decls.base?.['background-color']).not.toContain('#101019')
+    expect(ownSlotValue(a, 'background')?.raw).toBe('#fff')
+    expect(ownSlotValue(a, 'border')?.raw).toBe('1px solid #e8e8e8')
+    expect(ownSlotValue(a, 'radius')?.raw).toBe('4px')
+  })
+})

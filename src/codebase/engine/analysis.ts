@@ -6,7 +6,7 @@ import type { A11ySeverity, AnalysisStatus, ComponentKind, DeclValues, Language,
 import type { ClassRules, VarDef } from './style'
 
 /** Bump when the shape or the extraction rules change, so stale cache entries are re-parsed */
-export const ANALYSIS_VERSION = 8
+export const ANALYSIS_VERSION = 9
 
 /** One JSX element (or equivalent render edge) whose tag is a binding rather than an HTML element */
 export interface JsxUse {
