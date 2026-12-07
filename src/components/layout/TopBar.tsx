@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Download, FileCode2, FileJson2, FileText, FolderOpen, Loader2, Menu as MenuIcon, Search, Settings, SlidersHorizontal, User } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
-import { NAV_GROUPS, areaEntry, areaOf } from './navigation'
 import { routeHref } from '../../hooks/useHashRoute'
 import { BrandMark } from './BrandMark'
 import { cx } from '../../utils/format'
@@ -21,7 +20,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
 /** The artifact a default-format download produces; `bundle` downloads every file */
 const DEFAULT_FORMAT_ARTIFACT: Record<Exclude<DefaultExportFormat, 'bundle'>, ExportArtifact['id']> = { css: 'css', json: 'json', tailwind: 'tailwind', markdown: 'markdown' }
 
-export function TopBar({ route, onNavigate, mobile, onOpenDrawer, onOpenSystems, onOpenProfile, onOpenSearch }: {
+export function TopBar({ onNavigate, mobile, onOpenDrawer, onOpenSystems, onOpenProfile, onOpenSearch }: {
   route: RouteId
   onNavigate: (id: RouteId) => void
   mobile: boolean
@@ -34,8 +33,6 @@ export function TopBar({ route, onNavigate, mobile, onOpenDrawer, onOpenSystems,
   const { active, saveState, lastSavedAt, saveNow, systems, setActive } = useDesignSystem()
   const { toast } = useToast()
   const { profile } = useProfile()
-  const area = areaOf(route)
-  const toReview = (active.components ?? []).filter((c) => c.status === 'review').length
   // Keeps "Saved 3 min ago" honest while nothing else re-renders the bar
   const [, tick] = useState(0)
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 60_000); return () => window.clearInterval(t) }, [])
@@ -99,42 +96,8 @@ export function TopBar({ route, onNavigate, mobile, onOpenDrawer, onOpenSystems,
         />
       </div>
 
-      <div className="flex min-w-0 flex-1 self-stretch pl-2 lg:pl-4">
-        {!mobile && (
-          <nav aria-label="Areas" className="flex min-w-0">
-            <ul className="scrollbar-none flex max-w-full items-stretch gap-1 overflow-x-auto">
-              {NAV_GROUPS.map((g) => {
-                const current = g.id === area.id
-                const target = areaEntry(g)
-                const Icon = g.icon
-                const badge = g.id === 'components' ? toReview : 0
-                return (
-                  <li key={g.id} className="flex shrink-0">
-                    <a
-                      href={routeHref(target)}
-                      onClick={(e) => { e.preventDefault(); onNavigate(target) }}
-                      aria-current={current ? 'true' : undefined}
-                      aria-label={badge ? `${g.label}, ${badge} to review` : g.label}
-                      title={badge ? `${g.label} · ${badge} to review` : g.label}
-                      className={cx(
-                        'group/tab relative flex items-center px-1 text-[13px] font-medium outline-none transition-colors',
-                        current ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-ink-3 hover:text-ink',
-                      )}
-                    >
-                      <span className="flex h-8 items-center gap-2 rounded-control px-2 group-hover/tab:bg-slate-100 group-focus-visible/tab:ring-2 group-focus-visible/tab:ring-accent-500">
-                        <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0 xl:hidden', current ? 'text-ink' : 'text-ink-3')} />
-                        <span className="hidden xl:inline">{g.label}</span>
-                        {badge > 0 && <span aria-hidden className="hidden h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-100 px-1.5 text-[10.5px] font-semibold text-amber-900 tabular xl:inline-flex">{badge > 999 ? '999+' : badge}</span>}
-                        {badge > 0 && <span aria-hidden className="-ml-1.5 h-1.5 w-1.5 self-start mt-2 rounded-full bg-amber-500 xl:hidden" />}
-                      </span>
-                    </a>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-        )}
-      </div>
+      {/* Areas live in the sidebar; the bar keeps the system, search, saving and export */}
+      <div className="min-w-0 flex-1" />
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         <button

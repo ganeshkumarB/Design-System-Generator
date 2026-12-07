@@ -173,6 +173,8 @@ export function regenerateSystem(ds: DesignSystem, input: GeneratorInput): Desig
   return {
     ...fresh,
     guidelines: fresh.guidelines.map((g) => edited.find((e) => e.id === g.id) ?? g),
+    // The components the user chose are a decision about the system, not generated output
+    ...(ds.componentSelection ? { componentSelection: ds.componentSelection } : {}),
     // A codebase import keeps its components, their tokens and where they came from
     ...(ds.origin ? { origin: ds.origin, provenance: ds.provenance, components: ds.components, componentTokens: [...fresh.componentTokens, ...ds.componentTokens.filter((t) => t.name.startsWith('component.'))] } : {}),
   }

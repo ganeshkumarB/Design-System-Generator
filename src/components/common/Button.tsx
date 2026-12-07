@@ -2,7 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cx } from '../../utils/format'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle'
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger' | 'subtle'
 export type ButtonSize = 'xs' | 'sm' | 'md'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -15,6 +15,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-ink text-white hover:bg-navy-800 active:bg-navy-700 disabled:bg-slate-300',
+  /** The one call to action of a step, in the brand accent */
+  accent: 'bg-accent-600 text-white shadow-xs hover:bg-accent-700 active:bg-accent-800 disabled:bg-slate-300',
   secondary: 'bg-surface text-ink border border-line-strong shadow-xs hover:bg-surface-2 active:bg-slate-100 disabled:text-ink-4 disabled:bg-slate-50',
   subtle: 'bg-accent-50 text-accent-700 hover:bg-accent-100 active:bg-accent-200 disabled:text-ink-4 disabled:bg-slate-50',
   ghost: 'text-ink-2 hover:bg-slate-100 hover:text-ink active:bg-slate-200 disabled:text-ink-4 disabled:hover:bg-transparent',

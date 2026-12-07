@@ -10,6 +10,7 @@ import { GALLERY, GALLERY_CATEGORIES, galleryPreview, isGalleryCategory, searchG
 import { ComponentRenderer } from '../../component-generator/render/ComponentRenderer'
 import { slugify } from '../../utils/id'
 import { cx } from '../../utils/format'
+import { SelectionStrip } from './SelectionStrip'
 
 type Scope = GalleryCategory | 'all'
 const NO_LIBRARY = {}
@@ -54,6 +55,8 @@ export default function ComponentGalleryPage({ onGo }: { onNavigate: (id: RouteI
           ? <SegmentedControl ariaLabel="Preview theme" value={theme.id} onChange={setThemeId} options={active.themes.map((t) => ({ value: t.id, label: <>{t.mode === 'dark' ? <Moon size={12} aria-hidden /> : <Sun size={12} aria-hidden />}{t.name}</> }))} />
           : <p className="text-[12.5px] text-ink-3">This system has one theme: {theme.name}.</p>}
       />
+
+      <SelectionStrip query={query} onQuery={onQuery} />
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <Tabs ariaLabel="Style categories" value={scope} onChange={onTab} items={tabs} className="min-w-0" />

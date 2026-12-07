@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
-import { FlaskConical, RotateCcw } from 'lucide-react'
+import { FlaskConical, Layers, LayoutGrid, RotateCcw } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
-import { Badge, Button, PageHeader, SegmentedControl } from '../../components/common'
+import { Badge, Button, PageHeader, SegmentedControl, Tabs } from '../../components/common'
 import { categoryName, findComponent, type ComponentDef, type PlayProps, type PropValue } from '../../components/ui-library'
 import { useComponentHash } from './useComponentHash'
 import { ComponentRail } from './ComponentRail'
@@ -14,6 +14,7 @@ import { useDesignSystem } from '../../store/designSystemStore'
 import { useQueryParam } from '../../hooks/useQueryParam'
 import { ImportedGrid } from './imported/ImportedGrid'
 import { ComponentReview } from './imported/ComponentReview'
+import { SelectComponentsView } from './selection/SelectComponentsView'
 
 function ComponentDetail({ def }: { def: ComponentDef }) {
   const [props, setProps] = useState<PlayProps>(def.defaults)
@@ -48,37 +49,82 @@ function ComponentDetail({ def }: { def: ComponentDef }) {
 
 const VIEWS = ['imported', 'library'] as const
 type View = (typeof VIEWS)[number]
+const TABS = ['select', 'library'] as const
+type Tab = (typeof TABS)[number]
 
-export default function ComponentsPage(props: { onNavigate: (id: RouteId) => void }) {
+/** Links into the library (a component, the imported view) open the Manage Library tab */
+const linksIntoLibrary = () => /[?&](c|view)=/.test(window.location.hash)
+
+export default function ComponentsPage(props: { onNavigate: (id: RouteId) => void; onGo: (href: string) => void }) {
   const { active } = useDesignSystem()
   const [importedId] = useQueryParam<string>('components', 'imported', '')
-  const hasImported = !!active.components?.length
-  const [view, setView] = useQueryParam<View>('components', 'view', hasImported ? 'imported' : 'library', VIEWS)
+  const [tab, setTab] = useQueryParam<Tab>('components', 'tab', linksIntoLibrary() ? 'library' : 'select', TABS)
   const imported = importedId ? active.components?.find((c) => c.id === importedId) : undefined
 
+  // Reviewing one imported component is its own full page, reached from the library
   if (importedId && imported) return <ComponentReview key={imported.id} c={imported} />
   if (importedId) {
     return (
       <>
         <PageHeader title="Component not found" description={`${active.name} has no imported component "${importedId}". It may belong to another system.`} />
-        <a href="#/components" className="text-[13px] font-medium text-accent-700 hover:underline">Open the component library</a>
+        <a href="#/components?tab=library" className="text-[13px] font-medium text-accent-700 hover:underline">Open the component library</a>
       </>
     )
   }
+  return (
+    <>
+      <PageHeader
+        title="Build Components"
+        description="Choose the UI components you want in your design system. You can customize their styles, variants and properties in the next step."
+        className="!mb-5"
+      />
+      <Tabs
+        ariaLabel="Build Components"
+        value={tab}
+        onChange={setTab}
+        className="mb-6"
+        items={[
+          { id: 'select', label: 'Select Components', icon: <LayoutGrid size={15} aria-hidden /> },
+          { id: 'library', label: 'Manage Library', icon: <Layers size={15} aria-hidden /> },
+        ]}
+      />
+      {tab === 'select' ? <SelectComponentsView onGo={props.onGo} /> : <ManageLibrary {...props} />}
+    </>
+  )
+}
+
+/** The existing library: imported components when the system has them, and the built-in component studio */
+function ManageLibrary(props: { onNavigate: (id: RouteId) => void }) {
+  const { active } = useDesignSystem()
+  const hasImported = !!active.components?.length
+  const [view, setView] = useQueryParam<View>('components', 'view', hasImported ? 'imported' : 'library', VIEWS)
+  const switcher = hasImported ? <SegmentedControl ariaLabel="Component source" value={view} onChange={setView} options={[{ value: 'imported', label: 'Imported' }, { value: 'library', label: 'Library' }]} /> : undefined
   if (hasImported && view === 'imported') {
     const review = active.components!.filter((c) => c.status === 'review').length
     return (
       <>
-        <PageHeader
-          title="Components"
+        <SubHeader
+          title="Imported components"
           description={`${active.components!.length} imported from ${active.origin?.source ?? 'the codebase'}${review ? `, ${review} to review` : ''}. Previews are approximations from detected styles.`}
-          actions={<SegmentedControl ariaLabel="Component source" value={view} onChange={setView} options={[{ value: 'imported', label: 'Imported' }, { value: 'library', label: 'Library' }]} />}
+          actions={switcher}
         />
         <ImportedGrid ds={active} route="components" />
       </>
     )
   }
-  return <LibraryView {...props} switcher={hasImported ? <SegmentedControl ariaLabel="Component source" value={view} onChange={setView} options={[{ value: 'imported', label: 'Imported' }, { value: 'library', label: 'Library' }]} /> : undefined} />
+  return <LibraryView {...props} switcher={switcher} />
+}
+
+function SubHeader({ title, description, actions }: { title: string; description: string; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
+        <p className="mt-0.5 text-[13px] text-ink-3">{description}</p>
+      </div>
+      {actions}
+    </div>
+  )
 }
 
 function LibraryView({ switcher }: { onNavigate: (id: RouteId) => void; switcher?: React.ReactNode }) {
@@ -88,7 +134,7 @@ function LibraryView({ switcher }: { onNavigate: (id: RouteId) => void; switcher
 
   return (
     <>
-      <PageHeader title="Component Studio" description="Style the built-in components with your tokens." actions={switcher} />
+      <SubHeader title="Component studio" description="Style the built-in components with your tokens." actions={switcher} />
       <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
         <ComponentRail selected={selected} onSelect={select} query={query} onQuery={setQuery} />
         <div className="min-w-0 flex-1">{def && <ComponentDetail key={def.id} def={def} />}</div>

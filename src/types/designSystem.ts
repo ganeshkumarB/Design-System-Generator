@@ -257,6 +257,8 @@ export interface DesignSystem {
   provenance?: Record<string, TokenSource[]>
   /** Product components found in an imported codebase (codebase imports only) */
   components?: ImportedComponent[]
+  /** Catalog ids of the components chosen in Build Components (`studio/catalog.ts`), in catalog order */
+  componentSelection?: string[]
 }
 
 /** A line of product source a token or component was read from */

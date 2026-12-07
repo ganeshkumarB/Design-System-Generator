@@ -1,0 +1,128 @@
+/**
+ * The components a design system can include, as the Build Components step offers them.
+ * Entries the built-in library already implements point at it (`libraryId`) and take their
+ * description from there, so nothing about those components is written twice.
+ */
+import { findComponent } from '../components/ui-library'
+
+export type CatalogCategory = 'navigation' | 'inputs' | 'feedback' | 'data-display' | 'layout' | 'media' | 'others'
+
+export const CATALOG_CATEGORIES: { id: CatalogCategory; name: string }[] = [
+  { id: 'navigation', name: 'Navigation' },
+  { id: 'inputs', name: 'Inputs' },
+  { id: 'feedback', name: 'Feedback' },
+  { id: 'data-display', name: 'Data Display' },
+  { id: 'layout', name: 'Layout' },
+  { id: 'media', name: 'Media' },
+  { id: 'others', name: 'Others' },
+]
+
+export interface CatalogEntry {
+  id: string
+  name: string
+  category: CatalogCategory
+  /** Built-in library component that implements it, when there is one */
+  libraryId?: string
+  /** Used when there is no library component to describe it */
+  summary?: string
+  /** Extra search words */
+  keywords?: string
+  /** What to search the style gallery for in the next step; defaults to the name */
+  galleryQuery?: string
+}
+
+/**
+ * In order of how commonly design systems include them, which is what "Popular" sorts by.
+ * The order is a curated judgement, not usage data.
+ */
+export const CATALOG: CatalogEntry[] = [
+  { id: 'button', name: 'Button', category: 'navigation', libraryId: 'primary-button', keywords: 'action cta primary secondary' },
+  { id: 'input', name: 'Input', category: 'inputs', libraryId: 'text-input', keywords: 'text field form' },
+  { id: 'card', name: 'Card', category: 'data-display', libraryId: 'card', keywords: 'surface panel tile' },
+  { id: 'checkbox', name: 'Checkbox', category: 'inputs', libraryId: 'checkbox' },
+  { id: 'select', name: 'Select', category: 'inputs', libraryId: 'select', keywords: 'picker option' },
+  { id: 'modal', name: 'Modal', category: 'feedback', libraryId: 'modal', keywords: 'overlay' },
+  { id: 'tabs', name: 'Tabs', category: 'navigation', libraryId: 'tabs' },
+  { id: 'badge', name: 'Badge', category: 'data-display', libraryId: 'badge', keywords: 'tag chip label status pill' },
+  { id: 'alert', name: 'Alert', category: 'feedback', libraryId: 'alert', keywords: 'banner message notice' },
+  { id: 'table', name: 'Table', category: 'data-display', libraryId: 'table', keywords: 'grid data rows' },
+  { id: 'switch', name: 'Switch', category: 'inputs', libraryId: 'toggle', keywords: 'toggle' },
+  { id: 'tooltip', name: 'Tooltip', category: 'feedback', libraryId: 'tooltip', keywords: 'hint' },
+  { id: 'radio', name: 'Radio', category: 'inputs', libraryId: 'radio', keywords: 'option group' },
+  { id: 'textarea', name: 'Textarea', category: 'inputs', libraryId: 'textarea', keywords: 'multiline text' },
+  { id: 'avatar', name: 'Avatar', category: 'data-display', libraryId: 'avatar', keywords: 'user profile picture' },
+  { id: 'toast', name: 'Toast', category: 'feedback', libraryId: 'toast', keywords: 'snackbar notification' },
+  { id: 'dropdown', name: 'Dropdown', category: 'others', libraryId: 'dropdown-menu', keywords: 'menu popup actions' },
+  { id: 'icon-button', name: 'Icon Button', category: 'navigation', libraryId: 'icon-button' },
+  { id: 'pagination', name: 'Pagination', category: 'navigation', libraryId: 'pagination', keywords: 'pages' },
+  { id: 'breadcrumb', name: 'Breadcrumb', category: 'navigation', libraryId: 'breadcrumb', keywords: 'path trail' },
+  { id: 'dialog', name: 'Dialog', category: 'feedback', libraryId: 'dialog', keywords: 'confirm' },
+  { id: 'progress-bar', name: 'Progress Bar', category: 'data-display', libraryId: 'progress-bar', keywords: 'loading meter', galleryQuery: 'progress' },
+  { id: 'search-field', name: 'Search Field', category: 'inputs', libraryId: 'search-input', keywords: 'find', galleryQuery: 'search' },
+  { id: 'date-picker', name: 'Date Picker', category: 'inputs', libraryId: 'date-input', keywords: 'calendar', galleryQuery: 'date' },
+  { id: 'skeleton', name: 'Skeleton', category: 'data-display', libraryId: 'skeleton', keywords: 'loading placeholder' },
+  { id: 'sidebar', name: 'Sidebar', category: 'layout', libraryId: 'sidebar-navigation', keywords: 'side navigation rail' },
+  { id: 'link', name: 'Link', category: 'navigation', summary: 'Inline text that goes to another page or place.', keywords: 'anchor hyperlink' },
+  { id: 'menu', name: 'Menu', category: 'navigation', summary: 'A list of actions or places opened from a trigger.', keywords: 'context actions' },
+  { id: 'navigation-bar', name: 'Navigation Bar', category: 'navigation', summary: 'The app’s top bar with its main destinations.', keywords: 'navbar header top bar app bar', galleryQuery: 'navigation' },
+  { id: 'slider', name: 'Slider', category: 'inputs', summary: 'Pick a value or range by dragging a handle.', keywords: 'range' },
+  { id: 'file-upload', name: 'File Upload', category: 'inputs', summary: 'Choose or drop files to upload.', keywords: 'dropzone attachment', galleryQuery: 'upload' },
+  { id: 'popover', name: 'Popover', category: 'feedback', summary: 'A small panel anchored to the element that opened it.', keywords: 'flyout' },
+  { id: 'list', name: 'List', category: 'data-display', summary: 'Rows of related items with optional icons and actions.', keywords: 'items rows', galleryQuery: 'list item' },
+  { id: 'accordion', name: 'Accordion', category: 'data-display', summary: 'Sections that expand and collapse.', keywords: 'collapse disclosure expand' },
+  { id: 'container', name: 'Container', category: 'layout', summary: 'Centres content at a readable maximum width.', keywords: 'wrapper max width' },
+  { id: 'grid', name: 'Grid', category: 'layout', summary: 'Columns and gutters for page layout.', keywords: 'columns layout' },
+  { id: 'stack', name: 'Stack', category: 'layout', summary: 'Spaces children evenly in a row or column.', keywords: 'flex spacing' },
+  { id: 'divider', name: 'Divider', category: 'layout', summary: 'A thin rule that separates content.', keywords: 'separator rule hr' },
+  { id: 'image', name: 'Image', category: 'media', summary: 'A picture with aspect ratio, fit and loading state.', keywords: 'photo picture' },
+  { id: 'video', name: 'Video', category: 'media', summary: 'A video player with poster and controls.', keywords: 'player media' },
+  { id: 'icon', name: 'Icon', category: 'media', summary: 'A sized, coloured symbol from the icon set.', keywords: 'glyph symbol', galleryQuery: 'icon set' },
+  { id: 'command-menu', name: 'Command Menu', category: 'others', summary: 'Search and run commands from the keyboard.', keywords: 'palette cmdk quick actions spotlight' },
+]
+
+const BY_ID = new Map(CATALOG.map((c) => [c.id, c]))
+export const catalogEntry = (id: string): CatalogEntry | undefined => BY_ID.get(id)
+
+export const categoryLabel = (id: CatalogCategory): string => CATALOG_CATEGORIES.find((c) => c.id === id)?.name ?? id
+
+/** The library's description when the library implements it, else the entry's own summary */
+export function describe(entry: CatalogEntry): string {
+  return (entry.libraryId && findComponent(entry.libraryId)?.description) || entry.summary || ''
+}
+
+export type CatalogSort = 'popular' | 'alphabetical' | 'recent'
+
+export const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
+  { value: 'popular', label: 'Popular' },
+  { value: 'alphabetical', label: 'Alphabetical' },
+  { value: 'recent', label: 'Recently added' },
+]
+
+/**
+ * "Recently added" puts the entries the built-in library does not implement yet first: they joined
+ * the catalog after the library components did. Ties keep the popular order.
+ */
+export function sortEntries(list: CatalogEntry[], sort: CatalogSort): CatalogEntry[] {
+  const rank = new Map(CATALOG.map((c, i) => [c.id, i]))
+  const out = [...list]
+  if (sort === 'alphabetical') out.sort((a, b) => a.name.localeCompare(b.name))
+  else if (sort === 'recent') out.sort((a, b) => Number(!!a.libraryId) - Number(!!b.libraryId) || rank.get(a.id)! - rank.get(b.id)!)
+  else out.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
+  return out
+}
+
+/** Case-insensitive match on the name, keywords, category and description */
+export function matchesQuery(entry: CatalogEntry, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  return `${entry.name} ${entry.keywords ?? ''} ${categoryLabel(entry.category)} ${describe(entry)}`.toLowerCase().includes(q)
+}
+
+/** Known ids only, in catalog order, without repeats */
+export function normaliseSelection(ids: readonly string[] | undefined): string[] {
+  const set = new Set(ids ?? [])
+  return CATALOG.filter((c) => set.has(c.id)).map((c) => c.id)
+}
+
+/** "1 component", "3 components" */
+export const countOf = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
