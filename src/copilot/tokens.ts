@@ -153,7 +153,7 @@ export function applyTokenOperation(ds: DesignSystem, op: TokenOperation): Desig
     case 'scale-radius':
       return { ...ds, radius: ds.radius.map((r) => ({ ...r, value: r.value >= 999 || r.value === 0 ? r.value : Math.min(64, Math.max(0, Math.round(r.value * op.factor))) })) }
     case 'dark-theme': {
-      const generated = generateTheme('dark', ds.colors, ds.input.accessibility)
+      const generated = generateTheme('dark', ds.colors, ds.input.accessibility, ds.input.style)
       const existing = ds.themes.find((t) => t.mode === 'dark')
       if (existing && op.regenerate) return { ...ds, themes: ds.themes.map((t) => (t.id === existing.id ? { ...t, semantic: generated.semantic } : t)) }
       const theme: Theme = { ...generated, id: uniqueThemeId('dark', ds.themes), name: existing ? 'Dark (generated)' : 'Dark', removable: true }
@@ -166,7 +166,7 @@ export function applyTokenOperation(ds: DesignSystem, op: TokenOperation): Desig
       const nextFamily: ColorFamily = family ? { ...family, base: hex, scale } : { id: op.role, name: op.role.charAt(0).toUpperCase() + op.role.slice(1), role: op.role, base: hex, scale, removable: false }
       const colors = family ? ds.colors.map((c) => (c.id === family.id ? nextFamily : c)) : [...ds.colors, nextFamily]
       const input = op.role === 'primary' ? { ...ds.input, primaryColor: hex } : op.role === 'secondary' ? { ...ds.input, secondaryColor: hex } : ds.input
-      const themes = op.regenerateThemes ? ds.themes.map((t) => ({ ...t, semantic: { ...t.semantic, ...generateTheme(t.mode, colors, ds.input.accessibility).semantic } })) : ds.themes
+      const themes = op.regenerateThemes ? ds.themes.map((t) => ({ ...t, semantic: { ...t.semantic, ...generateTheme(t.mode, colors, ds.input.accessibility, ds.input.style).semantic } })) : ds.themes
       return { ...ds, input, colors, themes }
     }
     case 'type-scale':

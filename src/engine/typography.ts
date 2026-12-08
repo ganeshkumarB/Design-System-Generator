@@ -49,6 +49,26 @@ const STYLE_RATIO: Record<DesignStyle, number> = {
   editorial: 1.333,
 }
 
+/** Heading voice per style: light editorial serifs, heavy tight bold headlines */
+const STYLE_HEADINGS: Record<DesignStyle, { weight: number; tracking: number }> = {
+  minimal: { weight: -100, tracking: 0 },
+  corporate: { weight: 0, tracking: 0 },
+  modern: { weight: 0, tracking: 0 },
+  bold: { weight: 200, tracking: -0.01 },
+  playful: { weight: 100, tracking: 0 },
+  editorial: { weight: -200, tracking: 0.005 },
+}
+
+/** The typeface pairing each style suggests; picking a style moves the pairing with it until the user chooses their own */
+export const STYLE_TYPOGRAPHY: Record<DesignStyle, TypographyPreference> = {
+  minimal: 'neutral-sans',
+  corporate: 'humanist-sans',
+  modern: 'neutral-sans',
+  bold: 'technical-mono',
+  playful: 'geometric-sans',
+  editorial: 'editorial-serif',
+}
+
 const DENSITY_BASE: Record<Density, number> = { compact: 14, comfortable: 16, spacious: 16 }
 
 export interface TypeStep {
@@ -85,7 +105,7 @@ export function sizeForStep(base: number, ratio: number, step: number): number {
 
 export function buildTypeStyles(base: number, ratio: number, density: Density, style: DesignStyle): TypeStyle[] {
   const lhAdjust = density === 'compact' ? -0.05 : density === 'spacious' ? 0.1 : 0
-  const headingWeightAdjust = style === 'editorial' ? -100 : style === 'bold' ? 100 : 0
+  const { weight: headingWeightAdjust, tracking } = STYLE_HEADINGS[style]
   return TYPE_STEPS.map((s) => ({
     id: s.id,
     name: s.name,
@@ -93,7 +113,7 @@ export function buildTypeStyles(base: number, ratio: number, density: Density, s
     fontSize: sizeForStep(base, ratio, s.step),
     fontWeight: s.font === 'heading' ? Math.min(800, Math.max(400, s.weight + headingWeightAdjust)) : s.weight,
     lineHeight: Number((s.lineHeight + (s.step <= 1 ? lhAdjust : 0)).toFixed(2)),
-    letterSpacing: s.letterSpacing,
+    letterSpacing: s.font === 'heading' ? Number((s.letterSpacing + tracking).toFixed(3)) : s.letterSpacing,
     textTransform: s.textTransform,
   }))
 }

@@ -7,13 +7,14 @@ export function generateSpacing(): SpacingToken[] {
   return SPACING_VALUES.map((v) => ({ id: `space-${v}`, name: String(v / 4), value: v }))
 }
 
+/** Each style has its own corner character: square editorial, tight corporate, soft modern, round playful */
 const RADIUS_BY_STYLE: Record<DesignStyle, number[]> = {
-  minimal: [0, 2, 4, 6, 10],
-  corporate: [0, 2, 4, 8, 12],
+  minimal: [0, 2, 4, 6, 8],
+  corporate: [0, 2, 3, 4, 6],
   modern: [0, 4, 8, 12, 16],
-  bold: [0, 4, 8, 12, 20],
-  playful: [0, 6, 12, 16, 24],
-  editorial: [0, 2, 4, 6, 8],
+  bold: [0, 4, 6, 8, 12],
+  playful: [0, 8, 14, 20, 28],
+  editorial: [0, 1, 2, 3, 4],
 }
 
 export const RADIUS_NAMES: { id: string; name: string }[] = [
@@ -30,13 +31,18 @@ export function generateRadius(style: DesignStyle): RadiusToken[] {
   return RADIUS_NAMES.map((r, i) => ({ id: r.id, name: r.name, value: values[i] }))
 }
 
-const SHADOW_INTENSITY: Record<DesignStyle, number> = {
-  minimal: 0.6,
-  corporate: 0.8,
-  modern: 1,
-  bold: 1.2,
-  playful: 1.1,
-  editorial: 0.7,
+/**
+ * Shadow character per style: strength scales the opacity, blur and lift scale the
+ * geometry. Minimal and editorial stay near flat, modern is soft and diffuse,
+ * bold is dark and crisp, playful floats.
+ */
+const SHADOW_RECIPE: Record<DesignStyle, { strength: number; blur: number; lift: number }> = {
+  minimal: { strength: 0.45, blur: 1, lift: 1 },
+  corporate: { strength: 0.8, blur: 0.9, lift: 0.9 },
+  modern: { strength: 1, blur: 1.6, lift: 1.2 },
+  bold: { strength: 1.7, blur: 0.5, lift: 1 },
+  playful: { strength: 1.25, blur: 2, lift: 1.6 },
+  editorial: { strength: 0.35, blur: 1, lift: 0.8 },
 }
 
 /**
@@ -44,14 +50,17 @@ const SHADOW_INTENSITY: Record<DesignStyle, number> = {
  * carry the brand tint instead of flat black.
  */
 export function generateShadows(shadowColor: string, style: DesignStyle): ShadowToken[] {
-  const k = SHADOW_INTENSITY[style]
-  const a = (v: number) => withAlpha(shadowColor, Number((v * k).toFixed(3)))
+  const { strength, blur, lift } = SHADOW_RECIPE[style]
+  const a = (v: number) => withAlpha(shadowColor, Number(Math.min(0.6, v * strength).toFixed(3)))
+  const px = (v: number, k: number) => `${Math.round(v * k * 10) / 10}px`
+  // [y, blur, spread, alpha] for the main layer and the tight contact layer
+  const layer = (y: number, b: number, spread: number, alpha: number) => `0 ${px(y, lift)} ${px(b, blur)} ${spread}px ${a(alpha)}`
   return [
-    { id: 'xs', name: 'Shadow XS', value: `0 1px 2px 0 ${a(0.05)}` },
-    { id: 'sm', name: 'Shadow SM', value: `0 1px 3px 0 ${a(0.1)}, 0 1px 2px -1px ${a(0.1)}` },
-    { id: 'md', name: 'Shadow MD', value: `0 4px 6px -1px ${a(0.1)}, 0 2px 4px -2px ${a(0.1)}` },
-    { id: 'lg', name: 'Shadow LG', value: `0 10px 15px -3px ${a(0.1)}, 0 4px 6px -4px ${a(0.1)}` },
-    { id: 'xl', name: 'Shadow XL', value: `0 20px 25px -5px ${a(0.1)}, 0 8px 10px -6px ${a(0.1)}` },
+    { id: 'xs', name: 'Shadow XS', value: layer(1, 2, 0, 0.05) },
+    { id: 'sm', name: 'Shadow SM', value: `${layer(1, 3, 0, 0.1)}, ${layer(1, 2, -1, 0.1)}` },
+    { id: 'md', name: 'Shadow MD', value: `${layer(4, 6, -1, 0.1)}, ${layer(2, 4, -2, 0.1)}` },
+    { id: 'lg', name: 'Shadow LG', value: `${layer(10, 15, -3, 0.1)}, ${layer(4, 6, -4, 0.1)}` },
+    { id: 'xl', name: 'Shadow XL', value: `${layer(20, 25, -5, 0.1)}, ${layer(8, 10, -6, 0.1)}` },
   ]
 }
 
@@ -133,9 +142,20 @@ export function generateZIndex(): NumberToken[] {
   ]
 }
 
+/** Where a style points a component alias somewhere other than the shared default */
+const STYLE_COMPONENT_ALIASES: Record<DesignStyle, Record<string, string>> = {
+  minimal: { 'card.shadow': '{shadow.xs}', 'badge.radius': '{radius.sm}' },
+  corporate: { 'card.shadow': '{shadow.xs}', 'badge.radius': '{radius.sm}' },
+  modern: {},
+  bold: { 'card.shadow': '{shadow.md}' },
+  playful: { 'button.radius': '{radius.full}', 'input.radius': '{radius.lg}', 'card.radius': '{radius.xl}', 'card.shadow': '{shadow.md}' },
+  editorial: { 'card.shadow': '{shadow.xs}', 'badge.radius': '{radius.sm}' },
+}
+
 /** Component tokens alias primitives so one change re-shapes a whole component family */
-export function generateComponentTokens(): ComponentToken[] {
-  const t = (name: string, value: string, description: string): ComponentToken => ({ id: name.replace(/\./g, '-'), name, value, description })
+export function generateComponentTokens(style: DesignStyle = 'modern'): ComponentToken[] {
+  const overrides = STYLE_COMPONENT_ALIASES[style]
+  const t = (name: string, value: string, description: string): ComponentToken => ({ id: name.replace(/\./g, '-'), name, value: overrides[name] ?? value, description })
   return [
     t('button.radius', '{radius.md}', 'Corner radius of every button variant'),
     t('button.height-sm', '{sizing.control-sm}', 'Small button height'),

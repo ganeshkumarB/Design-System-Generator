@@ -1,24 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, CopyPlus, Image as ImageIcon, MessageSquare, Palette, RefreshCw, SquareDashed, Wand2 } from 'lucide-react'
+import { ArrowLeft, CopyPlus, RefreshCw, Wand2 } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignSystem, InputMode } from '../../types/designSystem'
 import { generateWithDefaults, regenerateWithDefaults } from '../../workspace/defaults'
 import { markNextChange } from '../../store/changeTracking'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
-import { Button, Dialog, EmptyState, Menu, type MenuItem } from '../../components/common'
+import { Button, Dialog, EmptyState } from '../../components/common'
 import { Inspector } from './Inspector'
 import { StudioPreview } from './StudioPreview'
 import { StudioStatusLine } from './StudioStats'
 import { useGeneratorForm } from './useGeneratorForm'
 import { editInput, startInput, type GenerateView, type StartKind } from './startInput'
 
-const SOURCES: { id: StartKind; label: string; hint: string; icon: React.ReactNode }[] = [
-  { id: 'prompt', label: 'Describe it', hint: 'Fill settings from a sentence', icon: <MessageSquare aria-hidden /> },
-  { id: 'brand', label: 'Brand colour & logo', hint: 'Read colours from a logo', icon: <Palette aria-hidden /> },
-  { id: 'screenshot', label: 'Screenshot', hint: 'Read colours from a product image', icon: <ImageIcon aria-hidden /> },
-]
-const sourceOf = (mode: InputMode) => SOURCES.find((s) => s.id === mode)
+/** The title names the starting point, so the screen says what it is building from */
+const TITLES: Partial<Record<InputMode, string>> = {
+  prompt: 'New system from a description',
+  brand: 'New system from your brand',
+  url: 'New system from your brand',
+  screenshot: 'New system from a screenshot',
+  scratch: 'New blank system',
+}
 
 /** Shown when an `?edit=` link names a system that no longer exists */
 function MissingSystem({ onBack }: { onBack: () => void }) {
@@ -58,7 +60,6 @@ function Tune({ editing, start, onBack, onNavigate }: { editing: DesignSystem | 
 
   const preview = useMemo(() => generateWithDefaults(validInput), [validInput])
   const theme = previewTheme ?? (input.themePreference === 'dark' ? 'dark' : 'light')
-  const source = sourceOf(input.mode)
   const editedGuidelines = editing ? editing.guidelines.filter((g) => g.edited).length : 0
 
   const create = () => {
@@ -81,71 +82,49 @@ function Tune({ editing, start, onBack, onNavigate }: { editing: DesignSystem | 
 
   const askReplace = () => { setTried(true); if (!blockingReason) setConfirmReplace(true) }
 
-  const sourceItems: MenuItem[] = [
-    ...SOURCES.map((s) => ({
-      id: s.id,
-      icon: s.icon,
-      label: <span className="flex flex-col"><span className="font-medium">{s.label}</span><span className="text-[12px] text-ink-3">{s.hint}</span></span>,
-      onSelect: () => form.setMode(s.id),
-    })),
-    // Scratch resets colour and style, so it says so in the menu
-    { id: 'scratch', icon: <SquareDashed aria-hidden />, separatorBefore: true, label: <span className="flex flex-col"><span className="font-medium">Neutral defaults</span><span className="text-[12px] text-ink-3">Resets the colour and style</span></span>, onSelect: () => form.setMode('scratch') },
-  ]
+  const title = editing ? `Change ${editing.name}` : TITLES[input.mode] ?? 'New design system'
+  const error = tried && blockingReason ? blockingReason : null
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button variant="ghost" size="sm" icon={<ArrowLeft size={14} aria-hidden />} onClick={onBack} className="-ml-2">Start</Button>
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] text-ink">{editing ? `Change ${editing.name}` : 'New design system'}</h1>
-          <span className="shrink-0 rounded-[6px] bg-slate-100 px-1.5 py-0.5 text-[11.5px] font-medium text-ink-3">{editing ? 'Not applied yet' : 'Not created yet'}</span>
-        </div>
-        <Menu
-          label="Fill settings from"
-          align="start"
-          width={268}
-          items={sourceItems}
-          trigger={(p) => (
-            <button
-              type="button"
-              {...p}
-              className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 outline-none hover:border-line-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500"
-            >
-              <span className="text-ink-3">From</span>
-              <span className="font-medium text-ink">{source?.label ?? 'Neutral defaults'}</span>
-              <ChevronDown size={13} aria-hidden className="text-ink-3" />
-            </button>
-          )}
-        />
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {editing ? (
-            <>
-              <Button variant="ghost" icon={<CopyPlus size={15} aria-hidden />} onClick={create}>Save as new</Button>
-              <Button variant="primary" icon={<RefreshCw size={15} aria-hidden />} onClick={askReplace}>Apply to {editing.name}</Button>
-            </>
-          ) : (
-            <Button variant="primary" icon={<Wand2 size={15} aria-hidden />} onClick={create}>Create system</Button>
-          )}
-        </div>
-        {tried && blockingReason && <p role="alert" className="w-full text-right text-[12.5px] text-red-600">{blockingReason}</p>}
+        <h1 className="min-w-0 truncate text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        {/* Below lg the settings come first: on a phone the preview is what you scroll down to check */}
-        <div className="order-2 flex min-w-0 flex-col gap-2.5 lg:order-1 lg:sticky lg:top-2">
-          <StudioPreview ds={preview} theme={theme} onThemeChange={setPreviewTheme} />
-          <StudioStatusLine ds={preview} className="px-1" />
-        </div>
+      {/* Settings on the left, the system on the right; below lg the settings come first */}
+      <div className="grid gap-4 lg:grid-cols-[372px_minmax(0,1fr)] lg:items-start">
         <form
           aria-label="Settings"
           noValidate
           onSubmit={(e) => { e.preventDefault(); if (editing) askReplace(); else create() }}
           // Enter in a text field would otherwise submit and create a system nobody asked for
           onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault() }}
-          className="scrollbar-thin order-1 rounded-card border border-line bg-surface shadow-card lg:order-2 lg:sticky lg:top-2 lg:max-h-[calc(100dvh-180px)] lg:overflow-y-auto"
+          className="flex flex-col rounded-card border border-line bg-surface shadow-card lg:sticky lg:top-2 lg:max-h-[calc(100dvh-200px)]"
         >
-          <Inspector form={form} />
+          <div className="scrollbar-thin min-h-0 flex-1 lg:overflow-y-auto">
+            <Inspector form={form} />
+          </div>
+          {/* The action stays in reach however long the settings get */}
+          <footer className="sticky bottom-0 flex flex-col gap-2 rounded-b-card border-t border-line bg-surface-2 p-3">
+            {editing ? (
+              <div className="flex gap-2">
+                <Button type="submit" variant="primary" className="h-10 min-w-0 flex-1 justify-center" icon={<RefreshCw size={15} aria-hidden />}>Apply changes</Button>
+                <Button variant="secondary" className="h-10" icon={<CopyPlus size={15} aria-hidden />} onClick={create}>Save as new</Button>
+              </div>
+            ) : (
+              <Button type="submit" variant="primary" className="h-11 w-full justify-center text-[14px]" icon={<Wand2 size={15} aria-hidden />}>
+                <span className="truncate">Create {preview.name}</span>
+              </Button>
+            )}
+            {error && <p role="alert" className="text-[12.5px] text-red-600">{error}</p>}
+          </footer>
         </form>
+
+        <div className="flex min-w-0 flex-col gap-2.5 lg:sticky lg:top-2">
+          <StudioPreview ds={preview} theme={theme} onThemeChange={setPreviewTheme} />
+          <StudioStatusLine ds={preview} className="px-1" />
+        </div>
       </div>
 
       <Dialog

@@ -28,7 +28,7 @@ export function PromptBlock({ form }: { form: GeneratorForm }) {
             type="button"
             onClick={() => update({ prompt: p })}
             title={p}
-            className="inline-flex h-7 max-w-[260px] items-center truncate rounded-full border border-line bg-surface px-2.5 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+            className="block h-7 min-w-0 max-w-full truncate rounded-full border border-line bg-surface px-2.5 text-[12px] leading-[26px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
           >
             {p.split('.')[0]}
           </button>

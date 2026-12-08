@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Plus, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BookOpen, ChevronsDownUp, ChevronsUpDown, Plus, RefreshCw } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { GuidelineSection } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
@@ -10,6 +10,7 @@ import { Button, CopyButton, Dialog, DownloadButton, EmptyState, Field, Input, P
 import { slugify } from '../../utils/id'
 import { cx } from '../../utils/format'
 import { GuidelineSectionCard } from './GuidelineSectionCard'
+import { sectionArt } from './sectionArt'
 import { ConfirmDialog } from '../../components/common'
 import { prefersReducedMotion } from '../../utils/motion'
 import { readQueryParamOnce } from '../../hooks/useQueryParam'
@@ -27,6 +28,22 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
   const markdown = useMemo(() => exportMarkdown(active), [active])
   const unedited = sections.filter((g) => !g.edited && generatedById.has(g.id)).length
   const editedCount = sections.filter((g) => g.edited).length
+
+  const jump = useCallback((id: string) => {
+    const el = document.getElementById(`guideline-${id}`)
+    el?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    el?.querySelector<HTMLElement>('h2, input')?.focus?.({ preventScroll: true })
+    setCurrent(id)
+  }, [])
+
+  // Each section leads with a picture of its tokens; the written guidance opens on request
+  const arts = useMemo(() => new Map(sections.map((g) => [g.id, sectionArt(g, active, jump)])), [sections, active, jump])
+  const openable = sections.filter((g) => { const a = arts.get(g.id); return a && !a.complete }).map((g) => g.id)
+  const [linked] = useState(() => readQueryParamOnce('s'))
+  const [open, setOpen] = useState<Set<string>>(() => new Set(linked ? [linked] : []))
+  const allOpen = openable.length > 0 && openable.every((id) => open.has(id))
+  const toggle = (id: string) => setOpen((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
+  const toggleAll = () => setOpen(allOpen ? new Set() : new Set(openable))
 
   // Track the section in view so the table of contents reflects scroll position
   useEffect(() => {
@@ -85,15 +102,7 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
     setDeleting(null)
   }
 
-  const jump = (id: string) => {
-    const el = document.getElementById(`guideline-${id}`)
-    el?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-    el?.querySelector<HTMLElement>('h2, input')?.focus?.({ preventScroll: true })
-    setCurrent(id)
-  }
-
-  // Search links to one section with ?s=<id>. It is read once, in state, so the effect's development double-run still sees it
-  const [linked] = useState(() => readQueryParamOnce('s'))
+  // Search links to one section with ?s=<id>, read once above, in state, so the effect's development double-run still sees it
   useEffect(() => {
     if (!linked) return
     const t = window.setTimeout(() => {
@@ -109,14 +118,11 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
     <>
       <PageHeader
         title="Guidelines"
-        description="How to use the system, written from its tokens."
+        description="How to use the system, drawn from its tokens."
         actions={
           <>
-            <CopyButton value={markdown} label="Copy document" />
+            <CopyButton value={markdown} label="Copy" />
             <DownloadButton filename={slugFilename(active, 'DESIGN-SYSTEM.md')} content={markdown} mime="text/markdown" label="Download Markdown" />
-            <Button variant="primary" icon={<RefreshCw size={14} />} onClick={regenerate} disabled={unedited === 0} title={unedited === 0 ? 'Every generated section has been edited' : 'Store the current generated text for unedited sections'}>
-              Sync unedited sections
-            </Button>
           </>
         }
       />
@@ -143,8 +149,18 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
                 </li>
               ))}
             </ol>
-            <Button size="sm" variant="ghost" icon={<Plus size={14} />} className="mt-2 justify-start" onClick={() => setAddOpen(true)}>Add section</Button>
-            <p className="mt-3 px-2 text-[12px] leading-[1.5] text-ink-3">{sections.length} sections · {editedCount} edited. Unedited sections always reflect the current tokens.</p>
+            <div className="mt-2 flex flex-col items-start border-t border-line pt-2">
+              {openable.length > 0 && (
+                <Button size="sm" variant="ghost" icon={allOpen ? <ChevronsDownUp size={14} aria-hidden /> : <ChevronsUpDown size={14} aria-hidden />} onClick={toggleAll}>
+                  {allOpen ? 'Hide all guidance' : 'Show all guidance'}
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" icon={<Plus size={14} aria-hidden />} onClick={() => setAddOpen(true)}>Add section</Button>
+              {unedited > 0 && (
+                <Button size="sm" variant="ghost" icon={<RefreshCw size={14} aria-hidden />} onClick={regenerate} title="Store the current generated text for every section you haven't edited">Sync unedited</Button>
+              )}
+            </div>
+            <p className="mt-2 px-2 text-[12px] text-ink-3">{sections.length} sections · {editedCount} edited</p>
           </div>
         </nav>
 
@@ -166,6 +182,9 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
                 onSave={({ title, content }) => { patchSection(g.id, { title, content, edited: true }); toast({ title: 'Section saved' }) }}
                 onReset={() => resetSection(g.id)}
                 onDelete={() => setDeleting(g)}
+                art={arts.get(g.id)}
+                open={open.has(g.id)}
+                onToggle={() => toggle(g.id)}
               />
             ))
           )}

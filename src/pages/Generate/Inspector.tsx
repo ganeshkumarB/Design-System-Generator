@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
-import type { AccessibilityTarget, Density, ProductCategory, ThemePreference, TypographyPreference } from '../../types/designSystem'
+import type { AccessibilityTarget, Density, DesignStyle, ProductCategory, ThemePreference, TypographyPreference } from '../../types/designSystem'
 import { CATEGORIES, DENSITIES, TYPOGRAPHY_PREFS } from '../../engine/generator'
+import { STYLE_TYPOGRAPHY } from '../../engine/typography'
 import { Input, SegmentedControl, Select } from '../../components/common'
 import { ColorFields } from './ColorFields'
 import { ImageDrop } from './ImageDrop'
@@ -46,6 +47,8 @@ export function Inspector({ form }: { form: GeneratorForm }) {
   const styleLabel = useId()
   const density = DENSITIES.find((d) => d.id === input.density)
   const typography = TYPOGRAPHY_PREFS.find((t) => t.id === input.typography)
+  // A style brings its typeface with it, unless the user has already chosen a different pairing
+  const pickStyle = (style: DesignStyle) => update(input.typography === STYLE_TYPOGRAPHY[input.style] ? { style, typography: STYLE_TYPOGRAPHY[style] } : { style })
   const pick = (hex: string, target: 'primary' | 'secondary') => update(target === 'primary' ? { primaryColor: hex } : { secondaryColor: hex })
 
   return (
@@ -77,7 +80,7 @@ export function Inspector({ form }: { form: GeneratorForm }) {
 
       <Section title="Style">
         <span id={styleLabel} className="sr-only">Design style</span>
-        <StyleCards compact input={validInput} value={input.style} onChange={(style) => update({ style })} labelId={styleLabel} />
+        <StyleCards compact input={validInput} value={input.style} onChange={pickStyle} labelId={styleLabel} />
       </Section>
 
       <Section title="Type">

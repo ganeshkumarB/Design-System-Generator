@@ -1,4 +1,4 @@
-import { SHADE_KEYS, type AccessibilityTarget, type ColorFamily, type SemanticGroup, type ShadeKey, type Theme } from '../types/designSystem'
+import { SHADE_KEYS, type AccessibilityTarget, type ColorFamily, type DesignStyle, type SemanticGroup, type ShadeKey, type Theme } from '../types/designSystem'
 import { contrastRatio, firstShadeMeeting } from './color'
 
 export interface SemanticTokenDef {
@@ -104,7 +104,23 @@ function pickFillShade(family: ColorFamily, darkText: string, min: number): { sh
   return { shade: firstShadeMeeting(family.scale, '#ffffff', min, 'light'), onFill: '#ffffff' }
 }
 
-export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], accessibility: AccessibilityTarget): Theme {
+/**
+ * How each style treats surfaces. This is what makes styles read differently at a glance:
+ * minimal is flat white, corporate sets white panels on grey, playful tints the canvas with
+ * the brand, bold strengthens lines and selection, editorial keeps paper-white with firm rules.
+ * Values are `family.shade` references; `white` is #ffffff. Modern is the baseline.
+ */
+interface SurfaceRecipe { canvas: string; subtle: string; tint: ShadeKey; borderSubtle: ShadeKey; borderDefault: ShadeKey; textSecondary?: ShadeKey }
+const LIGHT_SURFACES: Record<DesignStyle, SurfaceRecipe> = {
+  minimal: { canvas: 'white', subtle: 'neutral.50', tint: '50', borderSubtle: '200', borderDefault: '200' },
+  corporate: { canvas: 'neutral.100', subtle: 'white', tint: '50', borderSubtle: '200', borderDefault: '300' },
+  modern: { canvas: 'neutral.50', subtle: 'neutral.100', tint: '50', borderSubtle: '200', borderDefault: '300' },
+  bold: { canvas: 'neutral.50', subtle: 'neutral.100', tint: '100', borderSubtle: '300', borderDefault: '400', textSecondary: '700' },
+  playful: { canvas: 'primary.50', subtle: 'primary.50', tint: '100', borderSubtle: '100', borderDefault: '200' },
+  editorial: { canvas: 'white', subtle: 'white', tint: '50', borderSubtle: '200', borderDefault: '400', textSecondary: '700' },
+}
+
+export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], accessibility: AccessibilityTarget, style: DesignStyle = 'modern'): Theme {
   const primary = familyByRole(colors, 'primary')
   const secondary = familyByRole(colors, 'secondary')
   const neutral = familyByRole(colors, 'neutral')
@@ -116,18 +132,31 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
   const ref = (f: ColorFamily, k: ShadeKey) => `${f.id}.${k}`
 
   if (mode === 'light') {
-    const canvas = neutral.scale['50']
+    const look = LIGHT_SURFACES[style]
+    const surfaceRef = (r: string) => (r === 'white' ? '#ffffff' : r)
+    const surfaceHex = (r: string) => (r === 'white' ? '#ffffff' : familyByRole(colors, r.split('.')[0] as ColorFamily['role']).scale[r.split('.')[1] as ShadeKey])
+    const canvas = surfaceHex(look.canvas)
+    const tintHover = shadeStep(look.tint, 1)
+    // Secondary and tertiary text must pass on every surface the style uses, so a tinted or grey canvas darkens them
+    const backgrounds = [canvas, surfaceHex(look.subtle), '#ffffff']
+    const textShade = (from: ShadeKey): ShadeKey => {
+      for (let i = SHADE_KEYS.indexOf(from); i < SHADE_KEYS.length; i++) {
+        const k = SHADE_KEYS[i]
+        if (backgrounds.every((bg) => contrastRatio(neutral.scale[k], bg) >= minText)) return k
+      }
+      return '900'
+    }
     const fill = pickFillShade(primary, neutral.scale['950'], minText)
     const errorFill = pickFillShade(error, neutral.scale['950'], minText)
     // Links also sit on the tinted selection fill and its hover state, so the shade has to clear the darker of the two
     const linkOnCanvas = firstShadeMeeting(primary.scale, canvas, minText, 'light')
-    const linkOnTint = firstShadeMeeting(primary.scale, primary.scale['100'], minText, 'light')
+    const linkOnTint = firstShadeMeeting(primary.scale, primary.scale[tintHover], minText, 'light')
     const link = Number(linkOnTint) > Number(linkOnCanvas) ? linkOnTint : linkOnCanvas
     const statusText = (f: ColorFamily) => firstShadeMeeting(f.scale, f.scale['50'], minText, 'light')
     const semantic: Record<string, string> = {
       'text.primary': ref(neutral, '900'),
-      'text.secondary': ref(neutral, accessibility === 'aaa' ? '700' : '600'),
-      'text.tertiary': ref(neutral, accessibility === 'aaa' ? '600' : '500'),
+      'text.secondary': ref(neutral, textShade(accessibility === 'aaa' ? '700' : look.textSecondary ?? '600')),
+      'text.tertiary': ref(neutral, textShade(accessibility === 'aaa' ? '600' : '500')),
       'text.disabled': ref(neutral, '400'),
       'text.inverse': ref(neutral, '50'),
       'text.link': ref(primary, link),
@@ -137,8 +166,8 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
       'text.warning': ref(warning, statusText(warning)),
       'text.error': ref(error, statusText(error)),
       'text.info': ref(info, statusText(info)),
-      'background.canvas': ref(neutral, '50'),
-      'background.subtle': ref(neutral, '100'),
+      'background.canvas': surfaceRef(look.canvas),
+      'background.subtle': surfaceRef(look.subtle),
       'background.muted': ref(neutral, '200'),
       'background.inverse': ref(neutral, '900'),
       'background.brand': ref(primary, '50'),
@@ -146,16 +175,16 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
       'surface.raised': '#ffffff',
       'surface.overlay': '#ffffff',
       'surface.sunken': ref(neutral, '100'),
-      'border.subtle': ref(neutral, '200'),
-      'border.default': ref(neutral, '300'),
+      'border.subtle': ref(neutral, look.borderSubtle),
+      'border.default': ref(neutral, look.borderDefault),
       'border.strong': ref(neutral, '500'),
       'border.inverse': ref(neutral, '700'),
       'interactive.primary': ref(primary, fill.shade),
       // Hover and pressed move away from the label: darker under a white label, lighter under a dark one
       'interactive.primary-hover': ref(primary, shadeStep(fill.shade, fill.onFill === '#ffffff' ? 1 : -1)),
       'interactive.primary-active': ref(primary, shadeStep(fill.shade, fill.onFill === '#ffffff' ? 2 : -2)),
-      'interactive.primary-subtle': ref(primary, '50'),
-      'interactive.primary-subtle-hover': ref(primary, '100'),
+      'interactive.primary-subtle': ref(primary, look.tint),
+      'interactive.primary-subtle-hover': ref(primary, tintHover),
       'interactive.secondary': ref(secondary, '600'),
       'interactive.secondary-hover': ref(secondary, '700'),
       'interactive.neutral': ref(neutral, '100'),
@@ -203,7 +232,7 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     'text.warning': ref(warning, statusText(warning)),
     'text.error': ref(error, statusText(error)),
     'text.info': ref(info, statusText(info)),
-    'background.canvas': ref(neutral, '950'),
+    'background.canvas': style === 'playful' ? ref(primary, '950') : ref(neutral, '950'),
     'background.subtle': ref(neutral, '900'),
     'background.muted': ref(neutral, '800'),
     'background.inverse': ref(neutral, '50'),
@@ -213,7 +242,7 @@ export function generateTheme(mode: 'light' | 'dark', colors: ColorFamily[], acc
     'surface.overlay': ref(neutral, '800'),
     'surface.sunken': ref(neutral, '950'),
     'border.subtle': ref(neutral, '800'),
-    'border.default': ref(neutral, '700'),
+    'border.default': ref(neutral, style === 'bold' || style === 'editorial' ? '600' : '700'),
     'border.strong': ref(neutral, '500'),
     'border.inverse': ref(neutral, '300'),
     'interactive.primary': ref(primary, darkFill),

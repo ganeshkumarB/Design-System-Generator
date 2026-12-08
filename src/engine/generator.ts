@@ -99,7 +99,7 @@ export function generateDesignSystem(input: GeneratorInput, existing?: Pick<Desi
   const colors = derivePalette(input)
   const neutral = colors.find((c) => c.role === 'neutral')!
   const now = new Date().toISOString()
-  const themes = [generateTheme('light', colors, input.accessibility), generateTheme('dark', colors, input.accessibility)]
+  const themes = [generateTheme('light', colors, input.accessibility, input.style), generateTheme('dark', colors, input.accessibility, input.style)]
   const base: Omit<DesignSystem, 'guidelines'> = {
     id: existing?.id ?? newId('ds'),
     name: existing?.name ?? systemNameFromInput(input),
@@ -118,7 +118,7 @@ export function generateDesignSystem(input: GeneratorInput, existing?: Pick<Desi
     borders: generateBorders(),
     opacity: generateOpacity(),
     zIndex: generateZIndex(),
-    componentTokens: generateComponentTokens(),
+    componentTokens: generateComponentTokens(input.style),
     customTokens: [],
     themes,
     activeThemeId: input.themePreference === 'dark' ? 'dark' : 'light',
@@ -137,14 +137,14 @@ export function migrateSystem(raw: DesignSystem): DesignSystem {
   if (!Array.isArray(ds.borders)) ds.borders = generateBorders()
   if (!Array.isArray(ds.opacity)) ds.opacity = generateOpacity()
   if (!Array.isArray(ds.zIndex)) ds.zIndex = generateZIndex()
-  if (!Array.isArray(ds.componentTokens)) ds.componentTokens = generateComponentTokens()
+  if (!Array.isArray(ds.componentTokens)) ds.componentTokens = generateComponentTokens(ds.input?.style ?? 'modern')
   if (!Array.isArray(ds.customTokens)) ds.customTokens = []
   if (!Array.isArray(ds.guidelines)) ds.guidelines = []
   // Semantic tokens added to the contract later are filled from the generator for the theme's mode; existing values stay
   ds.themes = ds.themes.map((t) => {
     const missing = SEMANTIC_TOKEN_DEFS.filter((d) => t.semantic[d.name] === undefined)
     if (!missing.length) return t
-    const gen = generateTheme(t.mode, ds.colors, ds.input?.accessibility ?? 'aa').semantic
+    const gen = generateTheme(t.mode, ds.colors, ds.input?.accessibility ?? 'aa', ds.input?.style ?? 'modern').semantic
     const semantic = { ...t.semantic }
     for (const d of missing) if (gen[d.name] !== undefined) semantic[d.name] = gen[d.name]
     // Labels on fills must suit the theme's own fill, which may differ from what the generator picks today

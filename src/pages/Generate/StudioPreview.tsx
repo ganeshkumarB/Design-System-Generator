@@ -10,8 +10,8 @@ type Device = 'desktop' | 'tablet' | 'mobile'
 
 const DEVICE_WIDTH: Record<Device, string> = { desktop: '100%', tablet: '720px', mobile: '380px' }
 const v = (name: string) => `var(--ds-${name})`
-/** Card titles in a dense dashboard sit between body and h4 whatever the system's heading scale is */
-const TITLE = { fontFamily: v('font-heading'), fontWeight: 600, fontSize: 14, lineHeight: '20px', color: v('color-text-primary') } as const
+/** Card titles in a dense dashboard sit between body and h4 in size, but carry the heading's weight and tracking so the style shows */
+const TITLE = { fontFamily: v('font-heading'), fontWeight: v('text-h4-weight'), letterSpacing: v('text-h4-letter-spacing'), fontSize: 14, lineHeight: '20px', color: v('color-text-primary') } as const
 const NAV_ICONS = [Home, Wallet, FileText, Users, BarChart3, Settings]
 const KPI_ICONS = [Layers, Users, FileText, Zap]
 
@@ -83,7 +83,7 @@ function SampleScreenView({ ds, sample }: { ds: DesignSystem; sample: SampleScre
   )
   return (
     <div style={{ display: 'flex', minHeight: 540 }}>
-      <aside className="hidden @2xl:flex" style={{ width: 188, flex: 'none', flexDirection: 'column', gap: 4, padding: 16, background: v('color-surface-default'), borderRight: `1px solid ${v('color-border-subtle')}` }}>
+      <aside className="hidden @2xl:flex" style={{ width: 188, flex: 'none', flexDirection: 'column', gap: 4, padding: 16, background: v('color-background-subtle'), borderRight: `1px solid ${v('color-border-subtle')}` }}>
         <div style={{ marginBottom: 14 }}>{brand}</div>
         {sample.nav.map((label, i) => {
           const Icon = NAV_ICONS[i] ?? Home
