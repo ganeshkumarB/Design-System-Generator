@@ -4,7 +4,7 @@ import type { RouteId } from '../../hooks/useHashRoute'
 import { NavDrawerContent, Sidebar } from './Sidebar'
 import { rememberRoute } from './navigation'
 import { TopBar } from './TopBar'
-import { WorkflowStepper } from './WorkflowStepper'
+import { rememberStep } from './workflow'
 import { SystemsDialog } from './SystemsDialog'
 import { ProfileDialog } from './ProfileDialog'
 import { Button, IconButton } from '../common'
@@ -44,7 +44,7 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
   if (paletteOpen && !paletteUsed) setPaletteUsed(true)
 
   const toggleSidebar = () => setCollapsed((v) => { writeText(SIDEBAR_KEY, v ? '0' : '1'); return !v })
-  useEffect(() => { rememberRoute(route) }, [route])
+  useEffect(() => { rememberRoute(route); rememberStep(route) }, [route])
 
   // Cmd/Ctrl+K opens search from anywhere, including while typing in a field
   useEffect(() => {
@@ -106,7 +106,7 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
       <div className="flex min-h-0 flex-1">
         {!mobile && <Sidebar route={route} onNavigate={onNavigate} expanded={!collapsed} onToggle={toggleSidebar} />}
         <main id="main" className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
-          <div className={`mx-auto w-full max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 ${mobile ? '' : 'lg:pl-8 lg:pr-10'}`}><WorkflowStepper route={route} onNavigate={onNavigate} />{children}</div>
+          <div className={`mx-auto w-full max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 ${mobile ? '' : 'lg:pl-8 lg:pr-10'}`}>{children}</div>
         </main>
       </div>
       <SystemsDialog open={systemsOpen} onClose={() => setSystemsOpen(false)} onNavigate={onNavigate} />
