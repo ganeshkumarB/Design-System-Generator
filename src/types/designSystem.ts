@@ -259,7 +259,12 @@ export interface DesignSystem {
   components?: ImportedComponent[]
   /** Catalog ids of the components chosen in Build Components (`studio/catalog.ts`), in catalog order */
   componentSelection?: string[]
+  /** The set that selection started from; edits since then are shown against it */
+  componentStartingSet?: ComponentStartingSet
 }
+
+/** Starting points Build Components offers (`studio/catalog.ts` defines what each contains) */
+export type ComponentStartingSet = 'suggested' | 'essentials' | 'all' | 'empty'
 
 /** A line of product source a token or component was read from */
 export interface TokenSource { file: string; line?: number }

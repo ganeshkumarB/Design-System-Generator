@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Button } from '../../../components/common'
-import { CATALOG_CATEGORIES, catalogEntry, type CatalogCategory } from '../../../studio/catalog'
+import { CATALOG_CATEGORIES, catalogEntry, type CatalogCategory, type StartingSet } from '../../../studio/catalog'
 import { cx } from '../../../utils/format'
 import { CATEGORY_ICON } from './categoryIcons'
 
@@ -99,11 +99,31 @@ function namesOf(ids: string[], max = 3) {
   return names.length > max ? `${names.slice(0, max).join(', ')} +${names.length - max}` : names.join(', ')
 }
 
+/** "+1 Tree View" for one change, "+3" for several */
+function change(sign: '+' | '−', ids: string[]) {
+  return ids.length === 1 ? `${sign}1 ${catalogEntry(ids[0])?.name ?? ''}` : `${sign}${ids.length}`
+}
+
+/** The starting set and what changed since, or the names when there is no set to compare with */
+function Summary({ ids, base, diff, error }: { ids: string[]; base?: StartingSet; diff: { added: string[]; removed: string[] }; error: string }) {
+  // The error is also announced by the alert beside the bar, so it is hidden here from screen readers
+  if (error) return <span aria-hidden className="text-red-700">{error}</span>
+  if (ids.length === 0) return <>Start from a set, or pick the components your system needs.</>
+  if (!base || base.id === 'empty') return <>{namesOf(ids)}</>
+  return (
+    <>
+      {diff.added.length > 0 && <span className="mr-1.5 rounded-[5px] bg-emerald-50 px-1.5 py-px font-semibold text-emerald-800">{change('+', diff.added)}</span>}
+      {diff.removed.length > 0 && <span className="mr-1.5 rounded-[5px] bg-red-50 px-1.5 py-px font-semibold text-red-800">{change('−', diff.removed)}</span>}
+      <span>{diff.added.length + diff.removed.length ? `since ${base.name}` : base.name}</span>
+    </>
+  )
+}
+
 /**
  * The selection, pinned to the bottom of the page at every width: a count that opens the list,
  * the first few names, and the step's one call to action.
  */
-export function SelectionBar({ ids, onRemove, onClear, onContinue }: SummaryProps & { onClear: () => void }) {
+export function SelectionBar({ ids, base, diff, onRemove, onClear, onContinue }: SummaryProps & { base?: StartingSet; diff: { added: string[]; removed: string[] }; onClear: () => void }) {
   const [open, setOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const { go, error } = useContinue(ids.length, onContinue)
@@ -131,8 +151,8 @@ export function SelectionBar({ ids, onRemove, onClear, onContinue }: SummaryProp
             <span className="shrink-0 font-medium">selected</span>
             {!empty && (open ? <ChevronDown size={15} aria-hidden className="shrink-0 text-ink-3" /> : <ChevronUp size={15} aria-hidden className="shrink-0 text-ink-3" />)}
           </button>
-          <p aria-hidden className={cx('hidden min-w-0 flex-1 truncate text-[12.5px] sm:block', error ? 'text-red-700' : 'text-ink-3')}>
-            {error || (empty ? 'Pick the components your system needs.' : namesOf(ids))}
+          <p className="hidden min-w-0 flex-1 truncate text-[12.5px] text-ink-3 sm:block">
+            <Summary ids={ids} base={base} diff={diff} error={error} />
           </p>
           {error && <p role="alert" className="sr-only">{error}</p>}
           <div className="ml-auto flex shrink-0 items-center gap-1">

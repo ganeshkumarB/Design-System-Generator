@@ -1,11 +1,21 @@
 import type { CSSProperties } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Minus } from 'lucide-react'
 import type { CatalogEntry } from '../../../studio/catalog'
 import { describe } from '../../../studio/catalog'
 import { CatalogPreview } from '../../../studio/CatalogPreview'
 import { cx } from '../../../utils/format'
 
-/** One component the user can include. The whole card is the checkbox's label; the badge shows its state. */
+/** The visible box of a checkbox; the real control is the input or button around it */
+export function CheckMark({ state }: { state: boolean | 'mixed' }) {
+  const on = state !== false
+  return (
+    <span aria-hidden className={cx('flex h-4 w-4 shrink-0 items-center justify-center rounded-[4.5px] motion-safe:transition-colors', on ? 'bg-accent-600 text-white' : 'bg-surface ring-1 ring-inset ring-line-strong group-hover:ring-ink-4')}>
+      {state === 'mixed' ? <Minus size={11} strokeWidth={3} /> : on && <Check size={11} strokeWidth={3} />}
+    </span>
+  )
+}
+
+/** One component the user can include. The whole card is the checkbox's label. */
 export function CatalogCard({ entry, selected, onToggle, dsStyle }: { entry: CatalogEntry; selected: boolean; onToggle: () => void; dsStyle: CSSProperties }) {
   return (
     <label
@@ -17,14 +27,12 @@ export function CatalogCard({ entry, selected, onToggle, dsStyle }: { entry: Cat
       )}
     >
       <input type="checkbox" checked={selected} onChange={onToggle} className="sr-only" />
-      <div style={dsStyle} className="pointer-events-none flex h-[76px] items-center justify-center overflow-hidden rounded-[8px] bg-surface-2 sm:h-[92px]">
+      <div aria-hidden style={dsStyle} className="pointer-events-none flex h-[76px] items-center justify-center overflow-hidden rounded-[8px] bg-surface-2 sm:h-[84px]">
         <CatalogPreview id={entry.id} />
       </div>
       <span className="flex items-center gap-2 px-1.5 pb-1 pt-2.5">
+        <CheckMark state={selected} />
         <span className={cx('min-w-0 flex-1 truncate text-[13px]', selected ? 'font-semibold text-ink' : 'font-medium text-ink-2 group-hover:text-ink')}>{entry.name}</span>
-        <span aria-hidden className={cx('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full motion-safe:transition-colors', selected ? 'bg-accent-600 text-white' : 'border border-line-strong bg-surface text-transparent group-hover:border-ink-4')}>
-          <Check size={11} strokeWidth={3} />
-        </span>
       </span>
     </label>
   )

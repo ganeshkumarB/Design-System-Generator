@@ -4,6 +4,7 @@
  * description from there, so nothing about those components is written twice.
  */
 import { findComponent } from '../components/ui-library'
+import type { ComponentStartingSet, ProductCategory } from '../types/designSystem'
 
 export type CatalogCategory = 'actions' | 'navigation' | 'inputs' | 'feedback' | 'data-display' | 'layout' | 'media' | 'typography'
 
@@ -160,3 +161,59 @@ export function normaliseSelection(ids: readonly string[] | undefined): string[]
 
 /** "1 component", "3 components" */
 export const countOf = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** Where a selection started: a set chosen in Build Components, then edited freely */
+export type StartingSetId = ComponentStartingSet
+
+export interface StartingSet {
+  id: StartingSetId
+  name: string
+  summary: string
+  ids: string[]
+}
+
+/**
+ * Components a product of each type usually needs. A curated judgement, not usage data, and only SaaS has one so
+ * far; other types are offered Essentials instead.
+ */
+const SUGGESTED: Partial<Record<ProductCategory, { label: string; ids: string[] }>> = {
+  saas: {
+    label: 'SaaS',
+    ids: [
+      'button', 'icon-button', 'dropdown', 'tabs', 'pagination', 'breadcrumb', 'menu', 'command-menu',
+      'input', 'checkbox', 'select', 'switch', 'radio', 'textarea', 'search-field', 'date-picker', 'form-field', 'combobox',
+      'modal', 'alert', 'tooltip', 'toast', 'dialog', 'empty-state', 'drawer', 'spinner',
+      'card', 'badge', 'table', 'avatar', 'progress-bar', 'skeleton', 'stat', 'description-list',
+      'sidebar', 'page-header',
+    ],
+  },
+}
+
+/** The most common components, by the Popular order */
+export const ESSENTIALS_SIZE = 16
+
+/** The sets Build Components offers to start from, for this product type */
+export function startingSets(category?: ProductCategory): StartingSet[] {
+  const suggested = category ? SUGGESTED[category] : undefined
+  const sets: StartingSet[] = []
+  if (suggested) {
+    const ids = normaliseSelection(suggested.ids)
+    sets.push({ id: 'suggested', name: `Suggested for ${suggested.label}`, summary: `${ids.length} picked for ${suggested.label} products, the type chosen in Set up.`, ids })
+  }
+  sets.push(
+    { id: 'essentials', name: 'Essentials', summary: `The ${ESSENTIALS_SIZE} most common, in Popular order.`, ids: CATALOG.slice(0, ESSENTIALS_SIZE).map((c) => c.id) },
+    { id: 'all', name: 'Everything', summary: `All ${CATALOG.length} components.`, ids: CATALOG.map((c) => c.id) },
+    { id: 'empty', name: 'Start empty', summary: 'Pick them one by one.', ids: [] },
+  )
+  return sets
+}
+
+/** What changed since a starting set, in catalog order */
+export function selectionDiff(base: readonly string[], current: readonly string[]): { added: string[]; removed: string[] } {
+  const from = new Set(base)
+  const to = new Set(current)
+  return {
+    added: CATALOG.filter((c) => to.has(c.id) && !from.has(c.id)).map((c) => c.id),
+    removed: CATALOG.filter((c) => from.has(c.id) && !to.has(c.id)).map((c) => c.id),
+  }
+}

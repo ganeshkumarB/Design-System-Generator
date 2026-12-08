@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Components: ten models</title>
+<style>
+:root{
+  --canvas:#fafafa;--surface:#fff;--s2:#f7f7f8;--line:#ececee;--line2:#dcdcdf;
+  --ink:#111113;--ink2:#45454c;--ink3:#66666e;--ink4:#a0a0a8;
+  --a50:#f4f4fe;--a100:#e9e9fd;--a200:#d4d4fa;--a300:#b3b3f4;--a500:#7070e2;--a600:#5b5bd6;--a700:#4848bd;--a800:#3a3a99;
+  --p:#3a58ee;--p50:#eef1fe;--p100:#dfe5fd;--p200:#c3cdfb;--p300:#9aabf7;--p400:#6c84f2;--p600:#2c45d4;--p700:#2437ab;--p800:#1f2f87;--p900:#1c2a6b;
+  --red:#b42318;--red50:#fef3f2;--green:#067647;--green50:#ecfdf3;--amber:#b54708;--amber50:#fffaeb;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f1f3;color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- document chrome ---------- */
+.doc{max-width:1560px;margin:0 auto;padding:40px 40px 120px}
+.doc-h h1{font-size:28px;letter-spacing:-.03em;font-weight:650}
+.doc-h>p{color:var(--ink2);margin-top:4px;max-width:720px}
+.today{margin-top:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.today div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink2)}
+.today b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:2px}
+.jump{position:sticky;top:0;z-index:10;display:flex;gap:6px;padding:12px 0;margin:24px 0 8px;background:#f1f1f3}
+.jump a{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);font-size:13px;font-weight:500;color:var(--ink2);text-decoration:none}
+.jump a:hover{color:var(--ink);border-color:var(--ink4)}
+.jump a span{font-variant-numeric:tabular-nums;color:var(--ink3)}
+.jump a.rec{border-color:var(--a300);background:var(--a50);color:var(--a800)}
+.v{display:grid;grid-template-columns:280px 1fr;gap:28px;padding:36px 0;border-top:1px solid var(--line2);scroll-margin-top:60px}
+.meta .n{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.02em}
+.meta h2{font-size:20px;letter-spacing:-.02em;font-weight:650;margin:2px 0 6px}
+.meta .idea{color:var(--ink2);font-size:13.5px}
+.meta h3{font-size:12px;font-weight:600;color:var(--ink3);margin:18px 0 6px}
+.meta ul{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink2)}
+.meta li{display:flex;gap:8px}
+.meta li::before{content:"";width:5px;height:5px;border-radius:50%;margin-top:8px;flex-shrink:0;background:var(--ink4)}
+.meta .fix li::before{background:#12b76a}
+.meta .cost li::before{background:#f79009}
+.badge{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--a100);color:var(--a800);margin-left:6px;vertical-align:3px}
+.frames{display:flex;flex-direction:column;gap:14px;min-width:0}
+.cap{font-size:12px;font-weight:600;color:var(--ink3);margin-bottom:6px}
+.fit{width:100%;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0/.07),0 12px 32px -16px rgb(0 0 0/.2)}
+
+
+/* ---------- app frame (1280 x 820) ---------- */
+.F{width:1280px;height:820px;background:var(--canvas);display:flex;flex-direction:column;overflow:hidden;position:relative;font-size:13px}
+.tb{height:48px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--ink);display:grid;place-items:center}
+.logo i{width:10px;height:10px;border-radius:2px;background:#fff;box-shadow:12px 0 0 -0px transparent}
+.sys{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 8px;font-size:13px;font-weight:550}
+.sys i{width:14px;height:14px;border-radius:4px;background:var(--p)}
+.sys .c{color:var(--ink3);display:inline-flex}
+.tsearch{margin-left:auto;width:220px;height:30px;border-radius:8px;background:var(--s2);border:1px solid var(--line);font-size:12.5px;color:var(--ink4);display:flex;align-items:center;padding:0 10px;gap:8px}
+.kbd{font:500 10.5px/1 Inter,sans-serif;color:var(--ink3);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);border-radius:4px;padding:2px 4px;margin-left:auto}
+.saved{font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+.saved::before{content:"";width:7px;height:7px;border-radius:50%;background:#12b76a}
+.ava{width:28px;height:28px;border-radius:50%;background:#f1f1f3;box-shadow:inset 0 0 0 1px var(--line2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ink2)}
+.body{flex:1;display:flex;min-height:0}
+
+/* the shipped workflow sidebar */
+.sb{width:224px;flex-shrink:0;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--canvas)}
+.sb .sc{flex:1;overflow:hidden;padding:12px 10px}
+.sb .ft{border-top:1px solid var(--line);padding:6px 10px;display:flex;flex-direction:column;gap:1px}
+.gl{font-size:11px;font-weight:600;color:var(--ink3);padding:12px 9px 4px;display:flex;justify-content:space-between}
+.gl:first-child{padding-top:0}
+.gl span{font-weight:400;color:var(--ink4)}
+.it{height:30px;display:flex;align-items:center;gap:9px;padding:0 9px;border-radius:7px;color:var(--ink2);font-size:12.5px;white-space:nowrap}
+.it svg{color:var(--ink3)}
+.ws{height:30px;display:flex;align-items:center;gap:9px;padding:0 7px;border-radius:7px;color:var(--ink2);font-size:12.5px;white-space:nowrap}
+.ws b{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;background:var(--surface);color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);flex-shrink:0}
+.ws.on{color:var(--ink);font-weight:600}
+.ws.on b{background:var(--a600);color:#fff;box-shadow:none}
+.ws .n{margin-left:auto;font-size:11px;color:var(--ink4);font-weight:400}
+.wp{position:relative;margin:1px 0 5px}
+.wp::before{content:"";position:absolute;left:16px;top:3px;bottom:3px;width:1px;background:var(--line2)}
+.wp .pg{height:28px;display:flex;align-items:center;padding-left:28px;border-radius:7px;font-size:12px;color:var(--ink2);position:relative}
+.wp .pg.on{background:var(--a50);color:var(--a800);font-weight:550}
+.wp .pg.on::before{content:"";position:absolute;left:15px;width:3px;height:15px;border-radius:2px;background:var(--a600);z-index:1}
+.wp .sec{font-size:10.5px;color:var(--ink3);font-weight:500;padding:7px 0 2px 28px}
+
+/* page */
+.content{flex:1;min-width:0;display:flex;flex-direction:column;padding:22px 28px 0;position:relative;overflow:hidden}
+.ph h1{font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
+.ph p{font-size:13px;color:var(--ink3);margin-top:3px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.ptabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-top:14px}
+.ptabs span{height:36px;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.ptabs span.on{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:550;border:1px solid var(--line2);background:var(--surface);white-space:nowrap;color:var(--ink)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.acc{background:var(--a600);color:#fff;border-color:var(--a600)}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink2)}
+.btn.sm{height:28px;font-size:12px;padding:0 10px}
+.srch{height:32px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:7px;padding:0 10px;font-size:12.5px;color:var(--ink4)}
+.seg{display:inline-flex;background:#f1f1f3;border-radius:8px;padding:2px;height:32px}
+.seg span{display:flex;align-items:center;gap:5px;padding:0 10px;font-size:12px;color:var(--ink2);border-radius:6px;white-space:nowrap}
+.seg span.on{background:var(--surface);color:var(--ink);font-weight:550;box-shadow:0 1px 2px rgb(0 0 0/.08),0 0 0 1px rgb(0 0 0/.04)}
+.seg span em{font-style:normal;color:var(--ink4);font-variant-numeric:tabular-nums}
+.sel{height:32px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px}
+.muted{color:var(--ink3)}
+.tn{font-variant-numeric:tabular-nums}
+.cnt{font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink3);background:#f1f1f3;border-radius:5px;padding:0 5px;line-height:17px;font-weight:550}
+.cnt.on{background:var(--a100);color:var(--a800)}
+
+/* checkbox */
+.cb{width:16px;height:16px;border-radius:4.5px;flex-shrink:0;box-shadow:inset 0 0 0 1.5px #c4c4ca;background:var(--surface);display:grid;place-items:center}
+.cb.on{background:var(--a600);box-shadow:none}
+.cb.on::after{content:"";width:8px;height:4.5px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.cb.mix{background:var(--a600);box-shadow:none}
+.cb.mix::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px}
+
+/* section heads */
+.sh{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.sh h3{font-size:13px;font-weight:600}
+.sh .ct{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.tlink{font-size:12px;font-weight:550;color:var(--ink2)}
+
+/* compact card */
+.cc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;position:relative}
+.cc.on{border-color:var(--a500);box-shadow:0 0 0 1px var(--a500)}
+.cc .pv{height:64px}
+.cc .nm{display:flex;align-items:center;gap:7px;padding:7px 5px 4px;font-size:12px;font-weight:550;color:var(--ink2);white-space:nowrap;overflow:hidden}
+.cc.on .nm{color:var(--ink)}
+.grid{display:grid;gap:8px}
+
+/* previews */
+.pv{background:var(--s2);border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:9px;color:var(--ink2)}
+.pv .b{background:var(--p);color:#fff;font-weight:600;border-radius:5px;padding:4px 9px;font-size:9px;line-height:1}
+.pv .bo{background:#fff;color:var(--ink);font-weight:550;border-radius:5px;padding:4px 8px;font-size:9px;line-height:1;box-shadow:inset 0 0 0 1px var(--line2)}
+.pv .f{background:#fff;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line2);height:20px;width:88px;display:flex;align-items:center;padding:0 6px;color:var(--ink4);gap:4px;justify-content:space-between}
+.pv .l,.wf .l{height:4px;border-radius:2px;background:#d9d9de;display:block}
+.pv .lp,.wf .lp{height:4px;border-radius:2px;background:var(--p);display:block}
+.pv .c,.wf .c{display:flex;flex-direction:column;gap:4px;align-items:center}
+.pv .r,.wf .r{display:flex;gap:4px;align-items:center}
+.pv .bx{background:#fff;border-radius:6px;box-shadow:0 0 0 1px var(--line2),0 4px 10px -4px rgb(0 0 0/.15)}
+.pv .dt,.wf .dt{width:6px;height:6px;border-radius:50%;background:var(--p)}
+
+/* bottom selection bar */
+.bar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;width:660px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -14px rgb(0 0 0/.25),0 0 0 1px rgb(0 0 0/.02);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;z-index:3}
+.bar .n{min-width:26px;height:24px;border-radius:7px;background:var(--a600);color:#fff;font-weight:650;font-size:12.5px;display:grid;place-items:center;padding:0 6px;font-variant-numeric:tabular-nums}
+.fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,var(--canvas) 70%);pointer-events:none;z-index:2}
+
+/* model specifics */
+.start{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.so{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.so.on{border-color:var(--a500);box-shadow:0 0 0 1px var(--a500);background:var(--a50)}
+.so .rd{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c4c4ca;background:#fff;flex-shrink:0;margin-top:1px}
+.so.on .rd{box-shadow:inset 0 0 0 5px var(--a600)}
+.so b{display:block;font-size:12.5px;font-weight:600}
+.so small{display:block;font-size:11.5px;color:var(--ink3);line-height:1.4;margin-top:1px}
+.diff{font-size:11.5px;font-weight:600;border-radius:5px;padding:0 5px;line-height:18px}
+.diff.add{background:var(--green50);color:var(--green)}
+.diff.rem{background:var(--red50);color:var(--red)}
+
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl .gh{display:flex;align-items:center;gap:10px;height:36px;padding:0 14px;background:var(--s2);border-top:1px solid var(--line);font-size:12px;font-weight:600}
+.tbl .gh:first-child{border-top:0}
+.tbl .tr{display:grid;grid-template-columns:16px 52px 150px 1fr 90px;gap:12px;align-items:center;height:42px;padding:0 14px;border-top:1px solid var(--line);font-size:12.5px}
+.tbl .tr.on{background:#fbfbff}
+.tbl .tr .pv{height:30px;width:52px;border-radius:5px}
+.tbl .tr .pv>*{transform:scale(.55)}
+.tbl .tr b{font-weight:550}
+.tbl .tr .d{color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl .hd{display:grid;grid-template-columns:16px 52px 150px 1fr 90px;gap:12px;height:32px;align-items:center;padding:0 14px;font-size:11.5px;color:var(--ink3);font-weight:550;border-bottom:1px solid var(--line)}
+
+.panel{width:300px;flex-shrink:0;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column}
+.panel .pt{padding:16px 16px 10px}
+.panel .pt b{font-size:14px;font-weight:650;display:block}
+.panel .pl{flex:1;overflow:hidden;padding:0 8px}
+.panel .pg{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--ink3);padding:10px 8px 3px}
+.panel .pi{display:flex;align-items:center;height:28px;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--ink2)}
+.panel .pi .x{margin-left:auto;color:var(--ink4)}
+.panel .pf{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+
+.ci{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px}
+.ci .ce{height:34px;display:flex;align-items:center;gap:9px;padding:0 10px;border-radius:8px;font-size:12.5px;color:var(--ink2)}
+.ci .ce.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.04)}
+.ci .ce .tn{margin-left:auto;font-size:11.5px;color:var(--ink3)}
+.ci .ce .tn.full{color:var(--a700);font-weight:600}
+.dc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;display:flex;flex-direction:column}
+.dc.on{border-color:var(--a500);box-shadow:0 0 0 1px var(--a500)}
+.dc .pv{height:70px}
+.dc .tx{padding:8px 6px 6px;display:flex;gap:8px;align-items:flex-start}
+.dc .tx b{font-size:12.5px;font-weight:600;display:block}
+.dc .tx small{display:block;font-size:11.5px;color:var(--ink3);line-height:1.4;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.tier{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tier .th{display:flex;align-items:center;gap:10px}
+.tier .th b{font-size:13.5px;font-weight:650}
+.tier .th small{font-size:12px;color:var(--ink3)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pc{height:28px;display:inline-flex;align-items:center;gap:7px;padding:0 10px 0 7px;border-radius:7px;border:1px solid var(--line2);background:var(--surface);font-size:12px;color:var(--ink2)}
+.pc.on{border-color:var(--a300);background:var(--a50);color:var(--a800);font-weight:550}
+.pc .cb{width:14px;height:14px;border-radius:4px}
+.pc .cb.on::after{width:7px;height:4px}
+
+.scr{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column}
+.scr.on{border-color:var(--a500);box-shadow:0 0 0 1px var(--a500)}
+.scr .wf{height:84px;border-radius:7px;background:var(--s2);padding:8px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.scr .tx{display:flex;gap:8px;padding:8px 6px 5px;align-items:flex-start}
+.scr .tx b{font-size:12.5px;font-weight:600;display:block}
+.scr .tx small{font-size:11.5px;color:var(--ink3);display:block}
+
+.sug{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.sug:first-of-type{border-top:0}
+.sug b{font-size:12.5px;font-weight:600}
+.sug small{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
+.why{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:#f1f1f3;font-size:11px;color:var(--ink2);font-weight:550}
+
+.spec{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+
+.prog{display:flex;gap:4px}
+.prog i{flex:1;height:4px;border-radius:2px;background:#e4e4e8}
+.prog i.d{background:var(--a600)}
+.prog i.c{background:var(--a300)}
+
+.qp{width:640px;margin:0 auto;background:var(--surface);border-radius:14px;box-shadow:0 18px 48px -12px rgb(0 0 0/.22),0 0 0 1px rgb(0 0 0/.07);overflow:hidden}
+.qp .q{height:50px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);font-size:15px}
+.qp .q i{display:inline-block;width:1.5px;height:18px;background:var(--a600);vertical-align:-3px}
+.qp .ro{height:38px;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:13px;margin:0 6px;border-radius:8px}
+.qp .ro.hl{background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.qp .ro small{margin-left:auto;color:var(--ink3);font-size:11.5px}
+.qp .gh{font-size:11px;font-weight:600;color:var(--ink3);padding:10px 20px 4px}
+.qp .foot{border-top:1px solid var(--line);padding:9px 16px;display:flex;gap:16px;font-size:11.5px;color:var(--ink3);margin-top:6px}
+.tag{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 6px 0 9px;border-radius:7px;background:var(--a50);color:var(--a800);font-size:12px;font-weight:550;box-shadow:inset 0 0 0 1px var(--a200)}
+.tag em{font-style:normal;color:var(--a500)}
+
+.jump{overflow-x:auto;scrollbar-width:none}
+.jump a{white-space:nowrap;flex-shrink:0}
+
+</style></head><body>
+<div class="doc">
+  <header class="doc-h">
+    <h1>Build Components: ten models</h1>
+    <p>Step 4 asks people to choose from 75 components in 8 categories. Today it is a gallery of preview cards that starts with nothing selected. These models use the real catalog, the shipped workflow sidebar and a SaaS system.</p>
+    <div class="today">
+      <div><b>75 decisions from zero</b>Nothing is selected and nothing is suggested, even though the system already records that it is a SaaS product.</div>
+      <div><b>A gallery, not a checklist</b>The only control is an 18px circle in each card's corner. At 7 cards a row the catalog runs to 14 rows, and layout previews like Stack and Grid look alike.</div>
+      <div><b>Crowded filters</b>Nine category pills, a sort menu and nine “Select all” buttons. In a narrow window the last pill is cut off.</div>
+      <div><b>The selection is out of sight</b>The bar says “0 selected” and repeats the page description; Continue is enabled at 0 and then shows an error.</div>
+    </div>
+  </header>
+  <nav class="jump" aria-label="Models"><a href="#m1" class="rec"><span>1</span>Start from a set · recommended</a><a href="#m2" class=""><span>2</span>Checklist table</a><a href="#m3" class=""><span>3</span>Catalog + selection panel</a><a href="#m4" class=""><span>4</span>Category index</a><a href="#m5" class=""><span>5</span>Core, recommended, optional</a><a href="#m6" class=""><span>6</span>Build from screens</a><a href="#m7" class=""><span>7</span>Describe and suggest</a><a href="#m8" class=""><span>8</span>Live specimen</a><a href="#m9" class=""><span>9</span>One category at a time</a><a href="#m10" class=""><span>10</span>Keyboard quick pick</a></nav>
+  <section class="v" id="m1">
+    <div class="meta">
+      <p class="n">MODEL 1</p>
+      <h2>Start from a set<span class="badge">Recommended</span></h2>
+      <p class="idea">Open with four starting points instead of zero: Suggested for SaaS (from the product type set in Set up), Essentials, Everything or Start empty. The grid below shows the result as a checklist, and the bar shows how far you have moved from the set.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>No blank slate: 75 decisions become a few edits</li><li>Uses what the app already knows: the system's product type and the Popular order</li><li>Real checkboxes on the card and on each category, with “4 of 5” counts</li><li>“All / Selected / Not selected” replaces nine category pills that overflow</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>The SaaS set is a curated judgement, so it needs an owner and must say so</li><li>People may accept the set without looking; the +/− diff and Review keep it visible</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="1"></div></div></div>
+  </section>
+  <section class="v" id="m2">
+    <div class="meta">
+      <p class="n">MODEL 2</p>
+      <h2>Checklist table</h2>
+      <p class="idea">A dense table: checkbox, small preview, name, a one-line description and category, grouped by category with a tri-state checkbox on each group. Built for scanning all 75 quickly.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>About 20 components per screen instead of 7</li><li>Descriptions visible without hovering</li><li>Category checkboxes make bulk edits obvious</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Previews are too small to judge style</li><li>Feels like a settings form rather than a catalog</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="2"></div></div></div>
+  </section>
+  <section class="v" id="m3">
+    <div class="meta">
+      <p class="n">MODEL 3</p>
+      <h2>Catalog + selection panel</h2>
+      <p class="idea">The grid stays on the left; a fixed panel on the right lists what is in your system, grouped, with a remove button on each and the Continue button at its foot.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>The selection is always visible, not hidden in a bottom bar</li><li>Shows the categories you have not touched yet</li><li>Removing is one click from the list</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Takes 300px from the grid: 5 cards per row instead of 7</li><li>Two places show the same state</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="3"></div></div></div>
+  </section>
+  <section class="v" id="m4">
+    <div class="meta">
+      <p class="n">MODEL 4</p>
+      <h2>Category index</h2>
+      <p class="idea">Categories move to a left index with a checkbox and a “5/11” count each; the right side shows one category at a time with bigger cards and their descriptions.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Fixes the overflowing pill row</li><li>Progress per category at a glance</li><li>Room for descriptions on every card</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Comparing across categories needs clicks</li><li>Search has to cover all 75, not the open category</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="4"></div></div></div>
+  </section>
+  <section class="v" id="m5">
+    <div class="meta">
+      <p class="n">MODEL 5</p>
+      <h2>Core, recommended, optional</h2>
+      <p class="idea">Group by how much a system needs each component instead of by category: Core is on, Recommended for SaaS is mostly on, Optional is off and folded. Each component is a compact checkbox chip.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Answers “do I need this?”, which categories do not</li><li>The whole catalog fits on one screen</li><li>Recommended ties to the product type</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Someone has to decide and maintain the tiers</li><li>Chips have no previews</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="5"></div></div></div>
+  </section>
+  <section class="v" id="m6">
+    <div class="meta">
+      <p class="n">MODEL 6</p>
+      <h2>Build from screens</h2>
+      <p class="idea">Pick the screens your product will have (sign in, data table page, settings form, dashboard, record detail, onboarding). Each adds the components it is built from; the panel shows the union.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Speaks the language of product work, not component names</li><li>Explains why each component is there</li><li>Shared components are counted once</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Needs a new screen-to-components map that someone curates</li><li>Components outside these screens need a separate “add” path</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="6"></div></div></div>
+  </section>
+  <section class="v" id="m7">
+    <div class="meta">
+      <p class="n">MODEL 7</p>
+      <h2>Describe and suggest</h2>
+      <p class="idea">Reuse the description from Set up and suggest components from its words, each group showing why (“You said reports”). Accept all, or untick the ones you do not want.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Every suggestion explains itself</li><li>Connects this step to what the user already wrote</li><li>Works with a rule-based matcher, no AI needed</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Catalog keywords today do not cover words like “reports”; they need extending</li><li>Results depend on how the description was written</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="7"></div></div></div>
+  </section>
+  <section class="v" id="m8">
+    <div class="meta">
+      <p class="n">MODEL 8</p>
+      <h2>Live specimen</h2>
+      <p class="idea">A compact checklist on the left, and on the right a sample screen built from the components you picked, drawn in your system's styles. The preview grows as you pick.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Shows the result, not a list of names</li><li>Makes gaps visible (no pagination, no empty state)</li><li>Motivating: the system takes shape</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>One sample screen cannot use all 75; many picks would not show</li><li>Most expensive to build and keep in sync</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="8"></div></div></div>
+  </section>
+  <section class="v" id="m9">
+    <div class="meta">
+      <p class="n">MODEL 9</p>
+      <h2>One category at a time</h2>
+      <p class="idea">A short guided pass through the eight categories, with a progress bar, a question per category, ★ on the common ones, and Skip or Next at the foot.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Easy for first-time users</li><li>Each decision is small</li><li>Nothing gets missed</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Slow for experts: eight screens to finish</li><li>Hard to see the whole selection until the end</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="9"></div></div></div>
+  </section>
+  <section class="v" id="m10">
+    <div class="meta">
+      <p class="n">MODEL 10</p>
+      <h2>Keyboard quick pick</h2>
+      <p class="idea">A search-first picker: type, move with the arrow keys, press Space to select and ⌘A to select every match. Picked components sit above as removable tags.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Fastest for people who know what they want</li><li>Fully keyboard operable by design</li><li>Scales to any catalog size</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Little help for people who do not know the names</li><li>“Often picked with” needs relationship data that does not exist yet</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="F" data-m="10"></div></div></div>
+  </section>
+</div><svg width="0" height="0" style="position:absolute">
+  <symbol id="n-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="n-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="n-act" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="n-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+  <symbol id="n-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="n-wand" viewBox="0 0 24 24"><path d="m21.6 3.6-1.2-1.2a1.2 1.2 0 0 0-1.7 0L2.4 18.6a1.2 1.2 0 0 0 0 1.7l1.3 1.3a1.2 1.2 0 0 0 1.7 0L21.6 5.4a1.2 1.2 0 0 0 0-1.8ZM14 7l3 3M5 6v4M19 14v4M10 2v2M7 8H3M21 16h-4M11 3H9"/></symbol>
+  <symbol id="n-pal" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".8"/><circle cx="17.5" cy="10.5" r=".8"/><circle cx="8.5" cy="7.5" r=".8"/><circle cx="6.5" cy="12.5" r=".8"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.8 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.6 1.6 0 0 1 1.6-1.7h2c3 0 5.6-2.5 5.6-5.5C22 6 17.5 2 12 2z"/></symbol>
+  <symbol id="n-brc" viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></symbol>
+  <symbol id="n-blk" viewBox="0 0 24 24"><rect x="14" y="3" width="7" height="7" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/></symbol>
+  <symbol id="n-sun" viewBox="0 0 24 24"><path d="M12 8a2.8 2.8 0 0 0 4 4M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="n-flask" viewBox="0 0 24 24"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2M8.5 2h7M7 16h10"/></symbol>
+  <symbol id="n-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="n-pkg" viewBox="0 0 24 24"><path d="m7.5 4.3 9 5.2M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7zM3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+  <symbol id="n-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></symbol>
+  <symbol id="n-srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="n-cd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="n-cr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="n-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="n-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="n-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="n-cmd" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+  <symbol id="n-a11y" viewBox="0 0 24 24"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1M5 8l3-3 5.5 3-2.4 3.5M4.2 14.5a5 5 0 0 0 6.9 6.9M13.8 17.5a5 5 0 0 0-6.9-6.9"/></symbol>
+  <symbol id="n-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="n-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="n-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="n-chk" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<script>
+const C = [["button", "Button", "actions", "The single most important action on a screen; use once per view."], ["input", "Input", "inputs", "Single-line entry with a visible label, optional hint and inline validation."], ["card", "Card", "data-display", "Groups related content and actions on a bounded surface."], ["checkbox", "Checkbox", "inputs", "Binary or indeterminate choice; the whole label is the hit target."], ["select", "Select", "inputs", "Native single-choice dropdown styled with the system tokens."], ["modal", "Modal", "feedback", "Larger dialog that holds a short form or task; rendered inline here."], ["tabs", "Tabs", "navigation", "Switch between peer views of one object; arrow keys move between tabs."], ["badge", "Badge", "data-display", "Compact status or count label; tone always pairs with text, never colour alone."], ["alert", "Alert", "feedback", "Persistent in-page message about the state of a page or section."], ["table", "Table", "data-display", "Dense tabular data with hover rows, selection and numeric alignment."], ["switch", "Switch", "inputs", "Immediate on/off switch for settings that apply as soon as they change."], ["tooltip", "Tooltip", "feedback", "Short clarifying text on hover or focus; never the only place for essential information."], ["radio", "Radio", "inputs", "Mutually exclusive choice from a short visible list."], ["textarea", "Textarea", "inputs", "Multi-line entry that grows vertically; for descriptions and notes."], ["avatar", "Avatar", "data-display", "Represents a person or team with initials; stacks into a group."], ["toast", "Toast", "feedback", "Transient confirmation that appears after an action and leaves on its own."], ["dropdown", "Dropdown", "actions", "Short list of actions anchored to a trigger; arrow keys move between items."], ["icon-button", "Icon Button", "actions", "Square button with an icon only; always carries an accessible label."], ["pagination", "Pagination", "navigation", "Moves through long result sets one page at a time; the current page is announced."], ["breadcrumb", "Breadcrumb", "navigation", "Shows where the user is in a hierarchy and lets them jump back up."], ["dialog", "Dialog", "feedback", "Small focused decision that blocks the page until answered; rendered inline here."], ["progress-bar", "Progress Bar", "data-display", "Shows how far a determinate task has got, or that an indeterminate one is running."], ["search-field", "Search Field", "inputs", "Text input with a leading search icon for filtering lists and tables."], ["date-picker", "Date Picker", "inputs", "Native date picker styled with the system tokens; the browser supplies the calendar."], ["skeleton", "Skeleton", "data-display", "Placeholder shapes while content loads; shimmer stops under reduced motion."], ["sidebar", "Sidebar", "layout", "Primary product navigation for a workspace; one item is current per page."], ["link", "Link", "navigation", "Inline text that goes to another page or place."], ["menu", "Menu", "navigation", "A list of actions or places opened from a trigger."], ["navigation-bar", "Navigation Bar", "navigation", "The app’s top bar with its main destinations."], ["slider", "Slider", "inputs", "Pick a value or range by dragging a handle."], ["file-upload", "File Upload", "inputs", "Choose or drop files to upload."], ["popover", "Popover", "feedback", "A small panel anchored to the element that opened it."], ["list", "List", "data-display", "Rows of related items with optional icons and actions."], ["accordion", "Accordion", "data-display", "Sections that expand and collapse."], ["container", "Container", "layout", "Centres content at a readable maximum width."], ["grid", "Grid", "layout", "Columns and gutters for page layout."], ["stack", "Stack", "layout", "Spaces children evenly in a row or column."], ["divider", "Divider", "layout", "A thin rule that separates content."], ["image", "Image", "media", "A picture with aspect ratio, fit and loading state."], ["video", "Video", "media", "A video player with poster and controls."], ["icon", "Icon", "media", "A sized, coloured symbol from the icon set."], ["command-menu", "Command Menu", "navigation", "Search and run commands from the keyboard."], ["spinner", "Spinner", "feedback", "Shows that something is loading."], ["chip", "Chip", "data-display", "A compact value people can select or remove."], ["heading", "Heading", "typography", "Titles at each level of the type scale."], ["text", "Text", "typography", "Body copy at each size and weight."], ["form-field", "Form Field", "inputs", "A label, control, hint and error message together."], ["empty-state", "Empty State", "feedback", "What to show, and what to do, when there is no content yet."], ["drawer", "Drawer", "feedback", "A panel that slides in from the edge of the screen."], ["combobox", "Combobox", "inputs", "A text field that filters a list of options."], ["segmented-control", "Segmented Control", "inputs", "A few options as joined buttons, one of them on."], ["stepper", "Stepper", "navigation", "The steps of a flow and where the user is."], ["button-group", "Button Group", "actions", "Related buttons joined in one row."], ["banner", "Banner", "feedback", "A full-width message across the top of a page."], ["stat", "Stat", "data-display", "A key number with its label and change."], ["number-input", "Number Input", "inputs", "A number field with buttons to step up and down."], ["page-header", "Page Header", "layout", "The page title with its description and actions."], ["tag-input", "Tag Input", "inputs", "Type and add several values as tags."], ["timeline", "Timeline", "data-display", "Events in order, one after another."], ["description-list", "Description List", "data-display", "Labels paired with their values."], ["split-button", "Split Button", "actions", "A main action with a menu of related ones."], ["time-picker", "Time Picker", "inputs", "Pick a time of day."], ["code-block", "Code Block", "typography", "Formatted code with a copy button."], ["kbd", "Keyboard Key", "typography", "A key or shortcut to press."], ["tree-view", "Tree View", "data-display", "Nested items that expand and collapse."], ["calendar", "Calendar", "data-display", "A month view with selectable days or events."], ["chart", "Chart", "data-display", "Bars or lines that show data."], ["carousel", "Carousel", "media", "Slides that move one at a time."], ["otp-input", "Code Input", "inputs", "Separate boxes for a one-time code."], ["rating", "Rating", "inputs", "Give a score with stars."], ["color-picker", "Color Picker", "inputs", "Choose a colour from swatches or by value."], ["blockquote", "Quote", "typography", "A quotation set apart from the text."], ["footer", "Footer", "navigation", "Links and details at the bottom of the page."], ["bottom-navigation", "Bottom Navigation", "navigation", "Main destinations at the bottom of a phone screen."], ["skip-link", "Skip Link", "navigation", "Lets keyboard users jump straight to the main content."]];
+
+
+const CATS = [['actions', 'Actions'], ['navigation', 'Navigation'], ['inputs', 'Inputs'], ['feedback', 'Feedback'], ['data-display', 'Data Display'], ['layout', 'Layout'], ['media', 'Media'], ['typography', 'Typography']]
+const catName = (id) => CATS.find((c) => c[0] === id)[1]
+const E = Object.fromEntries(C.map(([id, name, cat, desc]) => [id, { id, name, cat, desc }]))
+const inCat = (cat) => C.filter((c) => c[2] === cat).map((c) => E[c[0]])
+const ESS = C.slice(0, 16).map((c) => c[0])
+const SAAS = ['button', 'input', 'card', 'checkbox', 'select', 'modal', 'tabs', 'badge', 'alert', 'table', 'switch', 'tooltip', 'radio', 'textarea', 'avatar', 'toast', 'dropdown', 'icon-button', 'pagination', 'breadcrumb', 'dialog', 'progress-bar', 'search-field', 'date-picker', 'skeleton', 'sidebar', 'menu', 'empty-state', 'drawer', 'form-field', 'combobox', 'page-header', 'stat', 'description-list', 'command-menu', 'spinner']
+const I = (id, s = 16) => `<svg class="i" style="width:${s}px;height:${s}px"><use href="#n-${id}"/></svg>`
+const cb = (on, mix) => `<span class="cb ${on ? 'on' : mix ? 'mix' : ''}"></span>`
+
+/* ---------- small previews drawn in the system's primary ---------- */
+const L = (w, p) => `<span class="${p ? 'lp' : 'l'}" style="width:${w}px"></span>`
+const field = (t, end = '') => `<span class="f"><span>${t}</span>${end}</span>`
+const PV = {
+  button: `<span class="b">Button</span>`,
+  'icon-button': `<span class="bo" style="padding:4px 5px;color:var(--p);font-size:11px">+</span>`,
+  dropdown: `<span class="c"><span class="bo">Actions ▾</span><span class="bx" style="width:64px;padding:4px;display:flex;flex-direction:column;gap:3px">${L(40)}${L(30)}</span></span>`,
+  'button-group': `<span class="r" style="gap:0"><span class="bo" style="border-radius:5px 0 0 5px;color:var(--p)">Left</span><span class="bo" style="border-radius:0">Mid</span><span class="bo" style="border-radius:0 5px 5px 0">Right</span></span>`,
+  'split-button': `<span class="r" style="gap:1px"><span class="b" style="border-radius:5px 0 0 5px">Save</span><span class="b" style="border-radius:0 5px 5px 0;padding:4px 5px">▾</span></span>`,
+  tabs: `<span class="c" style="align-items:flex-start;gap:3px"><span class="r" style="gap:9px"><b style="color:var(--p)">Tab 1</b><span>Tab 2</span><span>Tab 3</span></span><span style="width:26px;height:2px;background:var(--p);border-radius:1px"></span></span>`,
+  pagination: `<span class="r"><span>‹</span><span class="b" style="padding:3px 5px">1</span><span>2</span><span>3</span><span>›</span></span>`,
+  breadcrumb: `<span class="r"><span>Home</span><span style="color:var(--ink4)">/</span><span>Docs</span><span style="color:var(--ink4)">/</span><b>Page</b></span>`,
+  link: `<span style="color:var(--p);font-weight:600;text-decoration:underline;font-size:10px">Read more</span>`,
+  menu: `<span class="bx" style="width:70px;padding:4px;display:flex;flex-direction:column;gap:2px"><span style="background:var(--p50);color:var(--p);border-radius:3px;padding:2px 4px;font-weight:600">Edit</span><span style="padding:1px 4px">Duplicate</span><span style="padding:1px 4px">Archive</span></span>`,
+  'navigation-bar': `<span class="bx r" style="padding:6px 8px;gap:5px"><span class="dt"></span>${L(14, 1)}${L(12)}${L(12)}<span style="width:6px;height:6px;border-radius:50%;background:#d9d9de;margin-left:4px"></span></span>`,
+  'command-menu': `<span class="bx" style="width:80px;padding:4px;display:flex;flex-direction:column;gap:3px"><span style="color:var(--ink4)">⌕ Type…</span><span style="background:var(--p50);color:var(--p);border-radius:3px;padding:2px 4px;font-weight:600">New project</span></span>`,
+  stepper: `<span class="r"><span class="dt" style="width:10px;height:10px"></span>${L(12, 1)}<span class="dt" style="width:10px;height:10px"></span>${L(12)}<span style="width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c4c4ca"></span></span>`,
+  footer: `<span class="bx" style="width:84px;padding:6px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${L(16)}${L(16)}${L(16)}${L(12)}${L(12)}${L(12)}</span>`,
+  'bottom-navigation': `<span class="bx r" style="padding:5px 8px;gap:12px"><span class="dt"></span><span class="dt" style="background:#d9d9de"></span><span class="dt" style="background:#d9d9de"></span></span>`,
+  'skip-link': `<span class="bo" style="box-shadow:0 0 0 2px var(--p)">Skip to content</span>`,
+  input: field('Email address'),
+  checkbox: `<span class="c" style="align-items:flex-start"><span class="r"><span class="cb on" style="width:10px;height:10px;border-radius:3px"></span>Remember me</span><span class="r"><span class="cb" style="width:10px;height:10px;border-radius:3px"></span>Subscribe</span></span>`,
+  select: field('Option', '▾'),
+  switch: `<span style="width:28px;height:16px;border-radius:8px;background:var(--p);position:relative"><span style="position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff"></span></span>`,
+  radio: `<span class="c" style="align-items:flex-start"><span class="r"><span style="width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--p)"></span>Monthly</span><span class="r"><span style="width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c4c4ca"></span>Yearly</span></span>`,
+  textarea: `<span class="f" style="height:34px;align-items:flex-start;padding-top:4px">Message…</span>`,
+  'search-field': field('⌕ Search…'),
+  'date-picker': field('12 Mar 2026', '▦'),
+  slider: `<span style="width:80px;height:4px;border-radius:2px;background:#d9d9de;position:relative"><span style="position:absolute;left:0;width:52px;height:4px;border-radius:2px;background:var(--p)"></span><span style="position:absolute;left:48px;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--p)"></span></span>`,
+  'file-upload': `<span style="width:84px;height:36px;border:1.5px dashed #c4c4ca;border-radius:6px;display:grid;place-items:center;color:var(--ink3)">Drop files</span>`,
+  'form-field': `<span class="c" style="align-items:flex-start;gap:3px"><b>Label</b>${field('Value')}<span style="color:var(--ink4)">Hint text</span></span>`,
+  combobox: `<span class="c"><span class="f" style="box-shadow:0 0 0 1.5px var(--p)">Lon<span>▾</span></span><span class="bx" style="width:88px;padding:3px 5px">London</span></span>`,
+  'segmented-control': `<span class="r" style="background:#e9e9ec;border-radius:6px;padding:2px;gap:0"><span style="background:#fff;border-radius:4px;padding:3px 6px;font-weight:600">Day</span><span style="padding:3px 6px">Week</span><span style="padding:3px 6px">Month</span></span>`,
+  'number-input': `<span class="f" style="width:64px"><span style="color:var(--ink)">12</span><span>− +</span></span>`,
+  'tag-input': `<span class="f" style="width:96px;justify-content:flex-start"><span style="background:var(--p50);color:var(--p);border-radius:3px;padding:1px 4px">Design</span><span style="background:var(--p50);color:var(--p);border-radius:3px;padding:1px 4px">UX</span></span>`,
+  'time-picker': field('09:30', '◷'),
+  'otp-input': `<span class="r">${'4 7 2 _'.split(' ').map((d) => `<span class="f" style="width:16px;justify-content:center;color:var(--ink)">${d === '_' ? '' : d}</span>`).join('')}</span>`,
+  rating: `<span style="color:var(--p);font-size:13px;letter-spacing:1px">★★★★<span style="color:#d9d9de">★</span></span>`,
+  'color-picker': `<span class="r">${['var(--p)', '#12b76a', '#f79009', '#d92d20', '#7a5af8'].map((c) => `<span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>`).join('')}</span>`,
+  modal: `<span class="bx" style="width:84px;padding:6px;display:flex;flex-direction:column;gap:4px"><b>Title</b>${L(60)}<span class="r" style="justify-content:flex-end"><span class="b" style="padding:2px 6px">OK</span></span></span>`,
+  alert: `<span style="width:96px;border-radius:5px;background:var(--p50);box-shadow:inset 3px 0 0 var(--p);padding:5px 7px;display:flex;flex-direction:column;gap:3px">${L(50, 1)}${L(70)}</span>`,
+  tooltip: `<span class="c" style="gap:2px"><span style="background:var(--ink);color:#fff;border-radius:4px;padding:2px 6px">Tooltip</span><span class="bo">Hover</span></span>`,
+  toast: `<span class="bx r" style="padding:5px 7px;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#12b76a"></span>Saved<span style="color:var(--ink4)">✕</span></span>`,
+  dialog: `<span class="bx" style="width:84px;padding:6px;display:flex;flex-direction:column;gap:4px"><b>Delete file?</b><span class="r" style="justify-content:flex-end"><span class="bo" style="padding:2px 5px">No</span><span class="b" style="padding:2px 5px;background:#d92d20">Yes</span></span></span>`,
+  popover: `<span class="c" style="gap:3px"><span class="bx" style="padding:5px;width:70px;display:flex;flex-direction:column;gap:3px">${L(50)}${L(36)}</span><span class="bo">Open</span></span>`,
+  spinner: `<span style="width:18px;height:18px;border-radius:50%;border:2.5px solid #d9d9de;border-top-color:var(--p)"></span>`,
+  'empty-state': `<span class="c" style="gap:3px"><span style="width:16px;height:16px;border-radius:5px;background:#e4e4e8"></span><b>No items</b><span class="b" style="padding:2px 6px">Add</span></span>`,
+  drawer: `<span style="width:96px;height:52px;border-radius:6px;background:#e9e9ec;position:relative;overflow:hidden"><span class="bx" style="position:absolute;right:0;top:0;bottom:0;width:40px;border-radius:0;padding:5px;display:flex;flex-direction:column;gap:3px">${L(24)}${L(18)}</span></span>`,
+  banner: `<span style="width:104px;background:var(--p);color:#fff;border-radius:4px;padding:4px 6px;font-weight:600">New: dark mode →</span>`,
+  card: `<span class="bx" style="width:70px;padding:5px;display:flex;flex-direction:column;gap:3px"><span style="height:18px;border-radius:3px;background:var(--p100)"></span>${L(44)}${L(30)}</span>`,
+  badge: `<span class="r"><span style="background:var(--green50);color:var(--green);border-radius:9px;padding:2px 6px;font-weight:600">Active</span><span style="background:var(--p50);color:var(--p);border-radius:9px;padding:2px 6px;font-weight:600">New</span></span>`,
+  table: `<span class="bx" style="width:96px;padding:4px;display:flex;flex-direction:column;gap:3px">${[0, 1, 2].map((i) => `<span class="r" style="gap:5px">${L(26, i === 0)}${L(30)}${L(18)}</span>`).join('')}</span>`,
+  avatar: `<span class="r" style="gap:0">${['var(--p)', '#7a5af8', '#12b76a'].map((c, i) => `<span style="width:18px;height:18px;border-radius:50%;background:${c};box-shadow:0 0 0 2px var(--s2);margin-left:${i ? -5 : 0}px"></span>`).join('')}</span>`,
+  'progress-bar': `<span class="c" style="align-items:flex-start;gap:3px"><span>Uploading 64%</span><span style="width:84px;height:5px;border-radius:3px;background:#d9d9de"><span style="display:block;width:54px;height:5px;border-radius:3px;background:var(--p)"></span></span></span>`,
+  skeleton: `<span class="r" style="gap:6px"><span style="width:18px;height:18px;border-radius:50%;background:#e4e4e8"></span><span class="c" style="align-items:flex-start;gap:4px"><span style="width:56px;height:5px;border-radius:3px;background:#e4e4e8"></span><span style="width:40px;height:5px;border-radius:3px;background:#e4e4e8"></span></span></span>`,
+  list: `<span class="c" style="align-items:flex-start;gap:5px">${[0, 1, 2].map(() => `<span class="r"><span class="dt" style="background:#c4c4ca"></span>${L(54)}</span>`).join('')}</span>`,
+  accordion: `<span class="bx" style="width:88px;padding:0 5px;display:flex;flex-direction:column">${['Shipping', 'Returns'].map((t) => `<span class="r" style="justify-content:space-between;height:14px;border-bottom:1px solid var(--line)">${t}<span>▾</span></span>`).join('')}</span>`,
+  chip: `<span class="r"><span class="bo" style="border-radius:9px">Design ✕</span><span class="bo" style="border-radius:9px;color:var(--p);box-shadow:inset 0 0 0 1px var(--p)">UX</span></span>`,
+  stat: `<span class="c" style="align-items:flex-start;gap:1px"><span style="color:var(--ink3)">Revenue</span><b style="font-size:13px">$48.2k</b><span style="color:var(--green);font-weight:600">↑ 12%</span></span>`,
+  timeline: `<span class="c" style="align-items:flex-start;gap:5px">${[1, 0, 0].map((p) => `<span class="r"><span class="dt" style="${p ? '' : 'background:#c4c4ca'}"></span>${L(50)}</span>`).join('')}</span>`,
+  'description-list': `<span style="display:grid;grid-template-columns:auto auto;gap:3px 10px"><span style="color:var(--ink3)">Owner</span><b>Ana</b><span style="color:var(--ink3)">Plan</span><b>Pro</b></span>`,
+  'tree-view': `<span class="c" style="align-items:flex-start;gap:3px"><span>▾ src</span><span style="padding-left:9px">▸ components</span><span style="padding-left:9px;color:var(--p);font-weight:600">index.ts</span></span>`,
+  calendar: `<span style="display:grid;grid-template-columns:repeat(5,9px);gap:3px">${Array.from({ length: 15 }, (_, i) => `<span style="height:9px;border-radius:2px;background:${i === 7 ? 'var(--p)' : '#e4e4e8'}"></span>`).join('')}</span>`,
+  chart: `<span class="r" style="align-items:flex-end;gap:4px;height:34px">${[14, 22, 18, 30, 26, 34].map((h, i) => `<span style="width:8px;height:${h}px;border-radius:2px;background:${i === 5 ? 'var(--p)' : 'var(--p200)'}"></span>`).join('')}</span>`,
+  sidebar: `<span class="bx" style="width:96px;height:46px;display:flex;overflow:hidden"><span style="width:30px;background:var(--s2);padding:4px;display:flex;flex-direction:column;gap:4px">${L(18, 1)}${L(16)}${L(16)}</span></span>`,
+  container: `<span style="width:96px;height:40px;border-radius:4px;background:#e9e9ec;display:flex;justify-content:center"><span style="width:56px;background:#fff;box-shadow:0 0 0 1px var(--line2)"></span></span>`,
+  grid: `<span style="display:grid;grid-template-columns:repeat(4,16px);gap:4px">${Array.from({ length: 8 }, () => '<span style="height:14px;border-radius:3px;background:var(--p100)"></span>').join('')}</span>`,
+  stack: `<span class="c" style="gap:4px">${[0, 1, 2].map(() => '<span style="width:60px;height:9px;border-radius:3px;background:var(--p100)"></span>').join('')}</span>`,
+  divider: `<span class="c" style="gap:6px">${L(70)}<span style="width:80px;height:1px;background:#c4c4ca"></span>${L(56)}</span>`,
+  'page-header': `<span style="width:100px;display:flex;justify-content:space-between;align-items:center"><span class="c" style="align-items:flex-start;gap:3px"><b style="font-size:10px">Projects</b>${L(36)}</span><span class="b" style="padding:3px 6px">New</span></span>`,
+  image: `<span style="width:64px;height:40px;border-radius:5px;background:linear-gradient(160deg,var(--p200),var(--p))"></span>`,
+  video: `<span style="width:64px;height:40px;border-radius:5px;background:#26262b;display:grid;place-items:center;color:#fff;font-size:11px">▶</span>`,
+  icon: `<span class="r" style="gap:7px;color:var(--p)">${I('home', 14)}${I('srch', 14)}${I('gear', 14)}</span>`,
+  carousel: `<span class="c" style="gap:4px"><span class="r"><span style="width:12px;height:28px;border-radius:3px;background:#e4e4e8"></span><span style="width:46px;height:34px;border-radius:4px;background:var(--p200)"></span><span style="width:12px;height:28px;border-radius:3px;background:#e4e4e8"></span></span><span class="r" style="gap:3px"><span class="dt" style="width:4px;height:4px"></span><span class="dt" style="width:4px;height:4px;background:#c4c4ca"></span><span class="dt" style="width:4px;height:4px;background:#c4c4ca"></span></span></span>`,
+  heading: `<span class="c" style="align-items:flex-start;gap:1px"><b style="font-size:15px;letter-spacing:-.02em">Heading</b><b style="font-size:10px">Subheading</b></span>`,
+  text: `<span class="c" style="align-items:flex-start;gap:4px">${L(84)}${L(76)}${L(52)}</span>`,
+  'code-block': `<span style="width:96px;border-radius:5px;background:#1f1f24;color:#a9b4ff;padding:5px 6px;font-family:ui-monospace,monospace;font-size:8px">const a = 1</span>`,
+  kbd: `<span class="r"><span class="bo" style="box-shadow:inset 0 -1.5px 0 var(--line2),inset 0 0 0 1px var(--line2)">⌘</span><span class="bo" style="box-shadow:inset 0 -1.5px 0 var(--line2),inset 0 0 0 1px var(--line2)">K</span></span>`,
+  blockquote: `<span style="border-left:2.5px solid var(--p);padding-left:6px;font-style:italic;font-size:9.5px;width:90px">“Simple and fast.”</span>`,
+}
+const pv = (id, h) => `<div class="pv" style="${h ? `height:${h}px` : ''}">${PV[id] ?? L(50)}</div>`
+
+/* ---------- app chrome ---------- */
+const topbar = () => `<div class="tb"><span class="logo"><i></i></span><span style="color:var(--ink4)">/</span><span class="sys"><i></i>Minimal B2B SaaS<span class="c">${I('cd', 13)}</span></span>
+  <span class="tsearch">${I('srch', 14)}Search<span class="kbd">⌘K</span></span><span class="saved">Saved</span><span class="btn sm">${I('pkg', 14)}Export</span><span class="ava">D</span></div>`
+const sidebar = () => `<nav class="sb"><div class="sc">
+  <div class="gl">Workspace</div>
+  <div class="it">${I('home', 15)}Home</div><div class="it">${I('dash', 15)}Overview</div><div class="it">${I('act', 15)}Activity</div><div class="it">${I('db', 15)}Versions &amp; Import</div>
+  <div class="gl">Build <span>7 steps</span></div>
+  <div class="ws"><b>1</b>Set up<span class="n">6</span></div><div class="ws"><b>2</b>Foundations<span class="n">3</span></div><div class="ws"><b>3</b>Tokens</div>
+  <div class="ws on"><b>4</b>Components</div>
+  <div class="wp"><div class="pg on">Build Components</div><div class="pg">Playground</div><div class="sec">Component Generator</div><div class="pg">Discovery Gallery</div><div class="pg">Component Builder</div><div class="pg">My Components</div><div class="pg">Composition Builder</div><div class="pg">Code Export</div></div>
+  <div class="ws"><b>5</b>Themes</div><div class="ws"><b>6</b>Review &amp; document<span class="n">3</span></div><div class="ws"><b>7</b>Export<span class="n">7</span></div>
+  </div><div class="ft"><div class="it">${I('file', 15)}Project settings</div><div class="it">${I('gear', 15)}Workspace settings</div></div></nav>`
+const head = (right = '', tabs = true) => `<div class="ph"><div><h1>Build Components</h1><p>Pick the components your system needs. You’ll style them next.</p></div>${right}</div>
+  ${tabs ? `<div class="ptabs"><span class="on">${I('dash', 14)}Select components</span><span>${I('blk', 14)}Manage library</span></div>` : ''}`
+const shell = (inner, { panel = '' } = {}) => topbar() + `<div class="body">${sidebar()}<div class="content">${inner}</div>${panel}</div>`
+const bar = (n, text, { diff = '', cta = 'Continue to styles' } = {}) => `<div class="fade"></div><div class="bar"><span class="n">${n}</span><b style="font-size:13px;font-weight:550">selected</b>${diff}<span class="muted" style="font-size:12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${text}</span><span class="btn sm ghost">Review</span><span class="btn sm acc">${cta} →</span></div>`
+const ccard = (e, on) => `<div class="cc ${on ? 'on' : ''}">${pv(e.id)}<div class="nm">${cb(on)}${e.name}</div></div>`
+const catBlock = (cat, sel, cols, { limit } = {}) => {
+  const items = inCat(cat).slice(0, limit)
+  const n = inCat(cat).filter((e) => sel.has(e.id)).length
+  const all = n === inCat(cat).length
+  return `<section><div class="sh">${cb(all, n > 0 && !all)}<h3>${catName(cat)}</h3><span class="ct">${n} of ${inCat(cat).length}</span></div>
+    <div class="grid" style="grid-template-columns:repeat(${cols},1fr)">${items.map((e) => ccard(e, sel.has(e.id))).join('')}</div></section>`
+}
+
+const R = {}
+
+/* M1 start from a set */
+R[1] = () => {
+  const sel = new Set(SAAS.filter((x) => x !== 'avatar').concat('tree-view'))
+  return shell(`${head()}
+    <div style="margin-top:16px"><div class="row" style="margin-bottom:8px"><b style="font-size:12.5px">Start from</b><span class="muted" style="font-size:12px">You can add or remove anything after</span></div>
+    <div class="start">
+      <div class="so on"><span class="rd"></span><span><b>Suggested for SaaS</b><small>36 picked for SaaS products. Your setup says SaaS.</small></span></div>
+      <div class="so"><span class="rd"></span><span><b>Essentials</b><small>The 16 most common, in Popular order</small></span></div>
+      <div class="so"><span class="rd"></span><span><b>Everything</b><small>All 75 components</small></span></div>
+      <div class="so"><span class="rd"></span><span><b>Start empty</b><small>Pick one by one</small></span></div>
+    </div></div>
+    <div class="row" style="margin:18px 0 12px"><span class="srch" style="width:220px">${I('srch', 14)}Search components</span><span class="seg"><span class="on">All <em>75</em></span><span>Selected <em>36</em></span><span>Not selected <em>39</em></span></span><span class="sp"></span><span class="sel">Popular ${I('cd', 13)}</span></div>
+    <div style="display:flex;flex-direction:column;gap:16px">${catBlock('actions', sel, 6)}${catBlock('navigation', sel, 6, { limit: 6 })}${catBlock('inputs', sel, 6, { limit: 6 })}</div>
+    ${bar(36, 'Suggested for SaaS', { diff: '<span class="diff add">+1 Tree View</span><span class="diff rem">−1 Avatar</span>' })}`)
+}
+
+/* M2 checklist table */
+R[2] = () => {
+  const sel = new Set(ESS)
+  const grp = (cat, limit) => {
+    const items = inCat(cat); const n = items.filter((e) => sel.has(e.id)).length
+    return `<div class="gh">${cb(n === items.length, n > 0 && n < items.length)}<span>${catName(cat)}</span><span class="ct muted tn" style="font-weight:400">${n} of ${items.length}</span><span class="sp"></span><span class="muted" style="font-weight:500">${I('cd', 13)}</span></div>
+      ${items.slice(0, limit).map((e) => `<div class="tr ${sel.has(e.id) ? 'on' : ''}">${cb(sel.has(e.id))}${pv(e.id)}<b>${e.name}</b><span class="d">${e.desc}</span><span class="muted" style="font-size:12px">${catName(e.cat)}</span></div>`).join('')}`
+  }
+  return shell(`${head()}
+    <div class="row" style="margin:16px 0 12px"><span class="srch" style="width:260px">${I('srch', 14)}Search name or description</span><span class="sel">All categories ${I('cd', 13)}</span><span class="seg"><span class="on">All</span><span>Selected <em>16</em></span></span><span class="sp"></span><span class="tlink">Expand all</span></div>
+    <div class="tbl"><div class="hd"><span></span><span></span><span>Component</span><span>What it is</span><span>Category</span></div>${grp('actions', 5)}${grp('navigation', 5)}${grp('inputs', 3)}</div>
+    ${bar(16, 'Button, Input, Card, Checkbox, Select +11')}`)
+}
+
+/* M3 catalog + selection panel */
+R[3] = () => {
+  const sel = new Set(['button', 'icon-button', 'dropdown', 'tabs', 'pagination', 'breadcrumb', 'menu', 'input', 'checkbox', 'select', 'switch', 'search-field'])
+  const groups = CATS.map(([id, n]) => [n, C.filter((c) => c[2] === id && sel.has(c[0])).map((c) => c[1])]).filter((g) => g[1].length)
+  const panel = `<aside class="panel"><div class="pt"><b>Your system</b><span class="muted" style="font-size:12px">12 components · 3 categories</span></div>
+    <div class="pl">${groups.map(([g, list]) => `<div class="pg">${g}<span class="cnt">${list.length}</span></div>${list.map((n) => `<div class="pi">${n}<span class="x">${I('x', 13)}</span></div>`).join('')}`).join('')}
+    <div class="pg" style="margin-top:6px">Not yet included</div><div class="pi muted">Feedback, Data Display, Layout, Media, Typography</div></div>
+    <div class="pf"><span class="btn acc" style="height:36px">Continue to styles →</span><span class="btn ghost sm">Clear selection</span></div></aside>`
+  return shell(`${head()}
+    <div class="row" style="margin:16px 0 12px"><span class="srch" style="width:200px">${I('srch', 14)}Search</span><span class="seg"><span class="on">All</span><span>Actions</span><span>Navigation</span><span>Inputs</span><span>Feedback</span><span>More ${I('cd', 12)}</span></span></div>
+    <div style="display:flex;flex-direction:column;gap:16px">${catBlock('actions', sel, 5)}${catBlock('navigation', sel, 5)}${catBlock('inputs', sel, 5, { limit: 5 })}</div>`, { panel })
+}
+
+/* M4 category index */
+R[4] = () => {
+  const sel = new Set(['tabs', 'pagination', 'breadcrumb', 'link', 'menu', 'button', 'icon-button', 'input', 'select', 'checkbox'])
+  const ce = (id, name, on) => { const items = inCat(id); const n = items.filter((e) => sel.has(e.id)).length; return `<div class="ce ${on ? 'on' : ''}">${cb(n === items.length, n > 0 && n < items.length)}${name}<span class="tn ${n === items.length ? 'full' : ''}">${n}/${items.length}</span></div>` }
+  const nav = inCat('navigation')
+  return shell(`${head()}
+    <div style="display:flex;gap:22px;margin-top:16px;min-height:0">
+      <div class="ci"><span class="srch" style="margin-bottom:8px">${I('srch', 14)}Search all 75</span>${CATS.map(([id, n]) => ce(id, n, id === 'navigation')).join('')}<div class="hr" style="height:1px;background:var(--line);margin:8px 0"></div><div class="ce">${I('chk', 15)}Selected<span class="tn">10</span></div></div>
+      <div style="flex:1;min-width:0"><div class="row" style="margin-bottom:12px"><div><b style="font-size:16px;font-weight:650">Navigation</b><p class="muted" style="font-size:12.5px">How people move between pages and places. 5 of 11 selected.</p></div><span class="sp"></span><span class="btn sm">Select all 11</span></div>
+      <div class="grid" style="grid-template-columns:repeat(4,1fr)">${nav.slice(0, 12).map((e) => `<div class="dc ${sel.has(e.id) ? 'on' : ''}">${pv(e.id)}<div class="tx">${cb(sel.has(e.id))}<span><b>${e.name}</b><small>${e.desc}</small></span></div></div>`).join('')}</div></div>
+    </div>${bar(10, 'Actions 2 · Navigation 5 · Inputs 3')}`)
+}
+
+/* M5 tiers */
+R[5] = () => {
+  const core = ['button', 'input', 'checkbox', 'select', 'radio', 'switch', 'textarea', 'link', 'modal', 'alert', 'tooltip', 'card', 'badge', 'heading', 'text']
+  const rec = ['table', 'tabs', 'pagination', 'breadcrumb', 'dropdown', 'icon-button', 'toast', 'dialog', 'search-field', 'date-picker', 'form-field', 'combobox', 'empty-state', 'drawer', 'skeleton', 'page-header', 'stat', 'menu']
+  const off = new Set(['combobox', 'stat'])
+  const opt = C.map((c) => c[0]).filter((id) => !core.includes(id) && !rec.includes(id))
+  const tier = (title, note, ids, onF, extra = '', show = ids.length) => `<div class="tier"><div class="th">${cb(ids.every(onF), ids.some(onF) && !ids.every(onF))}<b>${title}</b><span class="cnt ${ids.some(onF) ? 'on' : ''}">${ids.filter(onF).length} of ${ids.length}</span><small>${note}</small><span class="sp"></span>${extra}</div>
+    <div class="pills">${ids.slice(0, show).map((id) => `<span class="pc ${onF(id) ? 'on' : ''}">${cb(onF(id))}${E[id].name}</span>`).join('')}</div></div>`
+  return shell(`${head()}
+    <div class="row" style="margin:16px 0 12px"><span class="srch" style="width:240px">${I('srch', 14)}Search components</span><span class="sp"></span><span class="muted" style="font-size:12px">Grouped by how often systems need them</span></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${tier('Core', 'Every system needs these', core, () => true)}
+      ${tier('Recommended for SaaS', 'From your setup: data, forms and settings screens', rec, (id) => !off.has(id))}
+      ${tier('Optional', 'Add when a screen needs one', opt, () => false, `<span class="tlink">Show all ${opt.length}</span>`, 22)}
+    </div>${bar(31, 'Core 15 · Recommended 16 of 18')}`)
+}
+
+/* M6 build from screens */
+R[6] = () => {
+  const S = [
+    ['Sign in', 'Form, error message, link', 1, ['input', 'form-field', 'button', 'checkbox', 'link', 'alert']],
+    ['Data table page', 'List, filter and act on records', 1, ['table', 'pagination', 'search-field', 'select', 'checkbox', 'badge', 'dropdown', 'page-header', 'empty-state', 'skeleton']],
+    ['Settings form', 'Grouped options and save', 1, ['form-field', 'input', 'switch', 'radio', 'select', 'textarea', 'tabs', 'button', 'toast']],
+    ['Dashboard', 'Key numbers and charts', 0, ['stat', 'chart', 'card', 'select', 'date-picker']],
+    ['Record detail', 'One item with its history', 0, ['description-list', 'timeline', 'tabs', 'breadcrumb', 'avatar', 'badge']],
+    ['Onboarding', 'First-run steps and empty states', 0, ['stepper', 'empty-state', 'progress-bar', 'button']],
+  ]
+  const wf = (i) => [`<span class="l" style="width:40%"></span>${'<span style="height:16px;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2)"></span>'.repeat(2)}<span style="height:14px;width:44%;border-radius:4px;background:var(--p)"></span>`,
+    `<span class="r" style="justify-content:space-between"><span class="l" style="width:30%"></span><span style="width:26px;height:10px;border-radius:3px;background:var(--p)"></span></span>${'<span style="height:9px;border-radius:2px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)"></span>'.repeat(5)}`,
+    `<span class="r" style="gap:6px"><span class="lp" style="width:22px"></span><span class="l" style="width:22px"></span></span>${'<span class="r" style="justify-content:space-between"><span class="l" style="width:40%"></span><span style="width:16px;height:9px;border-radius:5px;background:var(--p)"></span></span>'.repeat(3)}`,
+    `<span class="r" style="gap:4px">${'<span style="flex:1;height:20px;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)"></span>'.repeat(3)}</span><span style="flex:1;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:flex-end;gap:3px;padding:4px">${[8, 14, 10, 18, 16].map((h) => `<span style="flex:1;height:${h}px;background:var(--p200);border-radius:1px"></span>`).join('')}</span>`,
+    `<span class="l" style="width:50%"></span><span class="r" style="gap:6px;align-items:flex-start"><span style="flex:1;display:flex;flex-direction:column;gap:4px">${L(50)}${L(40)}${L(46)}</span><span style="flex:1;display:flex;flex-direction:column;gap:5px">${'<span class="r"><span class="dt" style="width:5px;height:5px"></span><span class="l" style="width:30px"></span></span>'.repeat(3)}</span></span>`,
+    `<span class="prog" style="gap:3px"><i class="d"></i><i class="d"></i><i></i></span><span style="flex:1;display:grid;place-items:center"><span class="c" style="gap:4px"><span style="width:16px;height:16px;border-radius:5px;background:#e4e4e8"></span><span style="width:30px;height:10px;border-radius:3px;background:var(--p)"></span></span></span>`][i]
+  const picked = new Set(S.filter((s) => s[2]).flatMap((s) => s[3]))
+  const groups = CATS.map(([id, n]) => [n, [...picked].filter((x) => E[x].cat === id)]).filter((g) => g[1].length)
+  const panel = `<aside class="panel"><div class="pt"><b>${picked.size} components</b><span class="muted" style="font-size:12px">What your 3 screens need</span></div><div class="pl">${groups.map(([g, list]) => `<div class="pg">${g}<span class="cnt">${list.length}</span></div><div class="pills" style="margin:2px 8px 4px">${list.map((x) => `<span class="pc on" style="height:24px">${E[x].name}</span>`).join('')}</div>`).join('')}
+    <div class="pg" style="margin-top:8px">Not from a screen</div><div class="pi" style="color:var(--a700);font-weight:550">${I('plus', 13)}&nbsp;Add a component</div></div>
+    <div class="pf"><span class="btn acc" style="height:36px">Continue to styles →</span></div></aside>`
+  return shell(`${head()}
+    <div style="margin:16px 0 12px"><b style="font-size:14px">Which screens will your product have?</b><p class="muted" style="font-size:12.5px">Each screen adds the components it is built from. Shared ones are counted once.</p></div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">${S.map(([t, d, on, ids], i) => `<div class="scr ${on ? 'on' : ''}"><div class="wf">${wf(i)}</div><div class="tx">${cb(on)}<span><b>${t}</b><small>${d} · ${ids.length} components</small></span></div></div>`).join('')}</div>
+    <p class="muted" style="font-size:12px;margin-top:12px">${I('plus', 12)} Add a custom screen</p>`, { panel })
+}
+
+/* M7 describe and suggest */
+R[7] = () => {
+  const S = [
+    ['reports', '“reports”', ['table', 'pagination', 'chart', 'date-picker'], 4],
+    ['users', '“user management”', ['avatar', 'badge', 'dropdown', 'dialog', 'search-field'], 4],
+    ['dash', '“dashboards”', ['stat', 'card', 'select'], 3],
+    ['base', 'Every product', ['button', 'input', 'checkbox', 'form-field', 'toast', 'empty-state'], 6],
+  ]
+  return shell(`${head()}
+    <div class="row" style="margin-top:16px;gap:16px;align-items:stretch">
+      <div style="flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px"><span class="muted" style="font-size:11.5px;font-weight:600">What are you building? From your setup</span>
+        <p style="font-size:13.5px;margin-top:4px;line-height:1.5">A B2B analytics app for operations teams: <u style="text-decoration-color:var(--a300);text-underline-offset:3px">dashboards</u>, <u style="text-decoration-color:var(--a300);text-underline-offset:3px">reports</u> and <u style="text-decoration-color:var(--a300);text-underline-offset:3px">user management</u>.</p>
+        <div class="row" style="margin-top:10px"><span class="btn sm">Edit description</span><span class="muted" style="font-size:11.5px">Matched on words, not AI. Every pick shows why.</span></div></div>
+    </div>
+    <div class="row" style="margin:16px 0 8px"><b style="font-size:13.5px">18 suggestions</b><span class="muted" style="font-size:12px">17 accepted</span><span class="sp"></span><span class="btn sm">Accept all</span><span class="btn sm ghost">Browse all 75</span></div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden">${S.map(([k, why, ids, n]) => `<div class="sug"><span class="why" style="margin-top:1px">${k === 'base' ? why : 'You said ' + why}</span><div style="flex:1"><div class="pills" style="margin-top:0">${ids.map((id) => `<span class="pc ${id === 'chart' ? '' : 'on'}">${cb(id !== 'chart')}${E[id].name}</span>`).join('')}</div></div></div>`).join('')}</div>
+    ${bar(17, 'From your description')}`)
+}
+
+/* M8 live specimen */
+R[8] = () => {
+  const sel = new Set(['button', 'input', 'select', 'tabs', 'badge', 'table', 'checkbox', 'alert', 'pagination', 'avatar', 'search-field', 'switch'])
+  const list = (cat) => `<div class="sh" style="margin:10px 0 4px"><h3 style="font-size:12px">${catName(cat)}</h3><span class="ct">${inCat(cat).filter((e) => sel.has(e.id)).length}/${inCat(cat).length}</span></div>${inCat(cat).slice(0, 6).map((e) => `<div class="row" style="height:27px;font-size:12.5px;color:${sel.has(e.id) ? 'var(--ink)' : 'var(--ink2)'}">${cb(sel.has(e.id))}${e.name}</div>`).join('')}`
+  const P = 'var(--p)'
+  const spec = `<div class="spec"><div class="row"><span class="muted" style="font-size:11.5px;font-weight:600">LIVE PREVIEW · your 12 components in Minimal B2B SaaS styles</span><span class="sp"></span><span class="seg" style="height:26px"><span class="on">Light</span><span>Dark</span></span></div>
+    <div style="border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;flex:1">
+      <div class="row"><b style="font-size:16px">Customers</b><span class="sp"></span><span class="f" style="height:30px;width:200px;border:1px solid var(--line2);border-radius:7px;display:flex;align-items:center;padding:0 9px;color:var(--ink4);font-size:12px">⌕ Search customers</span><span class="btn sm" style="background:${P};color:#fff;border-color:${P}">Add customer</span></div>
+      <div class="row" style="gap:18px;border-bottom:1px solid var(--line);font-size:12.5px"><span style="padding-bottom:7px;border-bottom:2px solid ${P};color:${P};font-weight:600">All</span><span style="padding-bottom:7px" class="muted">Active</span><span style="padding-bottom:7px" class="muted">Archived</span></div>
+      <div style="border-radius:7px;background:var(--p50);box-shadow:inset 3px 0 0 ${P};padding:8px 12px;font-size:12px">3 customers have unpaid invoices.</div>
+      <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden">${[['Name', 'Plan', 'Status', ''], ['Acme Co', 'Pro', 'Active'], ['Globex', 'Team', 'Trial'], ['Initech', 'Pro', 'Active'], ['Umbrella', 'Team', 'Active']].map((r, i) => `<div class="row" style="height:34px;padding:0 12px;font-size:12px;border-top:${i ? '1px solid var(--line)' : '0'};${i ? '' : 'background:var(--s2);color:var(--ink3);font-weight:550'}">${i ? cb(i === 2) : cb(false)}${i ? `<span style="width:20px;height:20px;border-radius:50%;background:${['', '#7a5af8', P, '#12b76a', '#f79009'][i]}"></span>` : ''}<span style="width:140px">${r[0]}</span><span style="width:90px">${r[1]}</span>${i ? `<span style="font-size:11px;font-weight:600;border-radius:9px;padding:1px 7px;${r[2] === 'Trial' ? 'background:var(--amber50);color:var(--amber)' : 'background:var(--green50);color:var(--green)'}">${r[2]}</span>` : '<span>Status</span>'}</div>`).join('')}</div>
+      <div class="row" style="font-size:12px"><span class="muted">Show</span><span class="f" style="height:26px;width:64px;border:1px solid var(--line2);border-radius:6px;display:flex;align-items:center;padding:0 7px">25 ▾</span><span class="sp"></span><span class="muted">‹</span><span style="width:22px;height:22px;border-radius:5px;background:${P};color:#fff;display:grid;place-items:center">1</span><span>2</span><span>3</span><span class="muted">›</span></div>
+    </div><p class="muted" style="font-size:11.5px">Not shown yet: Switch. Add more to fill the preview.</p></div>`
+  return shell(`${head('', true)}
+    <div style="display:flex;gap:16px;margin-top:14px;min-height:0;flex:1;padding-bottom:16px">
+      <div style="width:250px;flex-shrink:0;overflow:hidden"><span class="srch">${I('srch', 14)}Search 75 components</span>${list('actions')}${list('navigation')}${list('inputs')}</div>
+      ${spec}
+    </div>`)
+}
+
+/* M9 one category at a time */
+R[9] = () => {
+  const sel = new Set(['input', 'checkbox', 'select', 'switch', 'radio', 'textarea', 'search-field', 'form-field'])
+  const items = inCat('inputs')
+  return shell(`${head('', false)}
+    <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px"><div class="row"><span class="muted" style="font-size:12px;font-weight:600">Category 3 of 8</span><span class="sp"></span><span class="muted" style="font-size:12px">Actions 4 · Navigation 6 · <b style="color:var(--ink)">Inputs 8</b></span></div>
+    <div class="prog"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="row" style="margin:18px 0 12px"><div><b style="font-size:18px;font-weight:650">Which inputs does your product need?</b><p class="muted" style="font-size:12.5px">The fields and controls people fill in. ★ marks the most common, in Popular order.</p></div><span class="sp"></span><span class="btn sm">Select all 19</span></div>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr)">${items.slice(0, 15).map((e, i) => `<div class="dc ${sel.has(e.id) ? 'on' : ''}">${pv(e.id, 56)}<div class="tx">${cb(sel.has(e.id))}<span><b>${e.name}${i < 7 ? ' <span style="color:var(--amber);font-size:11px">★</span>' : ''}</b></span></div></div>`).join('')}</div>
+    <div class="row" style="position:absolute;left:28px;right:28px;bottom:0;height:60px;border-top:1px solid var(--line);background:var(--canvas)"><span class="btn">← Navigation</span><span class="sp"></span><span class="btn ghost">Skip inputs</span><span class="btn acc">Next: Feedback →</span></div>`)
+}
+
+/* M10 keyboard quick pick */
+R[10] = () => {
+  const res = ['date-picker', 'time-picker', 'calendar']
+  const chosen = ['button', 'input', 'select', 'checkbox', 'table', 'tabs', 'modal', 'date-picker', 'calendar']
+  return shell(`${head()}
+    <div class="row" style="margin:16px 0 12px;flex-wrap:wrap;gap:6px"><b style="font-size:12.5px;margin-right:4px">9 selected</b>${chosen.map((id) => `<span class="tag">${E[id].name}<em>✕</em></span>`).join('')}<span class="tlink" style="margin-left:6px">Clear</span></div>
+    <div class="qp"><div class="q">${I('srch', 17)}<span>date<i></i></span><span class="kbd" style="margin-left:auto">3 matches</span></div>
+      <div class="gh">Matches</div>
+      ${res.map((id, i) => `<div class="ro ${i === 1 ? 'hl' : ''}">${cb(chosen.includes(id))}<b style="font-weight:550">${E[id].name}</b><span class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px">${E[id].desc}</span><small>${catName(E[id].cat)}</small></div>`).join('')}
+      <div class="gh">Often picked with Date Picker</div>
+      ${['form-field', 'popover'].map((id) => `<div class="ro">${cb(false)}<b style="font-weight:550">${E[id].name}</b><small>${catName(E[id].cat)}</small></div>`).join('')}
+      <div class="foot"><span>↑↓ move</span><span>Space select</span><span>⌘A select all matches</span><span style="margin-left:auto">↵ continue to styles</span></div></div>
+    <p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Type to search all 75 · or <span class="tlink">browse by category</span></p>`)
+}
+
+document.querySelectorAll('.F[data-m]').forEach((f) => { f.innerHTML = R[f.dataset.m]() })
+const only = location.hash.match(/^#only-(m\d+)$/)
+if (only) { const app = document.querySelector(`#${only[1]} .F`); document.querySelector('.doc').replaceWith(app); document.body.style.background = '#fafafa' }
+const fit = () => document.querySelectorAll('.fit').forEach((f) => { f.firstElementChild.style.zoom = f.clientWidth / 1280 })
+addEventListener('resize', fit); fit()
+
+</script>
+</body></html>

@@ -1,5 +1,5 @@
 import { describe as suite, expect, it } from 'vitest'
-import { CATALOG, CATALOG_CATEGORIES, describe, matchesQuery, normaliseSelection, sortEntries } from '../catalog'
+import { CATALOG, CATALOG_CATEGORIES, ESSENTIALS_SIZE, describe, matchesQuery, normaliseSelection, selectionDiff, sortEntries, startingSets } from '../catalog'
 import { findComponent } from '../../components/ui-library'
 import { NAV_GROUPS, DISABLED_GROUPS } from '../../components/layout/navigation'
 import { ROUTE_IDS } from '../../hooks/useHashRoute'
@@ -37,6 +37,24 @@ suite('component catalog', () => {
   it('keeps a stored selection to known ids, in catalog order, once each', () => {
     expect(normaliseSelection(['tooltip', 'button', 'gone', 'button'])).toEqual(['button', 'tooltip'])
     expect(normaliseSelection(undefined)).toEqual([])
+  })
+
+  it('offers a suggested set only for product types that have one, then essentials, everything and empty', () => {
+    expect(startingSets('saas').map((s) => s.id)).toEqual(['suggested', 'essentials', 'all', 'empty'])
+    expect(startingSets('fintech').map((s) => s.id)).toEqual(['essentials', 'all', 'empty'])
+    expect(startingSets(undefined).map((s) => s.id)).toEqual(['essentials', 'all', 'empty'])
+    const [suggested, essentials, all, empty] = startingSets('saas')
+    // Every suggested id is a real entry, kept in catalog order, and the summary counts them
+    expect(suggested.ids).toEqual(normaliseSelection(suggested.ids))
+    expect(suggested.summary).toContain(String(suggested.ids.length))
+    expect(essentials.ids).toEqual(CATALOG.slice(0, ESSENTIALS_SIZE).map((c) => c.id))
+    expect(all.ids).toHaveLength(75)
+    expect(empty.ids).toEqual([])
+  })
+
+  it('reports what was added to and removed from a starting set', () => {
+    expect(selectionDiff(['button', 'avatar', 'input'], ['input', 'tree-view', 'button'])).toEqual({ added: ['tree-view'], removed: ['avatar'] })
+    expect(selectionDiff([], [])).toEqual({ added: [], removed: [] })
   })
 })
 
