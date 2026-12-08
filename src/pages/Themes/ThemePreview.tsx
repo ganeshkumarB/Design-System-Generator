@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Copy, LayoutDashboard, Pencil, Settings, Trash2, Users } from 'lucide-react'
+import { CircleAlert, CircleCheck, LayoutDashboard, Settings, Users } from 'lucide-react'
 import type { DesignSystem } from '../../types/designSystem'
 import { DsPreview } from '../../components/common'
 import { getTheme } from '../../engine/resolve'
@@ -85,11 +85,6 @@ export function ThemePreview({ ds, themeId, className }: { ds: DesignSystem; the
             <div className="ds-alert ds-alert--error ds-alert--inline"><CircleAlert /><span className="ds-alert__body"><span className="ds-alert__title">Payment failed.</span> Card declined; try another method.</span></div>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between ds-caption" style={{ marginBottom: 6 }}><span>Month-end close</span><span>62%</span></div>
-            <div className="ds-progress ds-progress--sm"><div className="ds-progress__bar" style={{ width: '62%' }} /></div>
-          </div>
-
           <div className="ds-backdrop" style={{ padding: 16 }}>
             <div className="ds-dialog" style={{ width: '100%' }}>
               <div className="ds-dialog__header" style={{ paddingTop: 14 }}><p className="ds-h4">Send 12 invoices?</p></div>
@@ -101,19 +96,6 @@ export function ThemePreview({ ds, themeId, className }: { ds: DesignSystem; the
             </div>
           </div>
 
-          <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto', gap, alignItems: 'start' }}>
-            <div className="ds-toast ds-toast--success" style={{ width: '100%' }}>
-              <CircleCheck />
-              <span><span className="ds-toast__title">Saved</span><br /><span className="ds-toast__body">Theme changes are stored locally.</span></span>
-              <span className="ds-toast__action">Undo</span>
-            </div>
-            <div className="ds-menu" style={{ width: 156 }}>
-              <span className="ds-menu__item"><Pencil /> Rename</span>
-              <span className="ds-menu__item is-hover"><Copy /> Duplicate</span>
-              <span className="ds-menu__separator" />
-              <span className="ds-menu__item ds-menu__item--danger"><Trash2 /> Delete</span>
-            </div>
-          </div>
         </div>
       </div>
     </DsPreview>

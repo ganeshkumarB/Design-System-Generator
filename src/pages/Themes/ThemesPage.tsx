@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Copy, MoreHorizontal, Moon, Plus, RotateCcw, Sun } from 'lucide-react'
+import { ChevronDown, Copy, MoreHorizontal, Moon, Plus, RotateCcw, Sun } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { Theme } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
@@ -14,6 +14,7 @@ import { SemanticEditor } from './SemanticEditor'
 import { ThemePreview } from './ThemePreview'
 import { ThemeEssentials } from './ThemeEssentials'
 import { ConfirmDialog, NewThemeDialog, RenameThemeDialog } from './ThemeDialogs'
+import { cx } from '../../utils/format'
 import { generatedFor, prefersReducedMotion, tokenRowId, uniqueThemeId, type GroupedTokens } from './themeUtils'
 
 const DEFAULT_OPEN = new Set(['text', 'interactive'])
@@ -26,6 +27,7 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
   const [picking, setPicking] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [compare, setCompare] = useState(false)
+  const [allOpen, setAllOpen] = useState(false)
   const [dialog, setDialog] = useState<'new' | 'rename' | 'delete' | 'reset' | null>(null)
 
   const generated = useMemo(() => generatedFor(active, activeTheme), [active, activeTheme])
@@ -49,6 +51,7 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
 
   const jumpTo = (token: string) => {
     const group = token.split('.')[0]
+    setAllOpen(true)
     setOpenGroups((s) => new Set(s).add(group))
     setHighlight(token)
     window.setTimeout(() => {
@@ -127,7 +130,7 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
     <>
       <PageHeader
         title="Theme Builder"
-        description="Light, dark and custom themes."
+        description="Choose which colour each part of the interface uses."
         actions={
           <>
             <div className="flex items-center gap-1">
@@ -143,7 +146,7 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
                 ]}
               />
             </div>
-            <Button variant="primary" icon={<Plus size={14} />} onClick={() => setDialog('new')}>New theme</Button>
+            <Button variant="secondary" icon={<Plus size={14} />} onClick={() => setDialog('new')}>New theme</Button>
           </>
         }
       />
@@ -152,27 +155,39 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
         <div className="col-span-12 flex flex-col gap-4 xl:col-span-7">
           <ThemeEssentials ds={active} theme={activeTheme} generated={generated} onPick={setPicking} onReset={(name) => resetTokens([name])} />
           <ContrastAudit ds={active} themeId={activeTheme.id} onJump={jumpTo} />
-          <SectionTitle
-            actions={
-              <div className="flex items-center gap-2 text-[12px] text-ink-3">
-                <span className="tabular">{editedCount === 0 ? 'Matches generated mapping' : `${editedCount} token${editedCount === 1 ? '' : 's'} differ from generated`}</span>
-                <Button size="xs" variant="ghost" icon={<RotateCcw size={12} />} disabled={editedCount === 0} onClick={() => setDialog('reset')}>Reset theme</Button>
-              </div>
-            }
-          >
-            All semantic tokens · {activeTheme.name}
-          </SectionTitle>
-          <SemanticEditor
-            ds={active}
-            theme={activeTheme}
-            generated={generated}
-            openGroups={openGroups}
-            onToggleGroup={toggleGroup}
-            onPick={setPicking}
-            onReset={(name) => resetTokens([name])}
-            onResetGroup={resetGroup}
-            highlight={highlight}
-          />
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button
+              type="button"
+              aria-expanded={allOpen}
+              aria-controls="all-tokens"
+              onClick={() => setAllOpen((v) => !v)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-control px-1.5 text-[13px] font-medium text-ink-2 outline-none hover:bg-slate-100 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500"
+            >
+              <ChevronDown size={15} aria-hidden className={cx('text-ink-3 motion-safe:transition-transform', !allOpen && '-rotate-90')} />
+              All {Object.keys(activeTheme.semantic).length} tokens
+            </button>
+            {editedCount > 0 && (
+              <>
+                <span className="tabular text-[12px] text-ink-3">{editedCount} edited</span>
+                <Button size="xs" variant="ghost" icon={<RotateCcw size={12} />} onClick={() => setDialog('reset')}>Reset theme</Button>
+              </>
+            )}
+          </div>
+          {allOpen && (
+            <div id="all-tokens">
+              <SemanticEditor
+                ds={active}
+                theme={activeTheme}
+                generated={generated}
+                openGroups={openGroups}
+                onToggleGroup={toggleGroup}
+                onPick={setPicking}
+                onReset={(name) => resetTokens([name])}
+                onResetGroup={resetGroup}
+                highlight={highlight}
+              />
+            </div>
+          )}
         </div>
 
         <aside className="col-span-12 xl:col-span-5">
@@ -193,7 +208,6 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
             ) : (
               <ThemePreview ds={active} themeId={activeTheme.id} />
             )}
-            <p className="text-[12px] text-ink-3">Rendered from the live mapping through CSS variables; every surface, border and label above follows the tokens on the left.</p>
           </div>
         </aside>
       </div>

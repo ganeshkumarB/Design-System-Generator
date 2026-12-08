@@ -75,7 +75,7 @@ export default function ComponentsPage(props: { onNavigate: (id: RouteId) => voi
     <>
       <PageHeader
         title="Build Components"
-        description="Choose the UI components you want in your design system. You can customize their styles, variants and properties in the next step."
+        description="Pick the components your system needs. You’ll style them next."
         className="!mb-5"
       />
       <Tabs

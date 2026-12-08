@@ -1,31 +1,85 @@
-import { ChevronDown, RotateCcw, TriangleAlert } from 'lucide-react'
+import { RotateCcw, TriangleAlert } from 'lucide-react'
 import type { DesignSystem, Theme } from '../../types/designSystem'
-import { ColorSwatch, IconButton } from '../../components/common'
+import { IconButton } from '../../components/common'
 import { counterpartFor, formatRatio, safeRatio } from '../../components/tokens/contrast'
 import { resolveTokenValue, semanticColor } from '../../engine/resolve'
 import { cx } from '../../utils/format'
 
 /**
- * The fourteen tokens most theme work starts from, under plain names. Each maps to
- * an existing semantic token, so nothing is defined twice: editing here edits the
- * same value the full list and every component read.
+ * The fourteen tokens most theme work starts from, under plain names and grouped by what they
+ * colour. Each maps to an existing semantic token, so nothing is defined twice: editing here edits
+ * the same value the full list and every component read.
  */
-export const THEME_ESSENTIALS: { label: string; token: string }[] = [
-  { label: 'Background', token: 'background.canvas' },
-  { label: 'Surface', token: 'surface.default' },
-  { label: 'Elevated surface', token: 'surface.raised' },
-  { label: 'Primary text', token: 'text.primary' },
-  { label: 'Secondary text', token: 'text.secondary' },
-  { label: 'Muted text', token: 'text.tertiary' },
-  { label: 'Border', token: 'border.default' },
-  { label: 'Primary action', token: 'interactive.primary' },
-  { label: 'Hover action', token: 'interactive.primary-hover' },
-  { label: 'Focus ring', token: 'focus.ring' },
-  { label: 'Success', token: 'feedback.success' },
-  { label: 'Warning', token: 'feedback.warning' },
-  { label: 'Error', token: 'feedback.error' },
-  { label: 'Information', token: 'feedback.info' },
+export const THEME_ROLE_GROUPS: { name: string; roles: { label: string; token: string }[] }[] = [
+  { name: 'Surfaces', roles: [
+    { label: 'Background', token: 'background.canvas' },
+    { label: 'Surface', token: 'surface.default' },
+    { label: 'Raised', token: 'surface.raised' },
+    { label: 'Border', token: 'border.default' },
+  ] },
+  { name: 'Text', roles: [
+    { label: 'Primary', token: 'text.primary' },
+    { label: 'Secondary', token: 'text.secondary' },
+    { label: 'Muted', token: 'text.tertiary' },
+  ] },
+  { name: 'Actions', roles: [
+    { label: 'Primary', token: 'interactive.primary' },
+    { label: 'Hover', token: 'interactive.primary-hover' },
+    { label: 'Focus ring', token: 'focus.ring' },
+  ] },
+  { name: 'Status', roles: [
+    { label: 'Success', token: 'feedback.success' },
+    { label: 'Warning', token: 'feedback.warning' },
+    { label: 'Error', token: 'feedback.error' },
+    { label: 'Info', token: 'feedback.info' },
+  ] },
 ]
+
+/** One colour role: the colour itself is the button that changes it */
+function RoleTile({ ds, theme, generated, label, token, onPick, onReset }: {
+  ds: DesignSystem
+  theme: Theme
+  generated: Theme
+  label: string
+  token: string
+  onPick: (token: string) => void
+  onReset: (token: string) => void
+}) {
+  const value = theme.semantic[token]
+  const resolved = resolveTokenValue(value, ds.colors)
+  const differs = generated.semantic[token] !== undefined && value !== generated.semantic[token]
+  const cp = counterpartFor(token)
+  const cpHex = theme.semantic[cp.token] ? semanticColor(ds, cp.token, theme.id) : null
+  const ratio = cpHex ? safeRatio(resolved, cpHex) : null
+  const fails = ratio !== null && cp.min > 0 && ratio < cp.min
+  return (
+    <li className="group relative min-w-0">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Change ${label} (${token}), currently ${value}${fails ? `, contrast ${formatRatio(ratio)} below ${cp.min}:1` : ''}`}
+        title={`${token} · ${value}`}
+        onClick={() => onPick(token)}
+        className="flex w-full flex-col rounded-[10px] text-left outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+      >
+        <span aria-hidden className="block h-12 w-full rounded-[10px] ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-[1.02] motion-reduce:transition-none" style={{ background: resolved }} />
+        <span className="mt-2 flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-ink">
+          <span className="truncate">{label}</span>
+          {fails && <TriangleAlert size={12} aria-hidden className="shrink-0 text-red-600" />}
+          {differs && <span aria-hidden title="Edited" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-600" />}
+        </span>
+        <span className={cx('truncate font-mono text-[11px]', fails ? 'text-red-700' : 'text-ink-3')}>{fails ? `${formatRatio(ratio)} contrast` : value}</span>
+      </button>
+      {differs && (
+        <span className="absolute right-1 top-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+          <IconButton label={`Reset ${label} to generated value ${generated.semantic[token]}`} size="xs" variant="secondary" onClick={() => onReset(token)}>
+            <RotateCcw size={12} />
+          </IconButton>
+        </span>
+      )}
+    </li>
+  )
+}
 
 export function ThemeEssentials({ ds, theme, generated, onPick, onReset }: {
   ds: DesignSystem
@@ -34,59 +88,25 @@ export function ThemeEssentials({ ds, theme, generated, onPick, onReset }: {
   onPick: (token: string) => void
   onReset: (token: string) => void
 }) {
-  const rows = THEME_ESSENTIALS.filter((e) => e.token in theme.semantic)
-  const edited = rows.filter((e) => theme.semantic[e.token] !== generated.semantic[e.token]).length
   return (
-    <section aria-labelledby="theme-essentials-title" className="rounded-card border border-line bg-surface shadow-card">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2.5">
-        <div className="flex items-baseline gap-2">
-          <h2 id="theme-essentials-title" className="text-[13px] font-semibold text-ink">Essentials</h2>
-          <span className="text-[12px] text-ink-3">The tokens most components read. The full list is below.</span>
-        </div>
-        {edited > 0 && <span className="rounded-[6px] bg-accent-50 px-2 py-0.5 text-[11px] font-medium text-accent-700">{edited} edited</span>}
-      </div>
-      <ul className="grid grid-cols-1 md:grid-cols-2">
-        {rows.map((e, i) => {
-          const value = theme.semantic[e.token]
-          const resolved = resolveTokenValue(value, ds.colors)
-          const differs = generated.semantic[e.token] !== undefined && value !== generated.semantic[e.token]
-          const cp = counterpartFor(e.token)
-          const cpHex = theme.semantic[cp.token] ? semanticColor(ds, cp.token, theme.id) : null
-          const ratio = cpHex ? safeRatio(resolved, cpHex) : null
-          const fails = ratio !== null && cp.min > 0 && ratio < cp.min
+    <section aria-labelledby="theme-roles-title" className="rounded-card border border-line bg-surface p-5">
+      <h2 id="theme-roles-title" className="sr-only">Colour roles</h2>
+      <div className="flex flex-col gap-6">
+        {THEME_ROLE_GROUPS.map((g) => {
+          const roles = g.roles.filter((r) => r.token in theme.semantic)
+          if (!roles.length) return null
           return (
-            <li key={e.token} className={cx('flex items-center gap-2 border-b border-line px-4 py-2 last:border-b-0', i % 2 === 0 && 'md:border-r', rows.length % 2 === 0 && 'md:[&:nth-last-child(2)]:border-b-0')}>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-ink">{e.label}</p>
-                <p className="truncate font-mono text-[11.5px] text-ink-3" title={e.token}>{e.token}</p>
-              </div>
-              {fails && (
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-red-700" title={`${formatRatio(ratio)} against ${cp.token}; needs ${cp.min}:1`}>
-                  <TriangleAlert size={12} aria-hidden />{formatRatio(ratio)}
-                </span>
-              )}
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={`Change ${e.label} (${e.token}), currently ${value}`}
-                onClick={() => onPick(e.token)}
-                className="inline-flex h-8 w-[140px] shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-2 text-left shadow-xs transition-colors hover:border-line-strong hover:bg-slate-50"
-              >
-                <ColorSwatch color={resolved} size={16} rounded={4} />
-                <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-ink">{value}</span>
-                <ChevronDown size={13} aria-hidden className="shrink-0 text-ink-3" />
-              </button>
-              <span className="w-7 shrink-0">
-                {differs && (
-                  <IconButton label={`Reset ${e.label} to generated value ${generated.semantic[e.token]}`} size="sm" onClick={() => onReset(e.token)}>
-                    <RotateCcw size={13} />
-                  </IconButton>
-                )}
-              </span>
-            </li>
+            <div key={g.name}>
+              <h3 className="mb-2.5 text-[12.5px] font-medium text-ink-3">{g.name}</h3>
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
+                {roles.map((r) => (
+                  <RoleTile key={r.token} ds={ds} theme={theme} generated={generated} label={r.label} token={r.token} onPick={onPick} onReset={onReset} />
+                ))}
+              </ul>
+            </div>
           )
         })}
-      </ul>
+      </div>
     </section>
   )
 }

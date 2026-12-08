@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, ChevronUp, Layers, Sparkles, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Button } from '../../../components/common'
-import { useDesignSystem } from '../../../store/designSystemStore'
-import { CATALOG_CATEGORIES, catalogEntry, countOf, type CatalogCategory } from '../../../studio/catalog'
+import { CATALOG_CATEGORIES, catalogEntry, type CatalogCategory } from '../../../studio/catalog'
 import { cx } from '../../../utils/format'
 import { CATEGORY_ICON } from './categoryIcons'
 
@@ -32,11 +31,7 @@ function SummaryList({ ids, onRemove, focusAfterRemove }: Pick<SummaryProps, 'id
 
   if (!groups.length) {
     return (
-      <div className="flex flex-col items-center px-5 py-8 text-center">
-        <span className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-ink-3"><Layers size={16} aria-hidden /></span>
-        <p className="text-[13px] font-medium text-ink">Nothing selected yet</p>
-        <p className="mt-1 text-[12.5px] text-ink-3">Tick the components your system needs.</p>
-      </div>
+      <p className="px-4 py-6 text-center text-[12.5px] text-ink-3">Nothing selected yet.</p>
     )
   }
 
@@ -91,85 +86,64 @@ function SummaryList({ ids, onRemove, focusAfterRemove }: Pick<SummaryProps, 'id
   )
 }
 
-function NextStep() {
-  return (
-    <div className="flex gap-2.5 rounded-[10px] bg-accent-50 p-3.5">
-      <Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-accent-600" />
-      <div>
-        <p className="text-[13px] font-semibold text-accent-800">Next step</p>
-        <p className="mt-0.5 text-[12.5px] leading-[1.5] text-ink-2">Choose a visual style for each selected component and customize its variants.</p>
-      </div>
-    </div>
-  )
-}
-
 /** Continue validates here, so the reason shows next to the button instead of a silent disabled state */
 function useContinue(count: number, onContinue: () => void) {
   const [blocked, setBlocked] = useState(false)
   const go = () => { if (count === 0) { setBlocked(true); return } setBlocked(false); onContinue() }
-  return { go, error: blocked && count === 0 ? 'Select at least one component to continue.' : '' }
+  return { go, error: blocked && count === 0 ? 'Select at least one component first.' : '' }
 }
 
-/** The persistent panel beside the grid on wide screens */
-export function SelectionSummary({ ids, onRemove, onContinue, className }: SummaryProps & { className?: string }) {
-  const { active } = useDesignSystem()
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const { go, error } = useContinue(ids.length, onContinue)
-  return (
-    <aside aria-labelledby="selection-title" className={cx('max-h-[calc(100dvh-21rem)] min-h-[300px] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card', className)}>
-      <header className="border-b border-line px-4 pb-3.5 pt-4">
-        <div className="flex items-center gap-2">
-          <Layers size={17} strokeWidth={1.75} aria-hidden className="text-accent-600" />
-          <h2 id="selection-title" ref={headingRef} tabIndex={-1} className="text-[15px] font-semibold text-ink outline-none">Your Selection</h2>
-          <span className="tabular ml-auto rounded-[7px] bg-accent-50 px-2 py-0.5 text-[13px] font-semibold text-accent-800" aria-label={countOf(ids.length, 'component')}>{ids.length}</span>
-        </div>
-        <p className="mt-1 truncate text-[12.5px] text-ink-3">Components chosen for {active.name}</p>
-      </header>
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
-        <SummaryList ids={ids} onRemove={onRemove} focusAfterRemove={() => headingRef.current?.focus()} />
-      </div>
-      <div className="space-y-3 border-t border-line p-4">
-        <NextStep />
-        {error && <p role="alert" className="text-[12.5px] text-red-700">{error}</p>}
-        <Button variant="accent" className="h-10 w-full" iconRight={<ArrowRight size={15} />} onClick={go}>Continue to Component Styles</Button>
-      </div>
-    </aside>
-  )
+/** Selected names, shortened to what fits a glance */
+function namesOf(ids: string[], max = 3) {
+  const names = ids.map((id) => catalogEntry(id)?.name).filter(Boolean) as string[]
+  return names.length > max ? `${names.slice(0, max).join(', ')} +${names.length - max}` : names.join(', ')
 }
 
-/** The same summary for tablets and phones: a bar pinned to the bottom that opens into the list */
-export function SelectionBar({ ids, onRemove, onContinue }: SummaryProps) {
+/**
+ * The selection, pinned to the bottom of the page at every width: a count that opens the list,
+ * the first few names, and the step's one call to action.
+ */
+export function SelectionBar({ ids, onRemove, onClear, onContinue }: SummaryProps & { onClear: () => void }) {
   const [open, setOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const { go, error } = useContinue(ids.length, onContinue)
   const panel = useId()
+  const empty = ids.length === 0
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-8 border-t border-line bg-surface shadow-[0_-4px_16px_rgb(0_0_0/0.05)] sm:-mx-6 xl:hidden">
-      {open && (
-        <div id={panel} className="scrollbar-thin max-h-[50dvh] overflow-y-auto border-b border-line">
-          <SummaryList ids={ids} onRemove={onRemove} focusAfterRemove={() => toggleRef.current?.focus()} />
-          <div className="p-4"><NextStep /></div>
+    <div className="pointer-events-none sticky bottom-4 z-20 mt-12 flex justify-center">
+      <div className="pointer-events-auto w-full max-w-[680px] overflow-hidden rounded-[14px] border border-line bg-surface shadow-pop">
+        {open && !empty && (
+          <div id={panel} className="scrollbar-thin max-h-[45dvh] overflow-y-auto border-b border-line">
+            <SummaryList ids={ids} onRemove={onRemove} focusAfterRemove={() => toggleRef.current?.focus()} />
+          </div>
+        )}
+        <div className="flex items-center gap-2 py-2 pl-2 pr-2">
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-expanded={empty ? undefined : open}
+            aria-controls={empty ? undefined : panel}
+            disabled={empty}
+            onClick={() => setOpen((v) => !v)}
+            className="flex h-9 min-w-0 items-center gap-2 rounded-control pl-1.5 pr-2 text-[13px] text-ink outline-none enabled:hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-accent-500"
+          >
+            <span className={cx('tabular flex h-6 min-w-6 items-center justify-center rounded-[7px] px-1.5 text-[12.5px] font-semibold', empty ? 'bg-slate-100 text-ink-3' : 'bg-accent-600 text-white')}>{ids.length}</span>
+            <span className="shrink-0 font-medium">selected</span>
+            {!empty && (open ? <ChevronDown size={15} aria-hidden className="shrink-0 text-ink-3" /> : <ChevronUp size={15} aria-hidden className="shrink-0 text-ink-3" />)}
+          </button>
+          <p aria-hidden className={cx('hidden min-w-0 flex-1 truncate text-[12.5px] sm:block', error ? 'text-red-700' : 'text-ink-3')}>
+            {error || (empty ? 'Pick the components your system needs.' : namesOf(ids))}
+          </p>
+          {error && <p role="alert" className="sr-only">{error}</p>}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {!empty && <Button size="sm" variant="ghost" onClick={() => { onClear(); setOpen(false); toggleRef.current?.focus() }}>Clear</Button>}
+            <Button variant="accent" size="sm" iconRight={<ArrowRight size={14} />} onClick={go} aria-label="Continue to component styles">
+              <span className="sm:hidden">Continue</span><span className="hidden sm:inline">Continue to styles</span>
+            </Button>
+          </div>
         </div>
-      )}
-      <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
-        <button
-          ref={toggleRef}
-          type="button"
-          aria-expanded={open}
-          aria-controls={panel}
-          onClick={() => setOpen((v) => !v)}
-          className="flex min-h-10 items-center gap-2 rounded-control pr-2 text-[13px] font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-        >
-          <span className="tabular rounded-[7px] bg-accent-50 px-2 py-0.5 text-[13px] font-semibold text-accent-800">{ids.length}</span>
-          Your Selection
-          {open ? <ChevronDown size={15} aria-hidden className="text-ink-3" /> : <ChevronUp size={15} aria-hidden className="text-ink-3" />}
-        </button>
-        {error && <p role="alert" className="hidden text-[12.5px] text-red-700 md:block">{error}</p>}
-        <Button variant="accent" className="ml-auto" iconRight={<ArrowRight size={15} />} onClick={go} aria-label="Continue to Component Styles">
-          <span className="sm:hidden">Continue</span><span className="hidden sm:inline">Continue to Component Styles</span>
-        </Button>
+        {error && <p aria-hidden className="px-4 pb-2.5 text-[12.5px] text-red-700 sm:hidden">{error}</p>}
       </div>
-      {error && <p role="alert" className="px-4 pb-3 text-[12.5px] text-red-700 md:hidden">{error}</p>}
     </div>
   )
 }
