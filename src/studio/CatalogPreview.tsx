@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Home, Image as ImageIcon, Info, Play, Plus, Search, Star, Upload, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Folder, Home, Image as ImageIcon, Inbox, Info, Megaphone, Minus, Play, Plus, Search, Star, Upload, X } from 'lucide-react'
 
 /**
  * Small drawings of each catalog component, in the active system's own colours, radii and
@@ -267,6 +267,216 @@ const PREVIEWS: Record<string, () => ReactNode> = {
     <Col gap={4} style={{ width: 110, padding: 5, borderRadius: v('radius-md'), background: SURFACE, border: `1px solid ${BORDER}`, boxShadow: v('shadow-md'), fontSize: 9.5 }}>
       <Row gap={4} style={{ color: TEXT_3, paddingBottom: 3, borderBottom: `1px solid ${BORDER}` }}><Search size={10} />Type a command<span style={{ marginLeft: 'auto', padding: '0 3px', border: `1px solid ${BORDER}`, borderRadius: 3 }}>⌘K</span></Row>
       <span style={{ padding: '2px 4px', borderRadius: 3, background: SUBTLE, color: PRIMARY, fontWeight: 600 }}>New project</span>
+    </Col>
+  ),
+  // ---- added components
+  spinner: () => <span style={{ width: 22, height: 22, borderRadius: 999, border: `3px solid ${MUTED}`, borderTopColor: PRIMARY, display: 'block' }} />,
+  chip: () => (
+    <Row gap={4}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '3px 6px 3px 8px', borderRadius: 999, background: SUBTLE, color: PRIMARY, fontSize: 9.5, fontWeight: 600 }}>Design<X size={9} /></span>
+      <span style={{ padding: '3px 8px', borderRadius: 999, border: `1px solid ${BORDER}`, color: TEXT_2, fontSize: 9.5 }}>Code</span>
+    </Row>
+  ),
+  heading: () => (
+    <Col gap={2} style={{ fontFamily: v('font-heading'), color: TEXT }}>
+      <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1 }}>Heading</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: TEXT_2 }}>Subheading</span>
+    </Col>
+  ),
+  text: () => (
+    <Col gap={2} style={{ width: 104, fontSize: 9, lineHeight: 1.35, color: TEXT_2 }}>
+      <span><b style={{ color: TEXT }}>Body text</b> reads well at every size and weight.</span>
+    </Col>
+  ),
+  'form-field': () => (
+    <Col gap={3} style={{ width: 110, fontSize: 9.5 }}>
+      <span style={{ fontWeight: 600 }}>Email</span>
+      <div style={{ ...field, height: 20, borderColor: v('color-feedback-error') }}><span style={{ color: TEXT_3 }}>name@</span></div>
+      <span style={{ color: v('color-text-error'), fontSize: 8.5 }}>Enter a full address</span>
+    </Col>
+  ),
+  'empty-state': () => (
+    <Col gap={4} style={{ alignItems: 'center', fontSize: 9.5, color: TEXT_2 }}>
+      <span style={{ width: 24, height: 24, borderRadius: 999, background: MUTED, display: 'grid', placeItems: 'center', color: TEXT_3 }}><Inbox size={12} /></span>
+      <span style={{ fontWeight: 600, color: TEXT }}>No items yet</span>
+      <span style={bar(36, 7, PRIMARY)} />
+    </Col>
+  ),
+  drawer: () => (
+    <Row gap={0} style={{ width: 110, height: 50, borderRadius: v('radius-md'), background: v('color-background-subtle'), overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'stretch' }}>
+      <Col gap={4} style={{ width: 46, padding: 6, background: SURFACE, boxShadow: v('shadow-md'), borderLeft: `1px solid ${BORDER}` }}>
+        <Row style={{ justifyContent: 'space-between' }}><span style={bar(18, 4, TEXT_2)} /><X size={8} color={TEXT_3} /></Row>
+        <span style={bar('100%', 3)} /><span style={bar('80%', 3)} />
+      </Col>
+    </Row>
+  ),
+  combobox: () => (
+    <Col gap={3} style={{ width: 106 }}>
+      <div style={{ ...field, height: 22, borderColor: PRIMARY }}><span style={{ fontSize: 10 }}>Ber</span><span style={{ width: 1, height: 10, background: TEXT }} /></div>
+      <Col gap={1} style={{ padding: 3, borderRadius: v('menu-radius'), background: SURFACE, border: `1px solid ${BORDER}`, boxShadow: v('menu-shadow'), fontSize: 9.5 }}>
+        <span style={{ padding: '2px 4px', borderRadius: 3, background: SUBTLE, color: PRIMARY, fontWeight: 600 }}>Berlin</span>
+        <span style={{ padding: '2px 4px', color: TEXT_2 }}>Bern</span>
+      </Col>
+    </Col>
+  ),
+  'segmented-control': () => (
+    <Row gap={2} style={{ padding: 2, borderRadius: v('radius-md'), background: MUTED, fontSize: 10 }}>
+      <span style={{ padding: '3px 8px', borderRadius: v('radius-sm'), background: SURFACE, fontWeight: 600, boxShadow: v('shadow-xs') }}>Day</span>
+      <span style={{ padding: '3px 8px', color: TEXT_2 }}>Week</span>
+      <span style={{ padding: '3px 8px', color: TEXT_2 }}>Month</span>
+    </Row>
+  ),
+  stepper: () => (
+    <Row gap={4} style={{ fontSize: 9 }}>
+      {[0, 1, 2].map((i) => (
+        <Row key={i} gap={4}>
+          {i > 0 && <span style={{ width: 12, height: 1.5, background: i === 1 ? PRIMARY : BORDER }} />}
+          <span style={{ width: 18, height: 18, borderRadius: 999, display: 'grid', placeItems: 'center', fontWeight: 700, background: i < 2 ? PRIMARY : SURFACE, color: i < 2 ? ON_PRIMARY : TEXT_3, border: i < 2 ? 'none' : `1.5px solid ${BORDER}` }}>{i === 0 ? <Check size={10} strokeWidth={3} /> : i + 1}</span>
+        </Row>
+      ))}
+    </Row>
+  ),
+  'button-group': () => (
+    <Row gap={0} style={{ borderRadius: v('button-radius'), border: `1px solid ${BORDER}`, overflow: 'hidden', fontSize: 10, background: SURFACE }}>
+      {['Left', 'Center', 'Right'].map((t, i) => <span key={t} style={{ padding: '5px 8px', borderLeft: i ? `1px solid ${BORDER}` : undefined, background: i === 0 ? SUBTLE : undefined, color: i === 0 ? PRIMARY : TEXT_2, fontWeight: i === 0 ? 600 : 400 }}>{t}</span>)}
+    </Row>
+  ),
+  banner: () => (
+    <Row gap={5} style={{ width: 116, padding: '6px 8px', background: PRIMARY, color: ON_PRIMARY, fontSize: 9.5, fontWeight: 600, borderRadius: 3 }}>
+      <Megaphone size={11} style={{ flexShrink: 0 }} /><span style={{ whiteSpace: 'nowrap' }}>Version 2 is live</span><X size={9} style={{ marginLeft: 'auto' }} />
+    </Row>
+  ),
+  stat: () => (
+    <Col gap={2} style={{ padding: '6px 9px', borderRadius: v('card-radius'), border: `1px solid ${BORDER}`, background: SURFACE }}>
+      <span style={{ fontSize: 9, color: TEXT_2 }}>Revenue</span>
+      <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>$12.4k</span>
+      <span style={{ fontSize: 9, fontWeight: 600, color: v('color-text-success') }}>▲ 8%</span>
+    </Col>
+  ),
+  'number-input': () => (
+    <Row gap={0} style={{ ...field, padding: 0, width: 84, overflow: 'hidden' }}>
+      <span style={{ width: 22, height: '100%', display: 'grid', placeItems: 'center', borderRight: `1px solid ${BORDER}`, color: TEXT_2 }}><Minus size={10} /></span>
+      <span style={{ flex: 1, textAlign: 'center', fontSize: 10.5, fontWeight: 600 }}>3</span>
+      <span style={{ width: 22, height: '100%', display: 'grid', placeItems: 'center', borderLeft: `1px solid ${BORDER}`, color: TEXT_2 }}><Plus size={10} /></span>
+    </Row>
+  ),
+  'page-header': () => (
+    <Row gap={6} style={{ width: 116, alignItems: 'flex-start', paddingBottom: 6, borderBottom: `1px solid ${BORDER}` }}>
+      <Col gap={3} style={{ flex: 1 }}><span style={{ fontSize: 12, fontWeight: 700 }}>Projects</span><span style={bar('90%', 3)} /></Col>
+      <span style={bar(24, 9, PRIMARY)} />
+    </Row>
+  ),
+  'tag-input': () => (
+    <div style={{ ...field, width: 116, gap: 3, padding: '0 4px' }}>
+      {['UX', 'Web'].map((t) => <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, padding: '1px 4px', borderRadius: 4, background: SUBTLE, color: PRIMARY, fontSize: 9, fontWeight: 600 }}>{t}<X size={8} /></span>)}
+      <span style={{ fontSize: 9.5, color: TEXT_3 }}>Add…</span>
+    </div>
+  ),
+  timeline: () => (
+    <Col gap={0} style={{ width: 96 }}>
+      {[0, 1, 2].map((i) => (
+        <Row key={i} gap={6} style={{ alignItems: 'stretch' }}>
+          <Col gap={0} style={{ alignItems: 'center', width: 8 }}>
+            <Dot size={8} bg={i === 0 ? PRIMARY : v('color-border-strong')} />
+            {i < 2 && <span style={{ flex: 1, width: 1.5, background: BORDER, minHeight: 8 }} />}
+          </Col>
+          <span style={{ ...bar(i === 1 ? '55%' : '75%', 4, i === 0 ? TEXT_2 : MUTED), marginTop: 2 }} />
+        </Row>
+      ))}
+    </Col>
+  ),
+  'description-list': () => (
+    <Col gap={4} style={{ width: 104, fontSize: 9.5 }}>
+      {[['Status', 'Active'], ['Owner', 'Ana'], ['Plan', 'Team']].map(([k, val]) => <Row key={k} style={{ justifyContent: 'space-between' }}><span style={{ color: TEXT_3 }}>{k}</span><span style={{ fontWeight: 600 }}>{val}</span></Row>)}
+    </Col>
+  ),
+  'split-button': () => (
+    <Row gap={0} style={{ borderRadius: v('button-radius'), overflow: 'hidden', background: PRIMARY, color: ON_PRIMARY, fontSize: 10.5, fontWeight: 600 }}>
+      <span style={{ padding: '5px 10px' }}>Save</span>
+      <span style={{ padding: '5px 5px', borderLeft: '1px solid rgb(255 255 255 / 0.35)', display: 'grid', placeItems: 'center' }}><ChevronDown size={11} /></span>
+    </Row>
+  ),
+  'time-picker': () => <div style={{ ...field, width: 84 }}><Clock size={11} color={TEXT_3} /><span style={{ fontSize: 10.5 }}>09:30</span><span style={{ marginLeft: 'auto', fontSize: 9, color: TEXT_3 }}>AM</span></div>,
+  'code-block': () => (
+    <Col gap={3} style={{ width: 110, padding: 6, borderRadius: v('radius-md'), background: v('color-background-inverse'), position: 'relative' }}>
+      <span style={bar('55%', 3.5, PRIMARY)} /><span style={bar('80%', 3.5, 'rgb(255 255 255 / 0.35)')} /><span style={bar('40%', 3.5, 'rgb(255 255 255 / 0.35)')} />
+      <Copy size={9} color="rgb(255 255 255 / 0.6)" style={{ position: 'absolute', right: 5, top: 5 }} />
+    </Col>
+  ),
+  kbd: () => (
+    <Row gap={3} style={{ fontSize: 10.5, fontWeight: 600 }}>
+      {['⌘', 'K'].map((k) => <span key={k} style={{ minWidth: 20, height: 20, padding: '0 5px', display: 'grid', placeItems: 'center', borderRadius: 4, border: `1px solid ${BORDER}`, borderBottomWidth: 2, background: SURFACE }}>{k}</span>)}
+    </Row>
+  ),
+  'tree-view': () => (
+    <Col gap={3} style={{ fontSize: 9.5 }}>
+      <Row gap={3}><ChevronDown size={9} /><Folder size={10} color={PRIMARY} />src</Row>
+      <Row gap={3} style={{ paddingLeft: 12 }}><ChevronRight size={9} color={TEXT_3} /><Folder size={10} color={TEXT_3} />pages</Row>
+      <Row gap={3} style={{ paddingLeft: 25, color: TEXT_2 }}>app.tsx</Row>
+    </Col>
+  ),
+  calendar: () => (
+    <Col gap={2} style={{ padding: 5, borderRadius: v('radius-md'), border: `1px solid ${BORDER}`, background: SURFACE, fontSize: 8 }}>
+      <Row style={{ justifyContent: 'space-between', fontWeight: 700, fontSize: 9 }}><ChevronLeft size={8} />May<ChevronRight size={8} /></Row>
+      {[0, 1].map((r) => (
+        <Row key={r} gap={2}>
+          {[0, 1, 2, 3, 4, 5, 6].map((c) => { const n = r * 7 + c + 1; const on = n === 10; return <span key={c} style={{ width: 11, height: 11, borderRadius: 3, display: 'grid', placeItems: 'center', background: on ? PRIMARY : undefined, color: on ? ON_PRIMARY : TEXT_2 }}>{n}</span> })}
+        </Row>
+      ))}
+    </Col>
+  ),
+  chart: () => (
+    <Row gap={4} style={{ alignItems: 'flex-end', height: 44, paddingBottom: 2, borderBottom: `1px solid ${BORDER}` }}>
+      {[18, 30, 22, 38, 27, 42].map((h, i) => <span key={i} style={{ width: 9, height: h, borderRadius: '3px 3px 0 0', background: i === 5 ? PRIMARY : `color-mix(in srgb, ${PRIMARY} 35%, transparent)` }} />)}
+    </Row>
+  ),
+  carousel: () => (
+    <Col gap={4} style={{ alignItems: 'center' }}>
+      <Row gap={4}>
+        <ChevronLeft size={11} color={TEXT_3} />
+        <span style={{ width: 70, height: 36, borderRadius: v('radius-md'), background: `linear-gradient(160deg, ${SUBTLE}, ${MUTED})`, display: 'grid', placeItems: 'center', color: PRIMARY }}><ImageIcon size={14} /></span>
+        <ChevronRight size={11} color={TEXT_2} />
+      </Row>
+      <Row gap={3}><Dot size={5} /><Dot size={5} bg={MUTED} /><Dot size={5} bg={MUTED} /></Row>
+    </Col>
+  ),
+  'otp-input': () => (
+    <Row gap={3}>
+      {['4', '7', '', ''].map((d, i) => <span key={i} style={{ width: 18, height: 22, borderRadius: v('input-radius'), border: `1.5px solid ${i === 2 ? PRIMARY : BORDER}`, background: SURFACE, display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 700 }}>{d}</span>)}
+    </Row>
+  ),
+  rating: () => (
+    <Row gap={2}>
+      {[0, 1, 2, 3, 4].map((i) => { const c = i < 4 ? v('color-feedback-warning') : v('color-border-strong'); return <Star key={i} size={14} color={c} fill={i < 4 ? c : 'none'} /> })}
+    </Row>
+  ),
+  'color-picker': () => (
+    <Col gap={6} style={{ width: 92 }}>
+      <span style={{ display: 'block', height: 26, borderRadius: v('radius-sm'), background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${PRIMARY})` }} />
+      <Row gap={3}>{[PRIMARY, v('color-feedback-success'), v('color-feedback-warning'), v('color-feedback-error')].map((c, i) => <span key={i} style={{ width: 12, height: 12, borderRadius: 999, background: c, outline: i === 0 ? `1.5px solid ${TEXT}` : undefined, outlineOffset: 1 }} />)}</Row>
+    </Col>
+  ),
+  blockquote: () => (
+    <Col gap={3} style={{ width: 100, paddingLeft: 8, borderLeft: `3px solid ${PRIMARY}`, fontSize: 9.5, fontStyle: 'italic', color: TEXT_2 }}>
+      <span>“Simple things should be simple.”</span>
+    </Col>
+  ),
+  footer: () => (
+    <Col gap={5} style={{ width: 116, padding: 6, borderRadius: v('radius-md'), background: v('color-background-subtle'), border: `1px solid ${BORDER}` }}>
+      <Row gap={10}>{[0, 1, 2].map((i) => <Col key={i} gap={3}><span style={bar(18, 3.5, TEXT_2)} /><span style={bar(14, 3)} /><span style={bar(16, 3)} /></Col>)}</Row>
+      <span style={{ height: 1, background: BORDER }} />
+      <span style={bar(40, 3)} />
+    </Col>
+  ),
+  'bottom-navigation': () => (
+    <Row gap={0} style={{ width: 110, height: 30, borderRadius: v('radius-md'), background: SURFACE, border: `1px solid ${BORDER}`, justifyContent: 'space-around' }}>
+      {[Home, Search, Star].map((I, i) => <Col key={i} gap={2} style={{ alignItems: 'center', color: i === 0 ? PRIMARY : TEXT_3 }}><I size={12} /><span style={bar(12, 2.5, i === 0 ? PRIMARY : MUTED)} /></Col>)}
+    </Row>
+  ),
+  'skip-link': () => (
+    <Col gap={4} style={{ width: 110, alignItems: 'flex-start' }}>
+      <span style={{ padding: '3px 7px', borderRadius: v('radius-sm'), background: SURFACE, color: v('color-text-link'), fontSize: 9.5, fontWeight: 600, outline: `2px solid ${v('color-focus-ring')}`, outlineOffset: 1 }}>Skip to content</span>
+      <span style={bar('90%', 4)} /><span style={bar('70%', 4)} />
     </Col>
   ),
 }

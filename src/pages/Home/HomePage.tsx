@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, FileUp, FolderOpen, ImageUp, LayoutGrid, List, MessageSquare, Plus, SearchX, SwatchBook } from 'lucide-react'
+import { ArrowRight, LayoutGrid, List, SearchX } from 'lucide-react'
 import type { PageProps } from '../../App'
 import type { DesignSystem, ProjectStatus } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
@@ -8,14 +8,13 @@ import { useProfile } from '../../hooks/useProfile'
 import { Button, Card, ConfirmDialog, Dialog, EmptyState, Field, Input, SearchInput, SegmentedControl, Select } from '../../components/common'
 import { componentCatalog } from '../../engine/componentCatalog'
 import { useComponentLibrary } from '../../component-generator/store/componentLibraryStore'
-import { SYSTEM_TEMPLATES } from '../../templates/systemTemplates'
 import { prefsStore, usePrefs, type ProjectSort } from '../../workspace/prefs'
 import { useActivity } from '../../workspace/activity'
 import { exportProject } from '../../workspace/exportProject'
-import { STATUS_OPTIONS, filterProjects, isArchived, openedAt, sortProjects, tokenCount, type ProjectScope } from '../../workspace/projects'
+import { STATUS_OPTIONS, filterProjects, isArchived, openedAt, primaryOf, sortProjects, tokenCount, type ProjectScope } from '../../workspace/projects'
 import { ActivityRow } from '../Activity/activityUi'
 import { ProjectCard, ProjectTable, type ProjectActions } from './ProjectViews'
-import { TemplateSwatches } from '../Templates/TemplateSwatches'
+import { HomeHero, HomeStartTiles } from './HomeHero'
 
 const SORTS: { value: ProjectSort; label: string }[] = [
   { value: 'opened', label: 'Last opened' },
@@ -24,16 +23,8 @@ const SORTS: { value: ProjectSort; label: string }[] = [
   { value: 'name', label: 'Name' },
 ]
 
-function QuickAction({ icon, title, hint, onClick }: { icon: React.ReactNode; title: string; hint: string; onClick: () => void }) {
-  return (
-    <li>
-      <button type="button" onClick={onClick} title={hint} aria-description={hint} className="group flex h-full w-full flex-col items-start gap-4 rounded-card border border-line bg-surface p-4 text-left transition-colors hover:border-line-strong">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-slate-100 text-ink-2 transition-colors group-hover:bg-ink group-hover:text-white">{icon}</span>
-        <span className="text-[13.5px] font-medium leading-5 text-ink">{title}</span>
-      </button>
-    </li>
-  )
-}
+/** Search and the status filter only earn their space once the list is long enough to need them */
+const FILTER_AT = 7
 
 export default function HomePage({ onNavigate, onGo }: PageProps) {
   const store = useDesignSystem()
@@ -58,6 +49,7 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
   const visible = useMemo(() => sortProjects(filterProjects(systems, { query, scope, status }), prefs.workspace.sort), [systems, query, scope, status, prefs.workspace.sort])
   const recent = useMemo(() => [...open].filter((s) => s.meta?.lastOpenedAt).sort((a, b) => openedAt(b).localeCompare(openedAt(a))).slice(0, prefs.workspace.recentCount), [open, prefs.workspace.recentCount])
   const filtered = query.trim() !== '' || scope !== 'open' || status !== 'any'
+  const showFilters = open.length >= FILTER_AT || query.trim() !== '' || status !== 'any'
 
   const actions: ProjectActions = {
     open: (ds) => { store.setActive(ds.id); onNavigate(prefs.workspace.openView) },
@@ -82,35 +74,33 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
 
   return (
     <div className="flex flex-col gap-10">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 max-w-[640px]">
-          <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink">Welcome back, {profile.name.split(/\s+/)[0] || 'there'}</h1>
-          <p className="tabular mt-1 text-[14px] leading-[1.55] text-ink-3">
-            {open.length} {open.length === 1 ? 'project' : 'projects'} · {totalTokens.toLocaleString()} tokens · {(builtIn + customComponents.length).toLocaleString()} components
-          </p>
-        </div>
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          <Button icon={<FolderOpen size={14} aria-hidden />} onClick={() => actions.open(active)}>Open {active.name.length > 22 ? 'active project' : active.name}</Button>
-          <Button variant="primary" icon={<Plus size={15} aria-hidden />} onClick={() => onGo('#/generate?mode=prompt')}>New design system</Button>
-        </div>
-      </header>
+      <div className="flex flex-col gap-6">
+        <HomeHero
+          name={profile.name.split(/\s+/)[0] || 'there'}
+          summary={`${open.length} ${open.length === 1 ? 'project' : 'projects'} · ${totalTokens.toLocaleString()} tokens · ${(builtIn + customComponents.length).toLocaleString()} components`}
+          onPrompt={(text) => onGo(`#/generate?start=prompt${text ? `&prompt=${encodeURIComponent(text)}` : ''}`)}
+        />
+        <HomeStartTiles
+          project={active.name}
+          primary={primaryOf(active)}
+          scale={active.colors.find((c) => c.role === 'primary')?.scale}
+          tokens={tokenCount(active)}
+          onContinue={() => actions.open(active)}
+          onTemplates={() => onNavigate('templates')}
+          onImport={() => onGo('#/systems?import=1')}
+          onScreenshot={() => onNavigate('analyze-image')}
+          onBlank={() => onGo('#/generate?mode=scratch')}
+        />
+      </div>
 
-      <section aria-labelledby="home-quick">
-        <h2 id="home-quick" className="sr-only">Quick actions</h2>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <QuickAction icon={<Plus size={16} aria-hidden />} title="Create new" hint="Start from neutral defaults and set every value yourself" onClick={() => onGo('#/generate?mode=scratch')} />
-          <QuickAction icon={<MessageSquare size={16} aria-hidden />} title="Generate from prompt" hint="Describe the product; keywords set category, style and density" onClick={() => onGo('#/generate?mode=prompt')} />
-          <QuickAction icon={<FileUp size={16} aria-hidden />} title="Import existing" hint="Load a design system file exported from this app" onClick={() => onGo('#/systems?import=1')} />
-          <QuickAction icon={<ImageUp size={16} aria-hidden />} title="Analyze screenshot" hint="Measure colours, type and layout from an image" onClick={() => onNavigate('analyze-image')} />
-          <QuickAction icon={<SwatchBook size={16} aria-hidden />} title="Browse templates" hint={`${SYSTEM_TEMPLATES.length} configured starting points`} onClick={() => onNavigate('templates')} />
-        </ul>
-      </section>
 
+      <div>
+      <div className="flex min-w-0 flex-col gap-10">
       {/* With only a few projects the full list already shows everything, so a second row of the same cards would be noise */}
       {prefs.workspace.showRecent && recent.length > 1 && open.length > prefs.workspace.recentCount && (
         <section aria-labelledby="home-recent">
           <h2 id="home-recent" className="mb-3 text-[15px] font-semibold text-ink">Recently opened</h2>
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
             {recent.map((ds) => <ProjectCard key={ds.id} ds={ds} active={ds.id === active.id} componentCount={builtIn} actions={actions} />)}
           </ul>
         </section>
@@ -119,11 +109,11 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
       <section aria-labelledby="home-projects">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
           <h2 id="home-projects" className="text-[15px] font-semibold text-ink">
-            {scope === 'archived' ? 'Archived projects' : scope === 'favorites' ? 'Favourite projects' : 'All projects'}
+            {scope === 'archived' ? 'Archived' : scope === 'favorites' ? 'Favourites' : 'Projects'}
             <span className="tabular ml-2 text-[12.5px] font-normal text-ink-3" aria-live="polite">{visible.length}{filtered ? ` of ${scope === 'archived' ? archivedCount : open.length}` : ''}</span>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
-            <SearchInput value={query} onChange={setQuery} placeholder="Search projects" ariaLabel="Search projects" className="w-full sm:w-[220px]" />
+            {showFilters && <SearchInput value={query} onChange={setQuery} placeholder="Search projects" ariaLabel="Search projects" className="w-full sm:w-[200px]" />}
             <SegmentedControl<ProjectScope>
               size="sm"
               ariaLabel="Show"
@@ -131,8 +121,9 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
               onChange={setScope}
               options={[{ value: 'open', label: 'All' }, { value: 'favorites', label: 'Favourites' }, { value: 'archived', label: `Archived${archivedCount ? ` (${archivedCount})` : ''}` }]}
             />
-            <Select selectSize="sm" aria-label="Filter by status" value={status} disabled={scope === 'archived'} onChange={(e) => setStatus(e.target.value as ProjectStatus | 'any')} options={[{ value: 'any', label: 'Any status' }, ...STATUS_OPTIONS]} className="w-[130px]" />
-            <Select selectSize="sm" aria-label="Sort projects" value={prefs.workspace.sort} onChange={(e) => prefsStore.update('workspace', { sort: e.target.value as ProjectSort })} options={SORTS.map((s) => ({ value: s.value, label: `Sort: ${s.label}` }))} className="w-[170px]" />
+            {showFilters && <Select selectSize="sm" aria-label="Filter by status" value={status} disabled={scope === 'archived'} onChange={(e) => setStatus(e.target.value as ProjectStatus | 'any')} options={[{ value: 'any', label: 'Any status' }, ...STATUS_OPTIONS]} className="w-[130px]" />}
+            <Select selectSize="sm" aria-label="Sort projects" value={prefs.workspace.sort} onChange={(e) => prefsStore.update('workspace', { sort: e.target.value as ProjectSort })} options={SORTS.map((s) => ({ value: s.value, label: s.label }))} className="w-[140px]" />
+            <div className="hidden sm:block">
             <SegmentedControl<'grid' | 'list'>
               size="sm"
               ariaLabel="Project layout"
@@ -140,6 +131,7 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
               onChange={(view) => prefsStore.update('workspace', { view })}
               options={[{ value: 'grid', label: <LayoutGrid size={14} aria-label="Grid" />, title: 'Grid' }, { value: 'list', label: <List size={14} aria-label="List" />, title: 'List' }]}
             />
+            </div>
           </div>
         </div>
 
@@ -151,7 +143,7 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
             action={filtered ? <Button size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}
           />
         ) : prefs.workspace.view === 'grid' ? (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
             {visible.map((ds) => <ProjectCard key={ds.id} ds={ds} active={ds.id === active.id} componentCount={builtIn} actions={actions} />)}
           </ul>
         ) : (
@@ -159,43 +151,21 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
         )}
       </section>
 
-      <div className="grid grid-cols-12 gap-6">
         <Card
           title="Recent activity"
           actions={<Button size="xs" variant="ghost" iconRight={<ArrowRight size={13} aria-hidden />} onClick={() => onNavigate('activity')}>View all</Button>}
-          className="col-span-12 lg:col-span-7"
           padded={false}
         >
           {activity.length === 0 ? (
-            <p className="px-5 py-6 text-[12.5px] leading-[1.5] text-ink-3">Nothing yet. Your changes and exports will show here.</p>
+            <p className="px-5 py-4 text-[12.5px] leading-[1.5] text-ink-3">Nothing yet. Your changes and exports will show here.</p>
           ) : (
             <ul className="divide-y divide-line px-5">
-              {activity.slice(0, 6).map((e) => <ActivityRow key={e.id} event={e} actions={e.href ? <Button size="xs" variant="ghost" onClick={() => onGo(e.href!)}>Open</Button> : undefined} />)}
+              {activity.slice(0, 5).map((e) => <ActivityRow key={e.id} event={e} actions={e.href ? <Button size="xs" variant="ghost" onClick={() => onGo(e.href!)}>Open</Button> : undefined} />)}
             </ul>
           )}
         </Card>
+      </div>
 
-        <Card
-          title="Templates"
-          actions={<Button size="xs" variant="ghost" iconRight={<ArrowRight size={13} aria-hidden />} onClick={() => onNavigate('templates')}>Browse all</Button>}
-          className="col-span-12 lg:col-span-5"
-          padded={false}
-        >
-          <ul className="divide-y divide-line">
-            {SYSTEM_TEMPLATES.slice(0, 5).map((t) => (
-              <li key={t.id}>
-                <button type="button" onClick={() => onGo(`#/templates?t=${t.id}`)} className="flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-slate-50">
-                  <TemplateSwatches template={t} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium text-ink">{t.name}</span>
-                    <span className="block truncate text-[12px] text-ink-3">{t.bestFor.join(' · ')}</span>
-                  </span>
-                  <ArrowRight size={14} aria-hidden className="shrink-0 text-ink-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
       </div>
 
       <Dialog

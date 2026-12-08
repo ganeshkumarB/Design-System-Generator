@@ -37,3 +37,9 @@ export function readGenerateView(hash = window.location.hash): GenerateView {
   const start = asStartKind(params.get('start') ?? params.get('mode'))
   return start ? { kind: 'new', start } : { kind: 'start' }
 }
+
+/** Text typed into Home's prompt box, passed as `?start=prompt&prompt=…`; read without changing the URL */
+export function readSeedPrompt(hash = window.location.hash): string {
+  const q = hash.indexOf('?')
+  return new URLSearchParams(q < 0 ? '' : hash.slice(q + 1)).get('prompt')?.trim().slice(0, 500) ?? ''
+}

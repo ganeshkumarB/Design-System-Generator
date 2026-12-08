@@ -4,7 +4,7 @@ import { resolveTokenValue, semanticColor } from '../../engine/resolve'
 import { Button, ColorSwatch, IconButton } from '../../components/common'
 import { counterpartFor, formatRatio, safeRatio } from '../../components/tokens/contrast'
 import { cx } from '../../utils/format'
-import { groupTokens, tokenRowId, type GroupedTokens } from './themeUtils'
+import { groupTokens, tokenLabel, tokenRowId, type GroupedTokens } from './themeUtils'
 
 export interface SemanticEditorProps {
   ds: DesignSystem
@@ -93,8 +93,11 @@ function TokenRow({ ds, theme, name, description, generatedValue, onPick, onRese
       className={cx('flex items-center gap-3 border-b border-line px-4 py-2 last:border-b-0 motion-safe:transition-colors motion-safe:duration-300', highlighted && 'bg-accent-50')}
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate font-mono text-[12.5px] text-ink">{name}</p>
-        <p className="truncate text-[12px] text-ink-3">{description}</p>
+        <p className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate text-[13px] font-medium text-ink">{tokenLabel(name)}</span>
+          <span className="hidden truncate font-mono text-[11px] text-ink-3 sm:inline" title="Token name in code">{name}</span>
+        </p>
+        <p className="truncate text-[12px] text-ink-3" title={description}>{description}</p>
       </div>
       {fails && (
         <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-red-700" title={`${formatRatio(ratio)} against ${cp.token}; needs ${cp.min}:1`}>

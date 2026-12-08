@@ -111,3 +111,52 @@
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
 }
+
+/* Home hero: a dotted canvas that fades out from the centre, with a soft colour glow above the question.
+   The glow is pale and sits behind the heading only as tint, so text contrast never depends on it.
+   It runs edge to edge of the content area: it steps out of the page's padding and 1360px column,
+   using the main area as the size container. --page-pl / --page-pt mirror the shell's padding.
+   Only while Home is shown: a size container is also the box fixed-position children anchor to,
+   which would pin floating bars on other pages (Build Components) to the scrolling area. */
+#main:has(.home-hero) { container-type: inline-size; }
+.home-hero {
+  --page-pl: 1rem;
+  --page-pt: 1.5rem;
+  position: relative;
+  isolation: isolate;
+  width: 100cqw;
+  margin-left: calc(-1 * ((100cqw - min(100cqw, 1360px)) / 2 + var(--page-pl)));
+  margin-top: calc(-1 * var(--page-pt));
+}
+@media (min-width: 640px) { .home-hero { --page-pl: 1.5rem; --page-pt: 2rem; } }
+@media (min-width: 1024px) { .home-hero { --page-pl: 2rem; } }
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: radial-gradient(rgb(17 17 19 / 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(55% 75% at 50% 40%, #000 30%, transparent 80%);
+}
+.home-hero::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -170px;
+  width: min(1200px, 140%);
+  height: 420px;
+  transform: translateX(-50%);
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(50px);
+  opacity: 0.5;
+  background: conic-gradient(from 180deg, #a5b4fc, #5eead4, #fbcfe8, #a5b4fc);
+}
+
+/* A slow bob for Home's decorative objects; stops under reduced motion like every animation here */
+@keyframes float-y {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10px); }
+}
+.float-y { animation: float-y 5s ease-in-out infinite alternate; }

@@ -11,7 +11,8 @@ import { Inspector } from './Inspector'
 import { StudioPreview } from './StudioPreview'
 import { StudioStatusLine } from './StudioStats'
 import { useGeneratorForm } from './useGeneratorForm'
-import { editInput, startInput, type GenerateView, type StartKind } from './startInput'
+import { editInput, readSeedPrompt, startInput, type GenerateView, type StartKind } from './startInput'
+import { readQueryParamOnce } from '../../hooks/useQueryParam'
 
 /** The title names the starting point, so the screen says what it is building from */
 const TITLES: Partial<Record<InputMode, string>> = {
@@ -51,7 +52,14 @@ export function TuneView({ view, onBack, onNavigate }: { view: Exclude<GenerateV
 function Tune({ editing, start, onBack, onNavigate }: { editing: DesignSystem | null; start: StartKind | null; onBack: () => void; onNavigate: (id: RouteId) => void }) {
   const { addSystem, replaceSystem, active } = useDesignSystem()
   const { toast } = useToast()
-  const [initial] = useState(() => (editing ? editInput(editing.input) : startInput(start ?? 'prompt')))
+  const [initial] = useState(() => {
+    if (editing) return editInput(editing.input)
+    const base = startInput(start ?? 'prompt')
+    const seed = base.mode === 'prompt' ? readSeedPrompt() : ''
+    return seed ? { ...base, prompt: seed } : base
+  })
+  // The seed is used once; drop it from the URL so a reload or Back does not refill the box
+  useEffect(() => { readQueryParamOnce('prompt') }, [])
   const form = useGeneratorForm(initial)
   const { input, validInput, blockingReason } = form
   const [previewTheme, setPreviewTheme] = useState<'light' | 'dark' | null>(null)

@@ -6,11 +6,11 @@ import { ROUTE_IDS } from '../../hooks/useHashRoute'
 import { WORKFLOW } from '../../components/layout/workflow'
 
 suite('component catalog', () => {
-  it('offers the 42 components of the brief, each once, in a known category', () => {
-    expect(CATALOG).toHaveLength(42)
-    expect(new Set(CATALOG.map((c) => c.id)).size).toBe(42)
+  it('offers a full UI component set, each once, in a known category', () => {
+    expect(CATALOG).toHaveLength(75)
+    expect(new Set(CATALOG.map((c) => c.id)).size).toBe(75)
     const counts = Object.fromEntries(CATALOG_CATEGORIES.map((c) => [c.id, CATALOG.filter((e) => e.category === c.id).length]))
-    expect(counts).toEqual({ navigation: 8, inputs: 10, feedback: 6, 'data-display': 8, layout: 5, media: 3, others: 2 })
+    expect(counts).toEqual({ actions: 5, navigation: 11, inputs: 19, feedback: 10, 'data-display': 15, layout: 6, media: 4, typography: 5 })
   })
 
   it('points only at library components that exist, and describes every entry', () => {
@@ -21,17 +21,17 @@ suite('component catalog', () => {
   })
 
   it('sorts alphabetically, by popularity and with not-yet-built entries first for recently added', () => {
-    const nav = CATALOG.filter((e) => e.category === 'navigation')
-    expect(sortEntries(nav, 'alphabetical').map((e) => e.name).slice(0, 3)).toEqual(['Breadcrumb', 'Button', 'Icon Button'])
+    const nav = CATALOG.filter((e) => e.category === 'actions')
+    expect(sortEntries(nav, 'alphabetical').map((e) => e.name).slice(0, 3)).toEqual(['Button', 'Button Group', 'Dropdown'])
     expect(sortEntries(nav, 'popular')[0].id).toBe('button')
     const recent = sortEntries(nav, 'recent')
     expect(recent.findIndex((e) => e.libraryId)).toBe(recent.filter((e) => !e.libraryId).length)
   })
 
   it('matches search on name, keywords and description', () => {
-    expect(CATALOG.filter((e) => matchesQuery(e, 'menu')).map((e) => e.id)).toEqual(['dropdown', 'menu', 'command-menu'])
+    expect(CATALOG.filter((e) => matchesQuery(e, 'menu')).map((e) => e.id)).toEqual(['dropdown', 'menu', 'command-menu', 'split-button'])
     expect(CATALOG.filter((e) => matchesQuery(e, 'TOGGLE')).map((e) => e.id)).toContain('switch')
-    expect(CATALOG.filter((e) => matchesQuery(e, '  '))).toHaveLength(42)
+    expect(CATALOG.filter((e) => matchesQuery(e, '  '))).toHaveLength(75)
   })
 
   it('keeps a stored selection to known ids, in catalog order, once each', () => {
