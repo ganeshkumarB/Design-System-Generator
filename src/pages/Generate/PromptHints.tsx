@@ -48,7 +48,7 @@ export function PromptHints({ input, onApply }: { input: GeneratorInput; onApply
         {hints.map((h) => {
           const applied = isApplied(input, h)
           return (
-            <li key={`${h.field}-${h.value}`} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface pl-2.5 pr-1 text-[12px] text-ink">
+            <li key={`${h.field}-${h.value}`} className="inline-flex min-h-7 max-w-full flex-wrap items-center gap-x-1.5 rounded-[14px] border border-line bg-surface py-0.5 pl-2.5 pr-1 text-[12px] text-ink">
               {h.field === 'primaryColor' && <ColorSwatch color={h.value} size={12} rounded={999} />}
               <span className="text-ink-3">{h.label}:</span>
               <span className="font-medium">{hintValueLabel(h)}</span>

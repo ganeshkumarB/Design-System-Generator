@@ -66,7 +66,7 @@ export function useGeneratorForm(initial: GeneratorInput) {
   const primaryError = isValidHex(input.primaryColor) ? null : 'Enter a hex colour such as #2563eb.'
   const secondaryError = input.secondaryColor === undefined || isValidHex(input.secondaryColor)
     ? null
-    : 'Enter a hex colour, or switch "Derive automatically" back on.'
+    : 'Enter a hex colour, or switch Auto back on.'
   const urlError = input.mode === 'url' && input.reference?.trim() && !isValidUrl(input.reference)
     ? 'Enter a full address starting with http:// or https://.'
     : null

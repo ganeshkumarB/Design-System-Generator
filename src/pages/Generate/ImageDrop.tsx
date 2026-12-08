@@ -15,10 +15,12 @@ export interface ImageDropProps {
   onPick: (hex: string, target: Target) => void
   currentPrimary: string
   currentSecondary?: string
+  /** The section heading already names the image */
+  labelHidden?: boolean
 }
 
 /** Drag-and-drop image input with local dominant-colour extraction. Shared by Screenshot and Brand/Logo modes. */
-export function ImageDrop({ label, hint, onFile, onPick, currentPrimary, currentSecondary }: ImageDropProps) {
+export function ImageDrop({ label, hint, onFile, onPick, currentPrimary, currentSecondary, labelHidden }: ImageDropProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState<string | null>(null)
@@ -79,13 +81,14 @@ export function ImageDrop({ label, hint, onFile, onPick, currentPrimary, current
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-[12.5px] font-medium text-ink-2">{label}</label>
+        <label htmlFor={inputId} className={labelHidden ? 'sr-only' : 'text-[12.5px] font-medium text-ink-2'}>{label}</label>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cx(
-            'flex items-center gap-4 rounded-card border border-dashed px-4 py-3.5 transition-colors',
+            // Wraps in narrow columns so the text never squeezes into a sliver
+            'flex flex-wrap items-center gap-3 rounded-card border border-dashed px-3.5 py-3 transition-colors @md:flex-nowrap @md:gap-4 @md:px-4 @md:py-3.5',
             dragging ? 'border-accent-500 bg-accent-50' : 'border-line-strong bg-slate-50',
           )}
         >
@@ -98,15 +101,15 @@ export function ImageDrop({ label, hint, onFile, onPick, currentPrimary, current
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f) }}
           />
           {thumb ? (
-            <img src={thumb} alt={`Preview of ${fileName ?? 'the uploaded image'}`} className="h-14 w-20 shrink-0 rounded-[6px] border border-line bg-surface object-contain" />
+            <img src={thumb} alt={`Preview of ${fileName ?? 'the uploaded image'}`} className="h-12 w-16 shrink-0 rounded-[6px] border border-line bg-surface object-contain @md:h-14 @md:w-20" />
           ) : (
-            <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-[6px] border border-line bg-surface text-ink-4"><ImageIcon size={18} aria-hidden /></div>
+            <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-[6px] border border-line bg-surface text-ink-4 @md:h-14 @md:w-20"><ImageIcon size={18} aria-hidden /></div>
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[140px] flex-1">
             <p className="truncate text-[13px] text-ink">{fileName ?? 'Drop a PNG, JPG or WebP here'}</p>
             <p className="text-[12px] text-ink-3">{fileName ? hint : 'Up to 10 MB. Nothing leaves your browser.'}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 @max-md:w-full @max-md:[&>button:first-child]:flex-1">
             <Button size="sm" icon={<Upload size={14} />} onClick={() => inputRef.current?.click()}>{fileName ? 'Replace' : 'Choose file'}</Button>
             {fileName && <IconButton label="Remove image" onClick={clear}><X size={14} /></IconButton>}
           </div>

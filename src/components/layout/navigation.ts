@@ -36,7 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Studio',
     icon: Wand2,
     items: [
-      { id: 'generate', label: 'Canvas Studio', icon: Wand2, description: 'Create a system from a prompt, brand or reference' },
+      { id: 'generate', label: 'Set Up', icon: Wand2, description: 'Start a system, or change the settings of one' },
       { id: 'templates', label: 'Templates', icon: SwatchBook, description: 'Start a design system from a configured template' },
       { id: 'analyze-web', label: 'Analyze Website', icon: Globe, description: 'Read permitted HTML and CSS from a URL', section: 'Reference Analyzer' },
       { id: 'analyze-image', label: 'Analyze Screenshot', icon: ImageUp, description: 'Extract colours, type, layout and components from screenshots' },
