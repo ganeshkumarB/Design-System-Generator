@@ -109,7 +109,7 @@ export function generateDesignSystem(input: GeneratorInput, existing?: Pick<Desi
     updatedAt: now,
     input: { ...input, primaryColor: normalizeHex(input.primaryColor) },
     colors,
-    typography: generateTypography(input.typography, input.style, input.density),
+    typography: generateTypography(input.typography, input.style, input.density, input.category),
     spacing: generateSpacing(),
     radius: generateRadius(input.style),
     shadows: generateShadows(neutral.scale['950'], input.style),

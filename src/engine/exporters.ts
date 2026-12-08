@@ -7,6 +7,7 @@ import { flattenTokens, getTheme, resolveTokenValue } from './resolve'
 import { SEMANTIC_TOKEN_DEFS } from './themes'
 import { TOKEN_CATEGORIES, buildTokenIndex, type TokenCategory, type TokenEntry } from './tokenModel'
 import { COMPONENT_SOURCE_FILES } from './componentSource'
+import { mobileSize } from './typeScale'
 import { effectiveGuidelines } from './guidelines'
 
 const header = (ds: DesignSystem, comment: (s: string) => string) =>
@@ -64,6 +65,16 @@ export function exportCss(ds: DesignSystem, opts: CssExportOptions = {}): string
     }
   }
 
+  // Headings step down a tighter ratio on small screens when the system sets one
+  if (cats.includes('Typography')) {
+    const mobile = ds.typography.styles.flatMap((st) => {
+      const px = mobileSize(ds.typography, st)
+      const v = index.find((e) => e.path === `text.${st.id}.size`)?.cssVar
+      return px && v ? [`    ${v}: ${px}px;`] : []
+    })
+    if (mobile.length) lines.push('', `/* Small screens: headings on a ${ds.typography.mobileRatio} ratio */`, '@media (max-width: 640px) {', '  :root {', ...mobile, '  }', '}')
+  }
+
   if (utilities && cats.includes('Typography')) {
     lines.push('', '/* Typography utility classes */')
     for (const st of ds.typography.styles) {
@@ -75,6 +86,7 @@ export function exportCss(ds: DesignSystem, opts: CssExportOptions = {}): string
         `  line-height: var(--text-${st.id}-line-height);`,
         `  letter-spacing: var(--text-${st.id}-letter-spacing);`,
         ...(st.textTransform === 'uppercase' ? ['  text-transform: uppercase;'] : []),
+        ...(st.features?.includes('tnum') ? ['  font-variant-numeric: tabular-nums;'] : []),
         '}',
       )
     }

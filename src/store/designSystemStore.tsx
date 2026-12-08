@@ -57,6 +57,11 @@ function touch(ds: DesignSystem): DesignSystem {
 const withMeta = (ds: DesignSystem, patch: Partial<ProjectMeta>): DesignSystem => ({ ...ds, meta: { ...ds.meta, ...patch } })
 const opened = (ds: DesignSystem): DesignSystem => withMeta(ds, { lastOpenedAt: new Date().toISOString() })
 
+/** The example project as seeded and never edited (its two timestamps are set together at creation) */
+export function isPristineExample(ds: DesignSystem): boolean {
+  return ds.id === 'ds_example' && Math.abs(Date.parse(ds.updatedAt) - Date.parse(ds.createdAt)) < 2000
+}
+
 
 /** The project to fall back to when the active one goes away: the most recently opened one that is not archived */
 function nextActive(systems: DesignSystem[], excludeId: string): DesignSystem | undefined {
@@ -72,7 +77,9 @@ function reducer(state: State, action: Action): State {
       return { ...state, activeId: action.id, systems: state.systems.map((s) => (s.id === action.id ? opened(s) : s)), saveState: 'dirty' }
     case 'add': {
       const activate = action.activate !== false
-      return { ...state, systems: [activate ? opened(action.system) : action.system, ...state.systems], activeId: activate ? action.system.id : state.activeId, saveState: 'dirty' }
+      // The seeded example steps aside for the first real project, unless someone has edited it
+      const rest = state.systems.filter((s) => !isPristineExample(s))
+      return { ...state, systems: [activate ? opened(action.system) : action.system, ...rest], activeId: activate || !rest.some((s) => s.id === state.activeId) ? action.system.id : state.activeId, versions: state.versions.filter((v) => rest.some((s) => s.id === v.systemId) || v.systemId === action.system.id), saveState: 'dirty' }
     }
     case 'update':
       return { ...state, systems: state.systems.map((s) => (s.id === action.id ? touch(action.updater(s)) : s)), saveState: 'dirty' }

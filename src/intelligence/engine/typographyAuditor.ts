@@ -3,7 +3,8 @@
  * heights, weight discipline, duplicate styles and body/caption readability.
  */
 import type { TypeStyle } from '../../types/designSystem'
-import { TYPE_STEPS, sizeForStep } from '../../engine/typography'
+import { TYPE_STEPS } from '../../engine/typography'
+import { ratioFor, scaleSize, snap4, lineHeightPx, typeIssues } from '../../engine/typeScale'
 import type { AuditContext, AuditFinding } from '../types/audit.types'
 import { finding, list, num, token } from '../utils/issue'
 
@@ -36,9 +37,11 @@ export function auditTypography(ctx: AuditContext): AuditFinding[] {
   if (scale) {
     const tol = num(scale.params.tolerancePx, 1)
     for (const s of styles) {
-      const step = TYPE_STEPS.find((d) => d.id === s.id)?.step
+      const step = s.step ?? TYPE_STEPS.find((d) => d.id === s.id)?.step
       let expected: number
-      if (step !== undefined) expected = sizeForStep(t.baseSize, t.scaleRatio, step)
+      // Sizes set by hand are deliberate and show an Override badge on the Typography page
+      if (s.overrides?.includes('fontSize')) continue
+      if (step !== undefined) expected = scaleSize(t, step)
       else {
         let best = Infinity
         expected = s.fontSize
@@ -157,6 +160,49 @@ export function auditTypography(ctx: AuditContext): AuditFinding[] {
         expectedImprovement: 'Metadata and hints stay readable.',
         evidence: { fontSize: caption.fontSize, min: minCaption },
         fix: { kind: 'set-type-style', styleId: caption.id, prop: 'fontSize', from: caption.fontSize, to: minCaption },
+      }))
+    }
+  }
+  // Grid, weight and hierarchy checks come from typeIssues so this audit and the Typography page agree
+  const issues = typeIssues(t)
+  const grid = ctx.rule('type.line-height-grid')
+  if (grid) {
+    for (const i of issues.filter((x) => x.kind === 'off-grid')) {
+      const s = byId.get(i.styleId!)!
+      const to = ratioFor(snap4(lineHeightPx(s), s.fontSize), s.fontSize)
+      out.push(finding(grid, {
+        affected: [token(stylePath(s, 'line-height'), s.name)],
+        description: i.message,
+        recommendation: `Set the line height to ${snap4(lineHeightPx(s), s.fontSize)}px (${to}).`,
+        expectedImprovement: 'Text sits on the same 4px rhythm as spacing.',
+        evidence: { lineBoxPx: lineHeightPx(s), suggestedPx: snap4(lineHeightPx(s), s.fontSize) },
+        fix: { kind: 'set-type-style', styleId: s.id, prop: 'lineHeight', from: s.lineHeight, to },
+      }))
+    }
+  }
+  const weight = ctx.rule('type.missing-weight')
+  if (weight) {
+    for (const i of issues.filter((x) => x.kind === 'missing-weight')) {
+      const s = byId.get(i.styleId!)!
+      out.push(finding(weight, {
+        affected: [token(stylePath(s, 'weight'), s.name)],
+        description: i.message,
+        recommendation: `Pick a weight ${t[s.font].family} ships, or another family for this slot.`,
+        expectedImprovement: 'Text renders in a real cut of the font, as designed.',
+        evidence: { weight: s.fontWeight, family: t[s.font].family },
+      }))
+    }
+  }
+  const step = ctx.rule('type.heading-step')
+  if (step) {
+    for (const i of issues.filter((x) => x.kind === 'flat-hierarchy')) {
+      const s = byId.get(i.styleId!)!
+      out.push(finding(step, {
+        affected: [token(stylePath(s), s.name)],
+        description: i.message,
+        recommendation: `Move ${s.name} up a step, or reset it to the scale.`,
+        expectedImprovement: 'Each heading level is visibly distinct from the next.',
+        evidence: { fontSize: s.fontSize },
       }))
     }
   }

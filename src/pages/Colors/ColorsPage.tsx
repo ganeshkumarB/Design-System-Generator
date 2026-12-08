@@ -46,7 +46,7 @@ export default function ColorsPage(_props: { onNavigate: (id: RouteId) => void }
   return (
     <>
       <PageHeader
-        title="Colors"
+        title="Colours"
         description={`${active.colors.length} families · ${active.colors.length * 11} shades. Select a shade to see its contrast and the tokens that use it.`}
         actions={
           <>

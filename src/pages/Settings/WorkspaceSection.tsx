@@ -19,7 +19,7 @@ const SORT_OPTIONS: { value: ProjectSort; label: string }[] = [
 
 const OPEN_VIEW_OPTIONS: { value: ProjectOpenView; label: string }[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'colors', label: 'Colors' },
+  { value: 'colors', label: 'Colours' },
   { value: 'tokens', label: 'Token Explorer' },
   { value: 'components', label: 'Components' },
   { value: 'themes', label: 'Themes' },

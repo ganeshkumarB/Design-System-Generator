@@ -32,8 +32,24 @@ export const TYPOGRAPHY_RULES: RuleDef[] = [
   },
   {
     id: 'type.body-readability', title: 'Body text readability', category: 'typography', severity: 'warning', enabled: true,
-    params: { minBodyPx: 14, minBodyLineHeight: 1.4, minCaptionPx: 11 },
+    params: { minBodyPx: 14, minBodyLineHeight: 1.4, minCaptionPx: 12 },
     description: 'Body text below the minimum size or line height, or caption text below the legibility floor.',
     whyItMatters: 'Enterprise users read dense screens for hours; small or tight body text raises error rates and fails WCAG 1.4.12 spacing expectations.',
+  },
+  // The three below report engine/typeScale.ts typeIssues(), the same checks the Typography page shows
+  {
+    id: 'type.line-height-grid', title: 'Line height off the 4px grid', category: 'typography', severity: 'suggestion', enabled: true, params: {},
+    description: 'A style\u2019s line box in px is not a multiple of 4.',
+    whyItMatters: 'Spacing runs on 4px; text whose line box does not lands components a fraction of a pixel off, and stacks drift.',
+  },
+  {
+    id: 'type.missing-weight', title: 'Weight the font does not have', category: 'typography', severity: 'warning', enabled: true, params: {},
+    description: 'A style asks for a weight its font family does not ship.',
+    whyItMatters: 'The browser fakes the weight or substitutes the nearest one, so the screen does not match the design.',
+  },
+  {
+    id: 'type.heading-step', title: 'Heading levels too close', category: 'typography', severity: 'warning', enabled: true, params: {},
+    description: 'Two adjacent heading levels are less than 1.125\u00d7 apart.',
+    whyItMatters: 'Levels that close read as one, so the page outline collapses.',
   },
 ]

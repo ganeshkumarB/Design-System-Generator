@@ -30,6 +30,10 @@ export interface ColorFamily {
 }
 
 export type FontSlot = 'heading' | 'body' | 'mono'
+/** Which scale a system's sizes come from (see engine/typeScale.ts) */
+export type TypePreset = 'product-compact' | 'product-comfortable' | 'expressive'
+/** Properties of a style set by hand; re-deriving the scale leaves them alone */
+export type TypeOverride = 'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing' | 'font' | 'textTransform'
 
 export interface TypeStyle {
   id: string
@@ -44,6 +48,12 @@ export interface TypeStyle {
   letterSpacing: number
   /** Optional CSS text-transform for labels */
   textTransform?: 'none' | 'uppercase'
+  /** Scale step when moved off the role's default step */
+  step?: number
+  /** Properties set by hand, kept when the scale changes */
+  overrides?: TypeOverride[]
+  /** OpenType features, e.g. 'tnum' for tabular numbers */
+  features?: string[]
 }
 
 export interface FontChoice {
@@ -64,6 +74,12 @@ export interface Typography {
   baseSize: number
   /** Modular scale ratio, e.g. 1.25 */
   scaleRatio: number
+  /** Scale preset; systems saved before presets have none and keep their modular scale */
+  preset?: TypePreset
+  /** Round every derived line box to the 4px grid */
+  snapLineHeight?: boolean
+  /** Tighter ratio for headings on small screens */
+  mobileRatio?: number
   styles: TypeStyle[]
 }
 

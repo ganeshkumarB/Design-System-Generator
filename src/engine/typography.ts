@@ -1,4 +1,5 @@
-import type { Density, DesignStyle, FontChoice, TypeStyle, Typography, TypographyPreference } from '../types/designSystem'
+import type { Density, DesignStyle, FontChoice, ProductCategory, TypeStyle, Typography, TypographyPreference } from '../types/designSystem'
+import { applyPreset, presetFor } from './typeScale'
 
 /** Curated, freely available families. Stacks always end in a system fallback so the app works offline. */
 export const FONT_LIBRARY: FontChoice[] = [
@@ -118,11 +119,15 @@ export function buildTypeStyles(base: number, ratio: number, density: Density, s
   }))
 }
 
-export function generateTypography(pref: TypographyPreference, style: DesignStyle, density: Density): Typography {
+/**
+ * Typography for a new system. With a product type the sizes come from a preset (density picks the base,
+ * product type picks the scale) and line boxes snap to 4px; without one, the original modular scale is kept.
+ */
+export function generateTypography(pref: TypographyPreference, style: DesignStyle, density: Density, category?: ProductCategory): Typography {
   const fonts = PREFERENCE_FONTS[pref]
   const baseSize = DENSITY_BASE[density]
   const scaleRatio = STYLE_RATIO[style]
-  return {
+  const legacy: Typography = {
     heading: fontByName(fonts.heading),
     body: fontByName(fonts.body),
     mono: fontByName(fonts.mono),
@@ -130,6 +135,11 @@ export function generateTypography(pref: TypographyPreference, style: DesignStyl
     scaleRatio,
     styles: buildTypeStyles(baseSize, scaleRatio, density, style),
   }
+  if (!category) return legacy
+  const preset = presetFor(category, density)
+  // Tighter headings on small screens: a major second for product scales, a step below the ratio for expressive ones
+  const mobileRatio = preset === 'expressive' ? Math.max(1.125, Number((scaleRatio - 0.075).toFixed(3))) : 1.125
+  return applyPreset({ ...legacy, mobileRatio }, preset)
 }
 
 /** Recompute sizes after base or ratio changes while keeping per-style edits to weight/leading */

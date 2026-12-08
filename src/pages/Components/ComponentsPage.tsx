@@ -74,7 +74,7 @@ export default function ComponentsPage(props: { onNavigate: (id: RouteId) => voi
   return (
     <>
       <PageHeader
-        title="Build Components"
+        title="Build components"
         description="Pick the components your system needs. You’ll style them next."
         className="!mb-5"
       />

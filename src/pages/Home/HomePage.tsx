@@ -6,7 +6,7 @@ import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
 import { useProfile } from '../../hooks/useProfile'
 import { Button, Card, ConfirmDialog, Dialog, EmptyState, Field, Input, SearchInput, SegmentedControl, Select } from '../../components/common'
-import { componentCatalog } from '../../engine/componentCatalog'
+import { normaliseSelection } from '../../studio/catalog'
 import { useComponentLibrary } from '../../component-generator/store/componentLibraryStore'
 import { prefsStore, usePrefs, type ProjectSort } from '../../workspace/prefs'
 import { useActivity } from '../../workspace/activity'
@@ -42,8 +42,8 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
   const [draftName, setDraftName] = useState('')
   const [deleting, setDeleting] = useState<DesignSystem | null>(null)
 
-  const builtIn = useMemo(() => componentCatalog().length, [])
   const open = useMemo(() => systems.filter((s) => !isArchived(s)), [systems])
+  const chosen = useMemo(() => open.reduce((n, s) => n + normaliseSelection(s.componentSelection).length, 0), [open])
   const archivedCount = systems.length - open.length
   const totalTokens = useMemo(() => open.reduce((n, s) => n + tokenCount(s), 0), [open])
   const visible = useMemo(() => sortProjects(filterProjects(systems, { query, scope, status }), prefs.workspace.sort), [systems, query, scope, status, prefs.workspace.sort])
@@ -77,7 +77,7 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
       <div className="flex flex-col gap-6">
         <HomeHero
           name={profile.name.split(/\s+/)[0] || 'there'}
-          summary={`${open.length} ${open.length === 1 ? 'project' : 'projects'} · ${totalTokens.toLocaleString()} tokens · ${(builtIn + customComponents.length).toLocaleString()} components`}
+          summary={`${open.length} ${open.length === 1 ? 'project' : 'projects'} · ${totalTokens.toLocaleString()} tokens · ${(chosen + customComponents.length).toLocaleString()} ${chosen + customComponents.length === 1 ? 'component' : 'components'}`}
           onPrompt={(text) => onGo(`#/generate?start=prompt${text ? `&prompt=${encodeURIComponent(text)}` : ''}`)}
         />
         <HomeStartTiles
@@ -101,7 +101,7 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
         <section aria-labelledby="home-recent">
           <h2 id="home-recent" className="mb-3 text-[15px] font-semibold text-ink">Recently opened</h2>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
-            {recent.map((ds) => <ProjectCard key={ds.id} ds={ds} active={ds.id === active.id} componentCount={builtIn} actions={actions} />)}
+            {recent.map((ds) => <ProjectCard key={ds.id} ds={ds} active={ds.id === active.id} actions={actions} />)}
           </ul>
         </section>
       )}
@@ -144,10 +144,10 @@ export default function HomePage({ onNavigate, onGo }: PageProps) {
           />
         ) : prefs.workspace.view === 'grid' ? (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
-            {visible.map((ds) => <ProjectCard key={ds.id} ds={ds} active={ds.id === active.id} componentCount={builtIn} actions={actions} />)}
+            {visible.map((ds) => <ProjectCard key={ds.id} ds={ds} active={ds.id === active.id} actions={actions} />)}
           </ul>
         ) : (
-          <ProjectTable projects={visible} activeId={active.id} componentCount={builtIn} actions={actions} />
+          <ProjectTable projects={visible} activeId={active.id} actions={actions} />
         )}
       </section>
 

@@ -52,7 +52,7 @@ export function StyleCards({ input, value, onChange, labelId, compact }: { input
         if (!m) return undefined
         return m[1] === 'radius' ? radius.find((r) => r.id === m[2])?.value : shadows.find((x) => x.id === m[2])?.value
       }
-      const type = generateTypography(followsStyle ? STYLE_TYPOGRAPHY[s.id] : input.typography, s.id, input.density)
+      const type = generateTypography(followsStyle ? STYLE_TYPOGRAPHY[s.id] : input.typography, s.id, input.density, input.category)
       const h = type.styles.find((t) => t.id === 'h4') ?? type.styles.find((t) => t.font === 'heading')
       // The picture is smaller than the real thing, so corners shrink with it; a pill stays a pill
       const scaled = (v: unknown, k: number, max: number, fallback: number) => (typeof v !== 'number' ? fallback : v >= 999 ? 999 : Math.min(v * k, max))

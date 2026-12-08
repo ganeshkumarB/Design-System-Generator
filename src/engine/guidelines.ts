@@ -162,12 +162,15 @@ function dosDonts(ds: DesignSystem): string {
   ].join('\n')
 }
 
+/** Lower-cases a name for use mid-sentence, but keeps acronyms such as B2B SaaS intact */
+const inSentence = (name: string) => (/[A-Z].*[A-Z]/.test(name) ? name : name.toLowerCase())
+
 function introduction(ds: DesignSystem): string {
   const cat = CATEGORIES.find((c) => c.id === ds.input.category)?.name ?? 'product'
   const style = STYLES.find((s) => s.id === ds.input.style)?.name.toLowerCase() ?? 'modern'
   const semanticCount = Object.keys(ds.themes[0]?.semantic ?? {}).length
   return [
-    `${ds.name} is a ${style} design system for ${cat.toLowerCase()} products. ${ds.description}`,
+    `${ds.name} is a ${style} design system for ${inSentence(cat)} products. ${ds.description}`,
     ``,
     `It is made of ${ds.colors.length} colour families with 11 shades each, ${ds.typography.styles.length} type styles, a ${ds.spacing.length}-step spacing scale, ${ds.radius.length} radii, ${ds.shadows.length} elevation levels, ${semanticCount} semantic colour tokens per theme and ${ds.themes.length} themes (${ds.themes.map((t) => t.name).join(', ')}). Components read semantic and component tokens only, so a theme change or a token edit reaches every screen without touching component code.`,
     ``,

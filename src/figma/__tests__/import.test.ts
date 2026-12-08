@@ -206,6 +206,8 @@ describe('applyImport', () => {
       { path: 'spacing.4', value: '1rem', type: 'dimension' },
       { path: 'opacity.disabled', value: '40%', type: 'opacity' },
     ]
+    // Values equal to the current ones are skipped, so count what the fixture already has
+    const unchanged = [ds.spacing.find((s) => s.name === '4')!.value === 16, ds.typography.styles.find((s) => s.id === 'h1')!.fontSize === 32].filter(Boolean).length
     const review = reviewImport(tokens, ds)
     const { ds: next, result } = applyImport(ds, review, { groupMapping: review.groupMapping, conflicts: {}, themeMap: {} })
     const h1 = next.typography.styles.find((s) => s.id === 'h1')!
@@ -214,6 +216,6 @@ describe('applyImport', () => {
     expect(h1.lineHeight).toBe(1.2)
     expect(next.spacing.find((s) => s.name === '4')!.value).toBe(16)
     expect(next.opacity.find((o) => o.id === 'disabled')!.value).toBe(0.4)
-    expect(result.skipped).toBe(ds.spacing.find((s) => s.name === '4')!.value === 16 ? 1 : 0)
+    expect(result.skipped).toBe(unchanged)
   })
 })

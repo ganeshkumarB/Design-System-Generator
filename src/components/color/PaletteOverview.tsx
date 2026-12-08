@@ -57,14 +57,15 @@ export function PaletteOverview({ ds, rows, selected, onSelect }: { ds: DesignSy
   }
 
   return (
-    <Card padded={false} aria-label="Palette" className="overflow-hidden">
-      {/* Shade numbers line up with the swatch columns below */}
-      <div aria-hidden className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 pb-1.5 pt-3 md:grid-cols-[148px_minmax(0,1fr)_96px]">
-        <span className="hidden md:block" />
+    <Card padded={false} aria-label="Palette" className="@container overflow-hidden">
+      {/* Shade numbers line up with the swatch columns below. The layout follows the card's width, not the window's,
+          so a narrow card beside the inspector stacks its rows instead of squeezing the swatches into slivers */}
+      <div aria-hidden className="grid grid-cols-1 gap-x-4 px-4 pb-1.5 pt-3 @min-[600px]:grid-cols-[148px_minmax(0,1fr)_96px]">
+        <span className="hidden @min-[600px]:block" />
         <span className="grid grid-cols-11 gap-[3px] text-center text-[10.5px] tabular text-ink-4">
-          {SHADE_KEYS.map((k) => <span key={k}>{k}</span>)}
+          {SHADE_KEYS.map((k) => <span key={k} className="min-w-0 overflow-hidden">{k}</span>)}
         </span>
-        <span />
+        <span className="hidden @min-[600px]:block" />
       </div>
       <div ref={gridRef} role="grid" aria-label="Colour families and their shades" aria-rowcount={rows.length} onKeyDown={onKeyDown}>
         {rows.map(({ family, highlight }) => (
@@ -101,7 +102,7 @@ function FamilyRow({ ds, family, highlight, selected, tabStop, onSelect }: {
     <div
       role="row"
       className={cx(
-        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2.5 transition-colors md:grid-cols-[148px_minmax(0,1fr)_96px]',
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2.5 transition-colors @min-[600px]:grid-cols-[148px_minmax(0,1fr)_96px]',
         selected && 'bg-slate-50',
       )}
     >
@@ -110,7 +111,7 @@ function FamilyRow({ ds, family, highlight, selected, tabStop, onSelect }: {
         {/* Core families are named after their role, so only custom ones say what they are */}
         <span className="truncate text-[11.5px] text-ink-3">{[family.role === 'custom' ? ROLE_LABEL.custom : null, base ? `Base ${base}` : 'Custom base'].filter(Boolean).join(' · ')}</span>
       </div>
-      <div className="order-last col-span-2 grid grid-cols-11 gap-[3px] md:order-none md:col-span-1">
+      <div className="order-last col-span-2 grid grid-cols-11 gap-[3px] @min-[600px]:order-none @min-[600px]:col-span-1">
         {SHADE_KEYS.map((k) => {
           const hex = family.scale[k]
           const isSelected = selected === k

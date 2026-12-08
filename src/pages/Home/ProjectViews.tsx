@@ -4,6 +4,10 @@ import { Badge, ColorSwatch, DsPreview, IconButton, Menu, type MenuItem } from '
 import { SHADE_KEYS } from '../../types/designSystem'
 import { categoryName, isArchived, primaryOf, projectStatus, styleName, themeSummary, tokenCount } from '../../workspace/projects'
 import { cx, formatRelative } from '../../utils/format'
+import { normaliseSelection } from '../../studio/catalog'
+
+/** The components a project chose in Build Components: the count every screen uses */
+const chosenCount = (ds: DesignSystem) => normaliseSelection(ds.componentSelection).length
 
 export interface ProjectActions {
   open: (ds: DesignSystem) => void
@@ -18,7 +22,7 @@ export interface ProjectActions {
   canArchive: (ds: DesignSystem) => boolean
 }
 
-interface ViewProps { ds: DesignSystem; active: boolean; componentCount: number; actions: ProjectActions }
+interface ViewProps { ds: DesignSystem; active: boolean; actions: ProjectActions }
 
 function menuItems(ds: DesignSystem, a: ProjectActions): MenuItem[] {
   const archived = isArchived(ds)
@@ -60,7 +64,7 @@ function openLabel(ds: DesignSystem) {
   return isArchived(ds) ? `${ds.name}, archived` : `Open ${ds.name}`
 }
 
-export function ProjectCard({ ds, active, componentCount, actions }: ViewProps) {
+export function ProjectCard({ ds, active, actions }: ViewProps) {
   const status = projectStatus(ds)
   const primary = ds.colors.find((c) => c.role === 'primary')
   const archived = isArchived(ds)
@@ -98,7 +102,7 @@ export function ProjectCard({ ds, active, componentCount, actions }: ViewProps) 
           <div className="flex items-center gap-1.5"><dt className="sr-only">Primary colour</dt><dd className="flex items-center gap-1.5 font-mono text-[11.5px] text-ink-2"><ColorSwatch color={primaryOf(ds)} size={12} rounded={3} />{primaryOf(ds)}</dd></div>
           <div><dt className="sr-only">Themes</dt><dd className="truncate text-ink-2" title={themeSummary(ds)}>{themeSummary(ds)}</dd></div>
           <div><dt className="sr-only">Tokens</dt><dd className="text-ink-2"><span className="tabular font-medium text-ink">{tokenCount(ds)}</span> tokens</dd></div>
-          <div><dt className="sr-only">Components</dt><dd className="text-ink-2"><span className="tabular font-medium text-ink">{componentCount}</span> components</dd></div>
+          <div><dt className="sr-only">Components</dt><dd className="text-ink-2"><span className="tabular font-medium text-ink">{chosenCount(ds)}</span> {chosenCount(ds) === 1 ? 'component' : 'components'}</dd></div>
         </dl>
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <p className="truncate text-[11.5px] text-ink-3">Modified <time dateTime={ds.updatedAt} title={new Date(ds.updatedAt).toLocaleString()}>{formatRelative(ds.updatedAt)}</time></p>
@@ -112,7 +116,7 @@ export function ProjectCard({ ds, active, componentCount, actions }: ViewProps) 
   )
 }
 
-export function ProjectTable({ projects, activeId, componentCount, actions }: { projects: DesignSystem[]; activeId: string; componentCount: number; actions: ProjectActions }) {
+export function ProjectTable({ projects, activeId, actions }: { projects: DesignSystem[]; activeId: string; actions: ProjectActions }) {
   return (
     <div className="scrollbar-thin overflow-x-auto rounded-card border border-line bg-surface">
       <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
@@ -146,7 +150,7 @@ export function ProjectTable({ projects, activeId, componentCount, actions }: { 
                 <td className="px-3 py-2.5"><Badge tone={status.tone}>{status.label}</Badge></td>
                 <td className="px-3 py-2.5 font-mono text-[11.5px] text-ink-2">{primaryOf(ds)}</td>
                 <td className="tabular px-3 py-2.5 text-right text-ink">{tokenCount(ds)}</td>
-                <td className="tabular px-3 py-2.5 text-right text-ink">{componentCount}</td>
+                <td className="tabular px-3 py-2.5 text-right text-ink">{chosenCount(ds)}</td>
                 <td className="max-w-[160px] truncate px-3 py-2.5 text-ink-2" title={themeSummary(ds)}>{themeSummary(ds)}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-ink-2"><time dateTime={ds.updatedAt} title={new Date(ds.updatedAt).toLocaleString()}>{formatRelative(ds.updatedAt)}</time></td>
                 <td className="px-3 py-2.5">

@@ -1,10 +1,9 @@
 import { useMemo } from 'react'
 import { Info } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
-import type { Theme } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
-import { contrastLevel, contrastRatio } from '../../engine/color'
-import { flattenTokens, semanticColor } from '../../engine/resolve'
+import { auditAccessibility } from '../../engine/a11y'
+import { flattenTokens } from '../../engine/resolve'
 import { effectiveGuidelines } from '../../engine/guidelines'
 import { Badge, Card, DsPreview, EmptyState, KeyValue, SegmentedControl } from '../../components/common'
 import { ViewLink } from './TokenCards'
@@ -88,33 +87,20 @@ export function ComponentsCard({ onNavigate }: { onNavigate: Nav }) {
   )
 }
 
-const CONTRAST_CHECKS: { fg: string; bg: string; label: string }[] = [
-  { fg: 'text.primary', bg: 'background.canvas', label: 'Text on canvas' },
-  { fg: 'text.secondary', bg: 'background.canvas', label: 'Secondary text on canvas' },
-  { fg: 'text.on-primary', bg: 'interactive.primary', label: 'Text on primary button' },
-  { fg: 'text.link', bg: 'background.canvas', label: 'Link on canvas' },
-]
-
 export function HealthCard({ onNavigate }: { onNavigate: Nav }) {
   const { active, activeTheme } = useDesignSystem()
-  const minimum = active.input.accessibility === 'aaa' ? 7 : 4.5
   const tokenCount = useMemo(() => flattenTokens(active, activeTheme).length, [active, activeTheme])
-
-  const checks = useMemo(() => {
-    const themes = active.themes.filter((t) => t.id === 'light' || t.id === 'dark')
-    return themes.map((theme: Theme) => ({
-      theme,
-      rows: CONTRAST_CHECKS.map((c) => {
-        const ratio = contrastRatio(semanticColor(active, c.fg, theme.id), semanticColor(active, c.bg, theme.id))
-        return { ...c, ratio, level: contrastLevel(ratio), pass: ratio >= minimum }
-      }),
-    }))
-  }, [active, minimum])
-
-  const failing = checks.reduce((n, t) => n + t.rows.filter((r) => !r.pass).length, 0)
+  // The same audit Handoff and Accessibility read, so every screen reports the same numbers
+  const report = useMemo(() => auditAccessibility(active), [active])
+  const { pass, warn, fail } = report.counts
+  const target = report.target.toUpperCase()
+  const themeName = (id: string) => report.themes.find((t) => t.themeId === id)?.themeName ?? id
+  // Problems first: failures, then warnings; a clean system shows its count, not a list
+  const problems = report.themes.flatMap((t) => t.checks).filter((c) => c.status !== 'pass').sort((a, b) => (a.status === b.status ? 0 : a.status === 'fail' ? -1 : 1))
+  const summary = fail > 0 ? `${fail} contrast check${fail === 1 ? '' : 's'} fail ${target}` : warn > 0 ? `No failures · ${warn} warning${warn === 1 ? '' : 's'}` : `All ${pass} contrast checks pass ${target}`
 
   return (
-    <Card title="Health" description={failing === 0 ? `All contrast checks meet ${active.input.accessibility.toUpperCase()}` : `${failing} contrast check${failing === 1 ? '' : 's'} below ${active.input.accessibility.toUpperCase()}`} actions={<ViewLink to="tokens" onNavigate={onNavigate} label="Tokens" />} className="col-span-12 md:col-span-6 lg:col-span-4">
+    <Card title="Health" description={summary} actions={<ViewLink to="accessibility" onNavigate={onNavigate} label={fail > 0 ? 'Fix' : 'Audit'} />} className="col-span-12 md:col-span-6 lg:col-span-4">
       <dl className="divide-y divide-line">
         <KeyValue label={`Tokens (${activeTheme.name})`} value={tokenCount} mono />
         <KeyValue label="Colour families" value={active.colors.length} mono />
@@ -122,24 +108,21 @@ export function HealthCard({ onNavigate }: { onNavigate: Nav }) {
         <KeyValue label="Themes" value={active.themes.length} mono />
       </dl>
       <div className="mt-3 border-t border-line pt-3">
-        <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Contrast checks (computed)</p>
-        <p className="mb-2 text-[11.5px] text-ink-4">Target {active.input.accessibility.toUpperCase()} · minimum {minimum}:1</p>
-        {checks.map(({ theme, rows }) => (
-          <div key={theme.id} className="mb-2 last:mb-0">
-            <p className="mb-1 text-[12px] font-medium text-ink-2">{theme.name}</p>
-            <ul className="flex flex-col gap-1">
-              {rows.map((r) => (
-                <li key={r.label} className="flex items-center justify-between gap-2 text-[12px]">
-                  <span className="truncate text-ink-2">{r.label}</span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <span className="font-mono tabular text-ink-3">{r.ratio.toFixed(2)}:1</span>
-                    <Badge tone={r.pass ? 'success' : 'danger'}>{r.pass ? r.level : `Fail · ${r.level}`}</Badge>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <p className="mb-2 text-[12px] text-ink-3">{pass} pass · {warn} warnings · {fail} fail · {report.themes.length} themes, WCAG {target}</p>
+        {problems.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {problems.slice(0, 4).map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="truncate text-ink-2" title={c.note}>{themeName(c.themeId)}: {c.label}</span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {c.ratio !== null && <span className="font-mono tabular text-ink-3">{c.ratio.toFixed(2)}:1</span>}
+                  <Badge tone={c.status === 'fail' ? 'danger' : 'warning'}>{c.status === 'fail' ? 'Fail' : 'Warn'}</Badge>
+                </span>
+              </li>
+            ))}
+            {problems.length > 4 && <li className="text-[12px] text-ink-3">and {problems.length - 4} more</li>}
+          </ul>
+        )}
       </div>
     </Card>
   )
@@ -147,6 +130,9 @@ export function HealthCard({ onNavigate }: { onNavigate: Nav }) {
 
 function excerpt(markdown: string, max = 160): string {
   const text = markdown
+    // Tables and rules read as raw syntax in a one-line preview, so they are left out
+    .replace(/^\s*\|.*$/gm, ' ')
+    .replace(/^\s*[-=_*]{3,}\s*$/gm, ' ')
     .replace(/^#+\s.*$/gm, ' ')
     .replace(/^\s*[-*]\s+/gm, '')
     .replace(/[`*_>|]+/g, '')

@@ -6,8 +6,10 @@ import { useToast } from '../../hooks/useToast'
 import { auditAccessibility } from '../../engine/a11y'
 import { COMPONENT_SOURCE_FILES, EXPORTS, slugFilename, type ExportArtifact } from '../../engine/exporters'
 import { buildTokenIndex, type TokenTier } from '../../engine/tokenModel'
-import { componentCatalog } from '../../engine/componentCatalog'
+import { normaliseSelection } from '../../studio/catalog'
 import { semanticColor } from '../../engine/resolve'
+import { defaultExportOptions, exportTokens } from '../../figma'
+import type { TokenFormat } from '../../figma/types/figma.types'
 import { Badge, Button, Card, CopyButton, PageHeader, Tabs } from '../../components/common'
 import { downloadText } from '../../utils/download'
 import { cx, formatRelative } from '../../utils/format'
@@ -118,17 +120,22 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
     for (const e of index) t[e.tier]++
     return t
   }, [index])
-  const catalog = useMemo(() => componentCatalog(), [])
+  // The components this system chose in Build Components: the count every screen uses
+  const chosen = useMemo(() => normaliseSelection(active.componentSelection).length, [active.componentSelection])
   const a11y = useMemo(() => auditAccessibility(active), [active])
   // Every file is built once per change, so the tiles can say how big each one is
   const files = useMemo(() => EXPORTS.map((a) => { const text = a.build(active); return { a, size: bytes(text), lines: text.split('\n').length, text } }), [active])
   const sources = useMemo(() => COMPONENT_SOURCE_FILES.map((f) => f.build(active)), [active])
+  // Figma gets the same tokens as the code: the two formats Figma plugins read
+  const figmaFiles = useMemo(() => (['tokens-studio', 'w3c'] as TokenFormat[]).map((format) => {
+    const r = exportTokens(active, { ...defaultExportOptions(active), format })
+    return { format, filename: format === 'w3c' ? 'figma-variables.json' : 'tokens-studio.json', result: r, size: bytes(r.content) }
+  }), [active])
   const [sample, setSample] = useState<Sample>('css')
 
   const versions = versionsOf(active.id)
   const semanticPerTheme = Object.keys(activeTheme.semantic).length
   const totalTokens = index.length + (active.themes.length - 1) * semanticPerTheme
-  const variants = catalog.reduce((n, c) => n + Math.max(1, c.variants.length), 0)
   const reactFiles = COMPONENT_SOURCE_FILES.filter((f) => f.language === 'tsx').length
   const bundleFiles = files.filter((f) => f.a.bundle)
   const bundleSize = bundleFiles.reduce((n, f) => n + f.size, 0)
@@ -160,7 +167,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
     { tier: 'Core', count: `${tiers.primitive}`, route: 'tokens', example: <><span className="h-3 w-3 rounded-[3px]" style={{ background: primaryHex }} />{semanticRef}</> },
     { tier: 'Purpose', count: `${semanticPerTheme} × ${active.themes.length}`, route: 'themes', example: <>interactive.primary<span className="text-ink-4">→ {semanticRef}{darkRef && darkRef !== semanticRef ? ` / ${darkRef}` : ''}</span></> },
     { tier: 'Component', count: `${tiers.component}`, route: 'tokens', example: <>button.radius<span className="text-ink-4">→ radius.md · {radiusMd}px</span></> },
-    { tier: 'Components', count: `${catalog.length}`, route: 'components', example: <><span className="inline-flex h-4 items-center px-1.5 text-[9.5px] font-semibold" style={{ background: primaryHex, color: semanticColor(active, 'text.on-primary', activeTheme.id), borderRadius: Math.min(radiusMd, 6) }}>Button</span>reads both</> },
+    { tier: 'Components', count: `${chosen}`, route: 'components', example: <><span className="inline-flex h-4 items-center px-1.5 text-[9.5px] font-semibold" style={{ background: primaryHex, color: semanticColor(active, 'text.on-primary', activeTheme.id), borderRadius: Math.min(radiusMd, 6) }}>Button</span>reads both</> },
   ]
 
   return (
@@ -169,8 +176,9 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
 
       <div className="grid grid-cols-12 gap-4">
         {/* Lead: the bundle, whether it is ready, and what the code looks like */}
-        <Card className="col-span-12" padded={false}>
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {/* Two columns only when the card itself is wide enough; a narrow card stacks instead of wrapping word by word */}
+        <Card className="@container col-span-12" padded={false}>
+          <div className="grid grid-cols-1 @min-[960px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <div className="flex flex-col gap-5 p-5 sm:p-6">
               <div className="flex items-center gap-5">
                 <span aria-hidden className="flex h-[76px] shrink-0 items-center rounded-[12px] bg-surface-2 pl-5 pr-3">
@@ -187,7 +195,11 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
 
               <ul aria-label="Readiness" className="flex flex-col divide-y divide-line border-t border-line">
                 <Ready tone="ok" title={`${totalTokens.toLocaleString()} tokens`} detail={(Object.keys(tiers) as TokenTier[]).filter((t) => tiers[t] > 0).map((t) => `${tiers[t]} ${TIER_LABEL[t]}`).join(' · ')} action={go('tokens', 'Explore')} />
-                <Ready tone="ok" title={`${catalog.length} components`} detail={`${variants} variants · ${reactFiles} React files`} action={go('components', 'Studio')} />
+                {chosen > 0 ? (
+                  <Ready tone="ok" title={`${chosen} component${chosen === 1 ? '' : 's'} chosen`} detail={`The download has React code for ${reactFiles} core files: Button, Input, Card and more`} action={go('components', 'Change')} />
+                ) : (
+                  <Ready tone="warn" title="No components chosen" detail={`Pick the set your product needs. The download still has ${reactFiles} core React files.`} action={go('components', 'Choose')} />
+                )}
                 {a11y.counts.fail > 0 ? (
                   <Ready tone="warn" title={`${a11y.counts.fail} contrast check${a11y.counts.fail === 1 ? '' : 's'} fail`} detail={`${a11y.counts.pass} pass · ${a11y.counts.warn} warnings · WCAG ${a11y.target.toUpperCase()}, colour only`} action={go('accessibility', 'Fix')} />
                 ) : (
@@ -202,7 +214,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
               </ul>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-3 border-t border-line bg-surface-2 p-4 sm:p-5 lg:border-l lg:border-t-0">
+            <div className="flex min-w-0 flex-col gap-3 border-t border-line bg-surface-2 p-4 sm:p-5 @min-[960px]:border-l @min-[960px]:border-t-0">
               <div className="flex items-center justify-between gap-3">
                 <Tabs<Sample> variant="pills" ariaLabel="Code sample" value={sample} onChange={setSample} items={[{ id: 'css', label: 'CSS variables' }, { id: 'tailwind', label: 'Tailwind' }, { id: 'react', label: 'React' }]} />
                 <CopyButton value={code} size="xs" label="Copy" />
@@ -220,6 +232,17 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
               </div>
             </div>
           </div>
+        </Card>
+
+        {/* Designers get a library from the same tokens engineers get as code */}
+        <Card className="col-span-12" title="Figma" description="The same tokens as the code, for a Figma library. Each theme becomes a mode when imported.">
+          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {figmaFiles.map((f) => (
+              <li key={f.format} className="min-w-0">
+                <FileTile kind="json" title={f.format === 'w3c' ? 'Figma variables (W3C)' : 'Tokens Studio plugin'} filename={slugFilename(active, f.filename)} meta={`${kb(f.size)} · ${active.themes.length} theme${active.themes.length === 1 ? '' : 's'}`} onClick={() => { downloadText(slugFilename(active, f.filename), f.result.content, f.result.mime); toast({ title: `Downloaded ${slugFilename(active, f.filename)}` }) }} />
+              </li>
+            ))}
+          </ul>
         </Card>
 
         {/* How a value travels from a shade to a component */}
@@ -270,7 +293,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
               </li>
             ))}
             <li className="min-w-0">
-              <FileTile kind="tsx" title="React components" filename={`${COMPONENT_SOURCE_FILES.length} files · Button, Input, Card…`} meta={kb(sources.reduce((n, s) => n + bytes(s), 0))} onClick={downloadComponents} />
+              <FileTile kind="tsx" title="React components" filename={`${reactFiles} components · README, helpers`} meta={kb(sources.reduce((n, s) => n + bytes(s), 0))} onClick={downloadComponents} />
             </li>
           </ul>
         </Card>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Blocks, Braces, Check, Gauge, MessageSquare, Package, Palette, Search, SquareDashed, SwatchBook, Wand2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Blocks, Check, Gauge, MessageSquare, Package, Palette, Search, SquareDashed, SwatchBook, Wand2, X } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignStyle, GeneratorInput, ProductCategory } from '../../types/designSystem'
 import { CATEGORIES, STYLES } from '../../engine/options'
@@ -36,11 +36,11 @@ const CAPABILITIES: { icon: React.ReactNode; title: string; body: string }[] = [
   { icon: <Package size={16} aria-hidden />, title: 'Hand off', body: 'Export CSS variables, token JSON, a Tailwind theme, React components and documentation.' },
 ]
 
+/** Matches the sidebar as it is: workspace pages, the seven build steps in order, then settings */
 const TOUR: { icon: React.ReactNode; title: string; body: string }[] = [
-  { icon: <SwatchBook size={16} aria-hidden />, title: 'Home', body: 'All projects, recent work, templates and the activity timeline.' },
-  { icon: <Palette size={16} aria-hidden />, title: 'Design system', body: 'Colours, typography, spacing, components and themes of the active project.' },
-  { icon: <Gauge size={16} aria-hidden />, title: 'Quality', body: 'Accessibility checks and the design audit.' },
-  { icon: <Braces size={16} aria-hidden />, title: 'Developer', body: 'Token explorer and every export format.' },
+  { icon: <SwatchBook size={16} aria-hidden />, title: 'Workspace', body: 'Home, Overview, Activity and Versions sit at the top of the sidebar.' },
+  { icon: <Wand2 size={16} aria-hidden />, title: 'Seven build steps', body: 'Set up, Foundations, Tokens, Components, Themes, Review & document, Export. Open a step to see its pages.' },
+  { icon: <Package size={16} aria-hidden />, title: 'Export', body: 'The last step: Handoff, Figma files, Code Studio and every format.' },
   { icon: <Search size={16} aria-hidden />, title: 'Search', body: 'Press Ctrl or Command with K to jump to any token, component, project or page.' },
 ]
 
