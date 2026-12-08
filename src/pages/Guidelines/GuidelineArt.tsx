@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Check, FileCode2, X } from 'lucide-react'
 import { SHADE_KEYS, type ColorFamily, type DesignSystem } from '../../types/designSystem'
-import { semanticColor } from '../../engine/resolve'
+import { getTheme, semanticColor } from '../../engine/resolve'
+import { usePreviewTheme } from '../../components/common/previewTheme'
 import { contrastRatio } from '../../engine/color'
 import { useFontLoader } from '../../hooks/useFontLoader'
 import { renderInline } from '../../utils/markdown'
@@ -39,7 +40,7 @@ export function IntroArt({ ds, onJump }: { ds: DesignSystem; onJump: (id: string
     { id: 'typography', n: ds.typography.styles.length, label: 'Type styles', art: <span className="text-[20px] font-semibold leading-5 text-ink" style={{ fontFamily: ds.typography.heading.stack }}>Aa</span> },
     { id: 'spacing', n: ds.spacing.length, label: 'Spacing steps', art: <span className="flex items-end gap-[3px]">{[6, 10, 15, 20].map((h) => <span key={h} className="w-1.5 rounded-[2px]" style={{ height: h, background: primary['400'] }} />)}</span> },
     { id: 'elevation', n: ds.radius.length, label: 'Radii', art: <span className="h-5 w-5 border-r-2 border-t-2" style={{ borderColor: primary['500'], borderTopRightRadius: clampRadius(radiusOf(ds, 'lg', 12), 14) }} /> },
-    { id: 'elevation', n: ds.shadows.length, label: 'Shadow levels', art: <span className="h-4 w-6 rounded-[4px] bg-white" style={{ boxShadow: ds.shadows[Math.min(2, ds.shadows.length - 1)]?.value }} /> },
+    { id: 'elevation', n: ds.shadows.length, label: 'Shadow levels', art: <span className="h-4 w-6 rounded-[4px] bg-white dark:bg-slate-100" style={{ boxShadow: ds.shadows[Math.min(2, ds.shadows.length - 1)]?.value }} /> },
     { id: 'themes', n: ds.themes.length, label: 'Themes', art: <span className="flex h-5 w-5 overflow-hidden rounded-full ring-1 ring-line"><span className="flex-1 bg-white" /><span className="flex-1" style={{ background: darkBg }} /></span> },
   ]
   return (
@@ -188,7 +189,7 @@ export function ElevationArt({ ds }: { ds: DesignSystem }) {
         <span className="flex flex-wrap gap-5">
           {ds.shadows.map((s) => (
             <span key={s.id} className="flex flex-col items-center gap-2">
-              <span className="h-9 w-14 bg-white" style={{ boxShadow: s.value, borderRadius: clampRadius(md, 12) }} />
+              <span className="h-9 w-14 bg-white dark:bg-slate-100" style={{ boxShadow: s.value, borderRadius: clampRadius(md, 12) }} />
               <span className="font-mono text-[10.5px] text-ink-3">{s.name}</span>
             </span>
           ))}
@@ -198,9 +199,9 @@ export function ElevationArt({ ds }: { ds: DesignSystem }) {
   )
 }
 
-/** A few controls drawn with the system's light theme, so the section shows what the tokens produce */
+/** A few controls drawn with the system's own tokens, in its light or dark theme to match the app */
 function useLook(ds: DesignSystem) {
-  const id = lightId(ds)
+  const id = usePreviewTheme(ds, getTheme(ds, lightId(ds))).id
   const t = (name: string) => semanticColor(ds, name, id)
   return { t, radius: clampRadius(radiusOf(ds, 'md'), 14), height: sizeOf(ds, 'control-md', 36), font: ds.typography.body.stack }
 }

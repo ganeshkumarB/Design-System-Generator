@@ -15,6 +15,7 @@ export function ThemePreview({ ds, themeId, className }: { ds: DesignSystem; the
     <DsPreview
       ds={ds}
       themeId={themeId}
+      pinned
       role="img"
       aria-label={`Preview of the ${theme.name} theme`}
       className={className}

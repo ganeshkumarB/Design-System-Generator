@@ -24,7 +24,7 @@ export function ThemesCard({ onNavigate }: { onNavigate: Nav }) {
       />
       <div className="grid grid-cols-2 gap-2">
         {active.themes.map((t) => (
-          <DsPreview key={t.id} ds={active} theme={t} className="rounded-control border border-line p-3" aria-label={`${t.name} theme preview`}>
+          <DsPreview key={t.id} ds={active} theme={t} pinned className="rounded-control border border-line p-3" aria-label={`${t.name} theme preview`}>
             <div className="ds-card">
               <div className="ds-card__body" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span className="ds-label">{t.name}</span>

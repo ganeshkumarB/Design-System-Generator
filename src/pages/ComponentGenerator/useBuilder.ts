@@ -6,6 +6,7 @@ import { createComponent, flatten, templateById, touch, uniqueSlug } from '../..
 import { galleryItemById } from '../../component-generator/gallery'
 import { slugify } from '../../utils/id'
 import { useDesignSystem } from '../../store/designSystemStore'
+import { usePreviewTheme } from '../../components/common/previewTheme'
 import { readQueryParamOnce } from '../../hooks/useQueryParam'
 
 const DRAFT_KEY = 'dsg.cg.draft.v1'
@@ -39,7 +40,8 @@ export function useBuilder(opts: { composition?: boolean } = {}) {
   const [def, setDefState] = useState<ComponentDefinition>(initial.def)
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() => (componentLibrary.get(def.id) ? JSON.stringify(componentLibrary.get(def.id)) : ''))
   const [selectedNodeId, setSelectedNodeId] = useState<string>(def.root.id)
-  const [canvas, setCanvasState] = useState<CanvasState>(() => ({ variantId: def.variants.find((v) => slugify(v.name) === initial.variant)?.id ?? def.defaultVariantId, sizeId: def.defaultSizeId, state: 'default', viewport: 'desktop', zoom: 1, background: needsBackdrop(def) ? 'mesh' : 'canvas', themeId: active.activeThemeId, compare: false }))
+  const startTheme = usePreviewTheme(active)
+  const [canvas, setCanvasState] = useState<CanvasState>(() => ({ variantId: def.variants.find((v) => slugify(v.name) === initial.variant)?.id ?? def.defaultVariantId, sizeId: def.defaultSizeId, state: 'default', viewport: 'desktop', zoom: 1, background: needsBackdrop(def) ? 'mesh' : 'canvas', themeId: startTheme.id, compare: false }))
 
   useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(def)) } catch { /* ignore */ } }, [def])
   useEffect(() => {

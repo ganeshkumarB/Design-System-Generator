@@ -9,7 +9,7 @@ import { readQueryParamOnce } from '../../hooks/useQueryParam'
 import { Badge, Button, ColorInput, ConfirmDialog, Dialog, DsPreview, EmptyState, Field, Input, PageHeader, SearchInput, Select, Tabs } from '../../components/common'
 import { SYSTEM_TEMPLATES, buildTemplateSystem, templateCategories, type SystemTemplate } from '../../templates/systemTemplates'
 import { userTemplates, useUserTemplates } from '../../templates/userTemplates'
-import { usePrefs } from '../../workspace/prefs'
+import { resolvedAppearance, usePrefs } from '../../workspace/prefs'
 import { newId } from '../../utils/id'
 import { LivePreview } from '../Generate/LivePreview'
 import { SHADE_KEYS } from '../../types/designSystem'
@@ -77,7 +77,7 @@ export default function TemplatesPage({ onNavigate }: PageProps) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<ProductCategory | 'all' | 'mine'>('all')
   const [previewId, setPreviewId] = useState<string | null>(() => readQueryParamOnce('t'))
-  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light')
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>(() => resolvedAppearance())
   const [customising, setCustomising] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState('')

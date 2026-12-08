@@ -26,7 +26,7 @@ export function LivePreview({ ds, theme, onThemeChange }: { ds: DesignSystem; th
         />
       </header>
 
-      <DsPreview ds={ds} themeId={theme} className="rounded-b-card p-4" aria-live="polite" aria-atomic="false">
+      <DsPreview ds={ds} themeId={theme} pinned className="rounded-b-card p-4" aria-live="polite" aria-atomic="false">
         <div className="ds-card">
           <div className="ds-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ds-spacing-4)' }}>
             <div>

@@ -40,7 +40,7 @@ export function VariantsCard({ def, props }: { def: ComponentDef; props: PlayPro
         {themes.map((theme, i) => (
           <div key={theme.id} className={cx('min-w-0', i > 0 && 'border-t border-line xl:border-l xl:border-t-0')}>
             <div className="border-b border-line px-5 py-2"><Caption>{theme.name}</Caption></div>
-            <DsPreview ds={active} theme={theme} className="scrollbar-thin flex flex-wrap items-end gap-x-6 gap-y-5 overflow-x-auto p-5">
+            <DsPreview ds={active} theme={theme} pinned className="scrollbar-thin flex flex-wrap items-end gap-x-6 gap-y-5 overflow-x-auto p-5">
               {variants.map((v) => (
                 <div key={v.value} className="flex min-w-0 max-w-full flex-col gap-2">
                   <Preview props={withVariant(def, props, v.value)} set={noop} ds={active} />

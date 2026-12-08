@@ -16,7 +16,7 @@ import { CheckFilter, Chip, FilePath, Pager, ScanBar, ScanGate, StatusBadge, typ
 import { inventoryCsv, inventoryJson, inventoryMarkdown } from './deps'
 import { KIND_LABEL, NO_FILTERS, emptyScanDescription, STATUS_LABEL, activeFilterCount, defaultDir, elementList, exportLabel, fileStem, filterComponents, moduleName, pageSlice, plural, sortComponents, variantSummary, type InventoryFilters, type ScanIndex, type SortKey, type SortState } from './helpers'
 import { ComponentThumb } from './ComponentThumb'
-import { useDsStyle } from '../../components/common/DsPreview'
+import { useDsStyle } from '../../components/common/previewTheme'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useFontLoader } from '../../hooks/useFontLoader'
 import type { CSSProperties } from 'react'

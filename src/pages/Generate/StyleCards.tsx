@@ -7,6 +7,7 @@ import { generateTypography, STYLE_TYPOGRAPHY } from '../../engine/typography'
 import { resolveTokenValue } from '../../engine/resolve'
 import { preloadFont } from '../../hooks/useFontLoader'
 import { cx } from '../../utils/format'
+import { resolvedAppearance, usePrefs } from '../../workspace/prefs'
 
 /** What one style's card draws: a tiny screen built from that style's own tokens */
 interface StylePreview {
@@ -32,6 +33,8 @@ const ALIAS = /^\{(radius|shadow)\.([\w-]+)\}$/
  */
 export function StyleCards({ input, value, onChange, labelId, compact }: { input: GeneratorInput; value: DesignStyle; onChange: (s: DesignStyle) => void; labelId: string; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Drawn in the style's light or dark theme to match the app, like every other preview
+  const appearance = resolvedAppearance(usePrefs())
 
   const previews = useMemo<Record<DesignStyle, StylePreview>>(() => {
     const out = {} as Record<DesignStyle, StylePreview>
@@ -39,7 +42,7 @@ export function StyleCards({ input, value, onChange, labelId, compact }: { input
     const followsStyle = input.typography === STYLE_TYPOGRAPHY[input.style]
     for (const s of STYLES) {
       const colors = derivePalette({ ...input, style: s.id })
-      const sem = generateTheme('light', colors, input.accessibility, s.id).semantic
+      const sem = generateTheme(appearance, colors, input.accessibility, s.id).semantic
       const color = (name: string) => resolveTokenValue(sem[name] ?? '', colors)
       const radius = generateRadius(s.id)
       const shadows = generateShadows(colors.find((c) => c.role === 'neutral')!.scale['950'], s.id)
@@ -69,7 +72,7 @@ export function StyleCards({ input, value, onChange, labelId, compact }: { input
       }
     }
     return out
-  }, [input])
+  }, [input, appearance])
 
   // Each card shows its heading font, so load the ones not on the page yet
   useEffect(() => { for (const p of Object.values(previews)) preloadFont(p.googleQuery) }, [previews])

@@ -10,7 +10,7 @@ import { ComponentThumb } from './ComponentThumb'
 import { previewPlan } from './previewPlan'
 import { SLOT_LABEL } from '../../engine/componentDetect'
 import { useDesignSystem } from '../../store/designSystemStore'
-import { useDsStyle } from '../../components/common/DsPreview'
+import { useDsStyle } from '../../components/common/previewTheme'
 import { useFontLoader } from '../../hooks/useFontLoader'
 import { KIND_LABEL, STATUS_HELP, TOKEN_KIND_LABEL, cbHref, elementList, exportLabel, groupUsages, moduleName, plural, type ScanIndex } from './helpers'
 

@@ -39,7 +39,7 @@ export function SemanticUsagePreview({ ds }: { ds: DesignSystem }) {
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <DsPreview ds={ds} className="p-6 lg:rounded-bl-card">
+        <DsPreview ds={ds} pinned className="p-6 lg:rounded-bl-card">
           <div className="ds-card" style={{ maxWidth: 520 }}>
             <div className="ds-card__header">
               <div>

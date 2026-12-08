@@ -86,7 +86,7 @@ export function PreviewPanel(p: PreviewProps) {
   if (mode === 'live') {
     body = (
       <ErrorBoundary label="The preview">
-        <DsPreview ds={ds} theme={theme} className="rounded-control border border-line p-6" style={{ width, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: 'top left' }}>
+        <DsPreview ds={ds} theme={theme} pinned className="rounded-control border border-line p-6" style={{ width, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: 'top left' }}>
           <ComponentRenderer def={def} ds={ds} theme={theme} ctx={{ variantId: pick.variantId, sizeId: pick.sizeId, state: pick.state as StateName, viewportWidth: width, library: p.library }} />
         </DsPreview>
       </ErrorBoundary>

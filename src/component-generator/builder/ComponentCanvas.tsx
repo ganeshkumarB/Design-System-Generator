@@ -37,7 +37,7 @@ export function ComponentCanvas({ def, ds, canvas, onCanvas, library, selectedNo
       <div className="scrollbar-thin min-h-0 flex-1 overflow-auto p-6" onClick={interactive ? undefined : () => onSelectNode(def.root.id)}>
         <div className="mx-auto" style={{ width: fit ? '100%' : undefined, maxWidth: width }}>
           <p className="mb-2 text-center font-mono text-[11px] text-ink-4">{width}px · {theme.name} · {canvas.state === 'default' ? 'default state, hover and focus are live' : `${canvas.state} state forced`}</p>
-          <DsPreview ds={ds} theme={theme} className={cx('rounded-control border border-line p-8', canvas.background === 'mesh' && 'cg-backdrop-mesh', canvas.compare && 'flex flex-wrap items-start gap-8')} style={{ width, maxWidth: '100%', ...bg, transform: fit ? undefined : `scale(${canvas.zoom})`, transformOrigin: 'top left' }}>
+          <DsPreview ds={ds} theme={theme} pinned className={cx('rounded-control border border-line p-8', canvas.background === 'mesh' && 'cg-backdrop-mesh', canvas.compare && 'flex flex-wrap items-start gap-8')} style={{ width, maxWidth: '100%', ...bg, transform: fit ? undefined : `scale(${canvas.zoom})`, transformOrigin: 'top left' }}>
             {canvas.compare
               ? def.variants.map((v) => <div key={v.id} className="flex flex-col gap-2"><span className="text-[11px] font-medium" style={{ color: 'var(--ds-color-text-tertiary)' }}>{v.name}</span><ComponentRenderer def={def} ds={ds} theme={theme} ctx={{ ...ctx, variantId: v.id }} /></div>)
               : interactive ? <ComponentRenderer def={def} ds={ds} theme={theme} ctx={ctx} /> : <ComponentRenderer def={def} ds={ds} theme={theme} ctx={ctx} selectedNodeId={selectedNodeId} onSelectNode={onSelectNode} />}

@@ -30,7 +30,7 @@ const KIND: Record<Kind, { label: string; chip: string }> = {
 function FileGlyph({ kind, className, style }: { kind: Kind; className?: string; style?: CSSProperties }) {
   return (
     <span aria-hidden className={cx('relative block h-12 w-10 shrink-0', className)} style={style}>
-      <span className="absolute inset-0 rounded-[6px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_0_0_1px_rgba(15,23,42,0.08)] [clip-path:polygon(0_0,68%_0,100%_24%,100%_100%,0_100%)]" />
+      <span className="absolute inset-0 rounded-[6px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_0_0_1px_rgba(15,23,42,0.08)] dark:bg-slate-100 dark:shadow-[0_0_0_1px_var(--color-line-strong)] [clip-path:polygon(0_0,68%_0,100%_24%,100%_100%,0_100%)]" />
       <span className="absolute right-0 top-0 h-[24%] w-[32%] rounded-bl-[4px] bg-slate-200" />
       <span className="absolute left-2 right-3 top-[38%] flex flex-col gap-[3px]"><span className="h-[2px] rounded-full bg-slate-200" /><span className="h-[2px] w-2/3 rounded-full bg-slate-200" /></span>
       <span className={cx('absolute -left-1.5 bottom-1.5 rounded-[4px] px-1 text-[8.5px] font-bold leading-[14px] tracking-[0.02em]', KIND[kind].chip)}>{KIND[kind].label}</span>

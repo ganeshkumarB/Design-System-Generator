@@ -23,11 +23,11 @@ const OPTIONS: StartOption[] = [
   },
   {
     id: 'screenshot', title: 'Screenshot', desc: 'Colours read from an image of your product',
-    art: <span className="relative grid h-[60%] w-[66%] grid-cols-[26%_1fr] overflow-hidden rounded-[7px] bg-white ring-1 ring-line"><span className="bg-slate-700" /><span className="flex flex-col gap-1.5 p-2"><Bar w="60%" /><span className="h-5 rounded-[4px] bg-slate-100" /><span className="h-2.5 w-[40%] rounded-[3px] bg-orange-500" /></span><span className="absolute bottom-1.5 right-1.5 flex gap-0.5"><span className="h-3 w-3 rounded-full bg-slate-700 ring-2 ring-white" /><span className="h-3 w-3 rounded-full bg-orange-500 ring-2 ring-white" /></span></span>,
+    art: <span className="relative grid h-[60%] w-[66%] grid-cols-[26%_1fr] overflow-hidden rounded-[7px] bg-white ring-1 ring-line dark:bg-slate-100"><span className="bg-slate-700" /><span className="flex flex-col gap-1.5 p-2"><Bar w="60%" /><span className="h-5 rounded-[4px] bg-slate-100 dark:bg-slate-200" /><span className="h-2.5 w-[40%] rounded-[3px] bg-orange-500" /></span><span className="absolute bottom-1.5 right-1.5 flex gap-0.5"><span className="h-3 w-3 rounded-full bg-slate-700 ring-2 ring-white dark:ring-slate-100" /><span className="h-3 w-3 rounded-full bg-orange-500 ring-2 ring-white dark:ring-slate-100" /></span></span>,
   },
   {
     id: 'template', title: 'Template', desc: 'A ready system for a kind of product',
-    art: <span className="grid w-[68%] grid-cols-2 gap-1.5">{['border-t-emerald-700', 'border-t-violet-600', 'border-t-orange-700', 'border-t-sky-400 bg-slate-800'].map((c) => <span key={c} className={cx('h-9 rounded-[6px] border-t-[6px] bg-white ring-1 ring-line', c)} />)}</span>,
+    art: <span className="grid w-[68%] grid-cols-2 gap-1.5">{['border-t-emerald-700 bg-white dark:bg-slate-100', 'border-t-violet-600 bg-white dark:bg-slate-100', 'border-t-orange-700 bg-white dark:bg-slate-100', 'border-t-sky-400 bg-slate-800 dark:bg-canvas'].map((c) => <span key={c} className={cx('h-9 rounded-[6px] border-t-[6px] ring-1 ring-line', c)} />)}</span>,
   },
   {
     id: 'scratch', title: 'Blank', desc: 'Neutral defaults to shape yourself',

@@ -36,6 +36,7 @@ function Canvas({ def, props, setProp, canvas, compare }: { def: ComponentDef; p
           <DsPreview
             ds={active}
             theme={theme}
+            pinned={compare}
             className={cx('scrollbar-thin flex min-h-[360px] flex-1 overflow-auto p-10', i === 0 && 'rounded-bl-card', i === themes.length - 1 && 'rounded-br-card')}
             style={canvas === 'surface' ? { background: 'var(--ds-color-surface-default)' } : undefined}
           >

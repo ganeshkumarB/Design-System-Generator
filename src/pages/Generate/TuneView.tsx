@@ -3,6 +3,7 @@ import { ArrowLeft, CopyPlus, RefreshCw, Wand2 } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import type { DesignSystem, InputMode } from '../../types/designSystem'
 import { generateWithDefaults, regenerateWithDefaults } from '../../workspace/defaults'
+import { resolvedAppearance, usePrefs } from '../../workspace/prefs'
 import { markNextChange } from '../../store/changeTracking'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
@@ -67,7 +68,8 @@ function Tune({ editing, start, onBack, onNavigate }: { editing: DesignSystem | 
   const [tried, setTried] = useState(false)
 
   const preview = useMemo(() => generateWithDefaults(validInput), [validInput])
-  const theme = previewTheme ?? (input.themePreference === 'dark' ? 'dark' : 'light')
+  const appearance = resolvedAppearance(usePrefs())
+  const theme = previewTheme ?? appearance
   const editedGuidelines = editing ? editing.guidelines.filter((g) => g.edited).length : 0
 
   const create = () => {

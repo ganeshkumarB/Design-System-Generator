@@ -58,12 +58,12 @@ export function StudioPreview({ ds, theme, onThemeChange }: { ds: DesignSystem; 
       </header>
 
       <div className="px-3 pb-3 sm:px-4 sm:pb-4">
-        <div className="rounded-[14px] bg-[#f1f1f7] p-2 sm:p-3">
+        <div className="rounded-[14px] bg-slate-100 p-2 sm:p-3">
           <div className="mx-auto overflow-hidden rounded-[12px] shadow-card ring-1 ring-black/5 motion-safe:transition-[max-width] motion-safe:duration-300" style={{ maxWidth: DEVICE_WIDTH[device] }}>
             <p className="sr-only" aria-live="polite">
               Sample {category} dashboard for {ds.name} in the {theme} theme: {ds.typography.heading.family} headings, {ds.typography.body.family} body text, primary colour {ds.input.primaryColor}.
             </p>
-            <DsPreview ds={ds} themeId={theme} className="@container" inert>
+            <DsPreview ds={ds} themeId={theme} pinned className="@container" inert>
               <SampleScreenView ds={ds} sample={sample} />
             </DsPreview>
           </div>

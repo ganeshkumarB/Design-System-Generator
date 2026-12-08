@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Download, Moon, Sun } from 'lucide-react'
 import type { PageProps } from '../../App'
-import { Button, Dialog, DsPreview, ErrorBoundary, SegmentedControl } from '../../components/common'
+import { Button, Dialog, DsPreview, ErrorBoundary, SegmentedControl, usePreviewTheme } from '../../components/common'
 import { GALLERY, galleryPreview } from '../../component-generator/gallery'
 import { TEMPLATES } from '../../component-generator/templates'
 import { VIEWPORTS, type ComponentDefinition } from '../../component-generator/types/component.types'
@@ -90,7 +90,8 @@ export default function CodeStudioPage({ onNavigate }: PageProps) {
   }, [selected, lib.byId])
 
   // Preview controls
-  const [themeId, setThemeId] = useState(() => getTheme(ds).id)
+  const startTheme = usePreviewTheme(ds)
+  const [themeId, setThemeId] = useState(() => startTheme.id)
   const theme = ds.themes.find((t) => t.id === themeId) ?? getTheme(ds)
   const [viewport, setViewport] = useState<ViewportId>(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop'))
   const [mode, setMode] = useState<PreviewMode>('live')
@@ -164,7 +165,7 @@ export default function CodeStudioPage({ onNavigate }: PageProps) {
 
   const docsPreview = def && (
     <ErrorBoundary label="The variant preview">
-      <DsPreview ds={ds} theme={theme} className="flex flex-wrap items-start gap-6 rounded-control border border-line p-5">
+      <DsPreview ds={ds} theme={theme} pinned className="flex flex-wrap items-start gap-6 rounded-control border border-line p-5">
         {def.variants.map((v) => <div key={v.id} className="flex flex-col gap-2"><span className="text-[11px] font-medium" style={{ color: 'var(--ds-color-text-tertiary)' }}>{v.name}</span><ComponentRenderer def={def} ds={ds} theme={theme} ctx={{ variantId: v.id, sizeId: def.defaultSizeId, state: 'default', viewportWidth: 1280, library: lib.byId }} /></div>)}
       </DsPreview>
     </ErrorBoundary>
