@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colors page: ten models</title>
+<style>
+:root{
+  --canvas:#fafafa;--surface:#fff;--s2:#f7f7f8;--line:#ececee;--line2:#dcdcdf;
+  --ink:#111113;--ink2:#45454c;--ink3:#66666e;--ink4:#a0a0a8;
+  --a50:#f4f4fe;--a100:#e9e9fd;--a200:#d4d4fa;--a300:#b3b3f4;--a500:#7070e2;--a600:#5b5bd6;--a700:#4848bd;--a800:#3a3a99;
+  --p:#3a58ee;--p50:#eef1fe;--p100:#dfe5fd;--p200:#c3cdfb;--p300:#9aabf7;--p400:#6c84f2;--p600:#2c45d4;--p700:#2437ab;--p800:#1f2f87;--p900:#1c2a6b;
+  --red:#b42318;--red50:#fef3f2;--green:#067647;--green50:#ecfdf3;--amber:#b54708;--amber50:#fffaeb;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f1f3;color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- document chrome ---------- */
+.doc{max-width:1560px;margin:0 auto;padding:40px 40px 120px}
+.doc-h h1{font-size:28px;letter-spacing:-.03em;font-weight:650}
+.doc-h>p{color:var(--ink2);margin-top:4px;max-width:720px}
+.today{margin-top:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.today div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink2)}
+.today b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:2px}
+.jump{position:sticky;top:0;z-index:10;display:flex;gap:6px;padding:12px 0;margin:24px 0 8px;background:#f1f1f3}
+.jump a{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);font-size:13px;font-weight:500;color:var(--ink2);text-decoration:none}
+.jump a:hover{color:var(--ink);border-color:var(--ink4)}
+.jump a span{font-variant-numeric:tabular-nums;color:var(--ink3)}
+.jump a.rec{border-color:var(--a300);background:var(--a50);color:var(--a800)}
+.v{display:grid;grid-template-columns:280px 1fr;gap:28px;padding:36px 0;border-top:1px solid var(--line2);scroll-margin-top:60px}
+.meta .n{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.02em}
+.meta h2{font-size:20px;letter-spacing:-.02em;font-weight:650;margin:2px 0 6px}
+.meta .idea{color:var(--ink2);font-size:13.5px}
+.meta h3{font-size:12px;font-weight:600;color:var(--ink3);margin:18px 0 6px}
+.meta ul{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink2)}
+.meta li{display:flex;gap:8px}
+.meta li::before{content:"";width:5px;height:5px;border-radius:50%;margin-top:8px;flex-shrink:0;background:var(--ink4)}
+.meta .fix li::before{background:#12b76a}
+.meta .cost li::before{background:#f79009}
+.badge{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--a100);color:var(--a800);margin-left:6px;vertical-align:3px}
+.frames{display:flex;flex-direction:column;gap:14px;min-width:0}
+.cap{font-size:12px;font-weight:600;color:var(--ink3);margin-bottom:6px}
+.fit{width:100%;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0/.07),0 12px 32px -16px rgb(0 0 0/.2)}
+
+/* ---------- app frame (1280 x 820) ---------- */
+.app{width:1280px;height:820px;background:var(--canvas);display:grid;grid-template-columns:56px 1fr;grid-template-rows:48px 1fr;overflow:hidden;position:relative}
+.top{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.logo{width:24px;height:24px;border-radius:7px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.crumb{font-size:13px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.crumb b{color:var(--ink);font-weight:550}
+.search{margin-left:auto;width:240px;height:30px;border-radius:8px;background:var(--s2);border:1px solid var(--line);font-size:12.5px;color:var(--ink4);display:flex;align-items:center;padding:0 10px;gap:8px}
+.ava{width:26px;height:26px;border-radius:50%;background:#f1f1f3;box-shadow:inset 0 0 0 1px var(--line2);font-size:11px;font-weight:600;display:grid;place-items:center;color:var(--ink2)}
+.rail{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px}
+.rail span{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--ink3)}
+.rail span.on{background:var(--surface);color:var(--a600);box-shadow:0 0 0 1px rgb(0 0 0/.07)}
+.main{overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.steps{display:flex;gap:4px;padding:10px 28px 0;font-size:12.5px;color:var(--ink3)}
+.steps span{height:28px;display:flex;align-items:center;gap:7px;padding:0 10px 0 4px;border-radius:8px}
+.steps i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:#f1f1f3;color:var(--ink3)}
+.steps .on{background:var(--a50);color:var(--a800);font-weight:550}
+.steps .on i{background:var(--a600);color:#fff}
+.page{flex:1;padding:22px 28px 24px;min-height:0;display:flex;flex-direction:column}
+
+/* ---------- shared app UI ---------- */
+h1.t{font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.15}
+.sub{color:var(--ink2);font-size:14px;margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.lbl{font-size:12.5px;font-weight:550;color:var(--ink2);margin-bottom:6px;display:block}
+.inp{height:36px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);display:flex;align-items:center;padding:0 11px;font-size:13.5px;gap:8px}
+.inp.sel{justify-content:space-between}
+.sw{width:22px;height:22px;border-radius:6px;background:var(--p);box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
+.ramp{display:flex;height:10px;border-radius:5px;overflow:hidden}
+.ramp i{flex:1}
+.seg{display:flex;background:#f1f1f3;border-radius:8px;padding:2px;height:34px}
+.seg span{flex:1;display:grid;place-items:center;font-size:12.5px;color:var(--ink2);border-radius:6px;white-space:nowrap;padding:0 8px}
+.seg span.on{background:var(--surface);color:var(--ink);font-weight:550;box-shadow:0 1px 2px rgb(0 0 0/.08),0 0 0 1px rgb(0 0 0/.04)}
+.btn{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border-radius:8px;font-size:13.5px;font-weight:550;border:1px solid var(--line2);background:var(--surface);white-space:nowrap}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.acc{background:var(--a600);color:#fff;border-color:var(--a600)}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink2)}
+.btn.lg{height:44px;font-size:14px;padding:0 18px}
+.btn.sm{height:30px;font-size:12.5px;padding:0 10px}
+.chip{height:30px;display:inline-flex;align-items:center;gap:7px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);font-size:12.5px;color:var(--ink)}
+.chip .k{color:var(--ink3)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--p)}
+.link{color:var(--a700);font-weight:550;font-size:12.5px}
+.muted{color:var(--ink3);font-size:12.5px}
+.hr{height:1px;background:var(--line)}
+.style-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface)}
+.st.on{border-color:var(--a500);box-shadow:0 0 0 1px var(--a500);background:var(--a50)}
+.st .art{height:34px;border-radius:6px;background:var(--s2);display:flex;align-items:flex-end;gap:4px;padding:0 7px 6px}
+.st .art b{display:block;background:var(--p)}
+.st .art u{display:block;background:var(--p300)}
+.st .art s{display:block;background:var(--line2);flex:1;height:8px}
+.st .nm{font-size:12px;font-weight:550;margin-top:6px;display:block}
+
+
+/* ---------- colours page: shared ---------- */
+.jump{overflow-x:auto;scrollbar-width:none}
+.jump a{white-space:nowrap;flex-shrink:0}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px}
+.ph-a{display:flex;gap:8px;align-items:center}
+.ph .sub{font-size:13px}
+.sinp{height:32px;width:200px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:7px;padding:0 10px;font-size:12.5px;color:var(--ink4)}
+.seg.sm{height:32px}
+.seg.sm span{font-size:12px;padding:0 9px}
+.btn.icon{width:32px;padding:0;height:32px}
+.fam-n{font-size:13.5px;font-weight:600;color:var(--ink)}
+.role{font-size:11.5px;color:var(--ink3)}
+.hexs{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2)}
+.hexs i{width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
+.g{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.g.ok{background:var(--green50);color:var(--green)}
+.g.mid{background:var(--amber50);color:var(--amber)}
+.g.no{background:#f1f1f3;color:var(--ink3)}
+.tok{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font:500 10.5px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--ink2);white-space:nowrap}
+.basepin{font-size:9px;font-weight:700;letter-spacing:.04em}
+.k{color:var(--ink3)}
+
+/* M1 overview + inspector */
+.m1{display:grid;grid-template-columns:1fr 340px;gap:16px;flex:1;min-height:0}
+.m1l{padding:6px 0;overflow:hidden;display:flex;flex-direction:column}
+.m1l .m1r{flex:1}
+.m1r{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.m1r:last-child{border-bottom:0}
+.m1r.on{background:var(--s2)}
+.m1r .ramp{height:34px;border-radius:7px;overflow:visible;gap:2px}
+.m1r .ramp i{border-radius:3px;position:relative;box-shadow:inset 0 0 0 1px rgb(0 0 0/.05)}
+.m1r .ramp i.b::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.m1r .ramp i.sel{outline:2px solid var(--ink);outline-offset:2px;z-index:1}
+.m1r .u{font-size:12px;color:var(--ink3);text-align:right}
+.m1-sh{display:grid;grid-template-columns:150px 1fr 70px;gap:14px;padding:0 16px 6px;font-size:10.5px;color:var(--ink4)}
+.m1-sh div{display:flex;justify-content:space-between;padding:0 6px}
+.m1i{padding:16px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.m1i .big{height:112px;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+.m1i .big b{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.m1i h4{font-size:11.5px;font-weight:600;color:var(--ink3);margin-bottom:6px}
+.kv{display:grid;grid-template-columns:70px 1fr auto;gap:6px 10px;font-size:12.5px;align-items:center}
+.kv .k{font-size:12px}
+.cr{display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.cr:last-child{border-bottom:0}
+.cr .ex{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
+.cr .r{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px}
+.toks{display:flex;flex-wrap:wrap;gap:5px}
+
+/* M2 pass bands */
+.m2l{display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.m2c{padding:12px 16px 14px}
+.m2h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.m2h .sp{flex:1}
+.m2g{display:grid;grid-template-columns:96px repeat(11,1fr);column-gap:3px;row-gap:5px;align-items:center}
+.m2g .sw{width:auto;height:40px;border-radius:6px;padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;font-size:10.5px;font-weight:600;box-shadow:inset 0 0 0 1px rgb(0 0 0/.05)}
+.m2g .sw.b{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+.m2g .sw span{font-weight:500;opacity:.8;font-family:"JetBrains Mono",monospace;font-size:9.5px}
+.m2g .lab{font-size:11.5px;color:var(--ink3)}
+.band{height:20px;border-radius:5px;display:flex;align-items:center;padding:0 8px;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+.band.aa{background:#d1fadf;color:#05603a}
+.band.lg{background:#fef0c7;color:#93370d}
+
+/* M3 tokens first */
+.m3{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}
+.m3g{padding:12px 14px}
+.m3g h3{font-size:12px;font-weight:600;color:var(--ink3);display:flex;justify-content:space-between;margin-bottom:6px}
+.m3t{display:grid;grid-template-columns:30px 1fr 128px 62px;gap:10px;align-items:center;height:34px;border-bottom:1px solid var(--line);font-size:12.5px}
+.m3t:last-child{border-bottom:0}
+.m3t .s{width:30px;height:22px;border-radius:5px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
+.m3t .n{font:500 12px "JetBrains Mono",monospace;color:var(--ink)}
+.m3t .ref{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;font-size:11.5px;color:var(--ink2);justify-content:space-between}
+.m3t .ref i{width:8px;height:8px;border-radius:2px}
+.m3t.on{background:var(--a50);margin:0 -14px;padding:0 14px;border-color:var(--a100)}
+.m3-pop{position:absolute;width:284px;padding:10px;z-index:3;box-shadow:0 16px 40px -12px rgb(0 0 0/.3),0 0 0 1px rgb(0 0 0/.06)}
+.m3-pop .pr{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;margin:6px 0 8px}
+.m3-pop .pr i{height:26px;border-radius:3px;position:relative}
+.m3-pop .pr i.sel{outline:2px solid var(--ink);outline-offset:1px}
+.m3-pop .pr i.x::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 3px,rgb(255 255 255/.55) 3px 5px);border-radius:3px}
+
+/* M4 spectrum table */
+.m4{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.m4t{display:grid;grid-template-columns:52px repeat(7,1fr);flex:1}
+.m4t .hd{height:44px;display:flex;flex-direction:column;justify-content:center;padding:0 10px;border-bottom:1px solid var(--line)}
+.m4t .hd b{font-size:12.5px;font-weight:600}
+.m4t .hd small{font-size:10.5px;color:var(--ink3)}
+.m4t .rk{display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.m4t .c{height:47px;margin:1px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;font-size:10.5px;position:relative}
+.m4t .c .mono{font-size:10px;opacity:.85}
+.m4t .c em{font-style:normal;font-weight:700;font-size:9.5px;letter-spacing:.02em;opacity:.9}
+.m4t .c.b::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:3px;border-radius:2px;background:currentColor;opacity:.75}
+.m4t .c.sel{outline:2px solid var(--ink);outline-offset:1px;z-index:1}
+.m4f{display:flex;align-items:center;gap:14px;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px}
+.m4f .s{width:28px;height:28px;border-radius:6px}
+
+/* M5 contrast matrix */
+.ftabs{display:flex;gap:6px;margin-bottom:12px}
+.ftabs span{height:30px;display:inline-flex;align-items:center;gap:7px;padding:0 11px 0 8px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);font-size:12.5px;color:var(--ink2)}
+.ftabs span i{width:12px;height:12px;border-radius:4px}
+.ftabs span.on{border-color:var(--ink);color:var(--ink);font-weight:550;box-shadow:0 0 0 1px var(--ink)}
+.m5{display:grid;grid-template-columns:1fr 260px;gap:14px;flex:1;min-height:0}
+.m5m{display:grid;grid-template-columns:120px repeat(6,1fr);overflow:hidden}
+.m5m .hd{height:52px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink2);display:flex;flex-direction:column;gap:3px;justify-content:center}
+.m5m .hd i{width:100%;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
+.m5m .rh{display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;border-bottom:1px solid var(--line);height:44px}
+.m5m .rh i{width:22px;height:22px;border-radius:5px}
+.m5m .cl{border-bottom:1px solid var(--line);border-left:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;height:44px;font-size:12px;font-variant-numeric:tabular-nums}
+.m5m .cl .aa{width:28px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:650}
+.m5m .cl.used{box-shadow:inset 0 0 0 2px var(--a500);background:var(--a50)}
+.m5m .cl .gl{margin-left:auto}
+.m5s{padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink2)}
+.m5s h4{font-size:13px;color:var(--ink);font-weight:600}
+.lg{display:flex;align-items:center;gap:8px}
+.lg i{width:12px;height:12px;border-radius:3px}
+
+/* M6 curve tuner */
+.m6{display:grid;grid-template-columns:1fr 300px;gap:14px;flex:1;min-height:0}
+.m6c{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.m6c svg.chart{width:100%;height:300px;display:block}
+.m6r{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}
+.m6r i{height:46px;border-radius:5px;position:relative;font-style:normal;font-size:10px;font-weight:600;padding:5px;display:flex;align-items:flex-end}
+.m6r i.b{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+.m6p{padding:16px;display:flex;flex-direction:column;gap:16px}
+.sl{display:flex;flex-direction:column;gap:7px}
+.sl .t{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2)}
+.sl .t b{font-weight:550;color:var(--ink);font-variant-numeric:tabular-nums}
+.sl .tr{height:4px;border-radius:2px;background:#e8e8ec;position:relative}
+.sl .tr u{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ink)}
+.sl .tr s{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px var(--ink),0 1px 3px rgb(0 0 0/.2)}
+
+/* M7 legible swatches */
+.m7{display:flex;flex-direction:column;overflow:hidden;padding:4px 0}
+.m7r{display:grid;grid-template-columns:140px repeat(11,1fr) 36px;gap:4px;align-items:center;padding:6px 14px}
+.m7r .sw{width:auto;height:62px;border-radius:8px;padding:7px 8px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:inset 0 0 0 1px rgb(0 0 0/.05)}
+.m7r .sw b{font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1}
+.m7r .sw small{font-size:10px;font-weight:600;display:flex;justify-content:space-between;opacity:.9;font-variant-numeric:tabular-nums}
+.m7r .sw.b{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+.m7r .sw.fail b{opacity:.35}
+.m7h{display:grid;grid-template-columns:140px repeat(11,1fr) 36px;gap:4px;padding:2px 14px 4px;font-size:10.5px;color:var(--ink4)}
+.m7h span{padding-left:8px}
+
+/* M8 role groups */
+.m8{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.m8 h3{font-size:12px;font-weight:600;color:var(--ink3);margin-bottom:6px;display:flex;gap:8px;align-items:baseline}
+.m8 h3 span{font-weight:400}
+.m8b{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.m8f{padding:12px 14px}
+.m8f .top2{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.m8f .ramp{height:44px;border-radius:8px;gap:2px;overflow:visible}
+.m8f .ramp i{border-radius:4px;position:relative}
+.m8f .ramp i.b{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink);z-index:1}
+.m8n{display:grid;grid-template-columns:1fr 360px;gap:14px;padding:12px 14px;align-items:center}
+.surf{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.surf div{border-radius:7px;height:62px;padding:7px;font-size:10.5px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 0 1px rgb(0 0 0/.07)}
+.m8s{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.m8s .m8f .ramp{height:22px}
+.alert{margin-top:10px;border-radius:7px;padding:8px 10px;font-size:11.5px;display:flex;gap:7px;align-items:flex-start;border:1px solid}
+.alert b{font-weight:600}
+
+/* M9 light & dark mapping */
+.m9{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.m9c{padding:12px 16px 14px}
+.m9g{display:grid;grid-template-columns:70px repeat(11,1fr);column-gap:4px;row-gap:6px;align-items:end}
+.m9g .lab{font-size:11px;color:var(--ink3);font-weight:600;align-self:center}
+.m9g .col{display:flex;flex-direction:column;gap:3px;align-items:stretch;min-height:44px;justify-content:flex-end}
+.m9g .col.dn{justify-content:flex-start}
+.m9g .tok{justify-content:center;font-size:9.5px;padding:0 3px;overflow:hidden;text-overflow:ellipsis}
+.m9g .tok.d{background:#1d1f27;color:#d6d8e1;box-shadow:none}
+.m9g .sw{width:auto;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600}
+.m9g .sw.b{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+.m9g .sw.un{opacity:.45}
+
+/* M10 health first */
+.m10{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.m10 .card{padding:12px 14px}
+.m10 .card b{display:block;font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
+.m10 .card span{font-size:12px;color:var(--ink3)}
+.iss{display:flex;flex-direction:column;margin-bottom:12px}
+.iss .row{display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.iss .row:last-child{border-bottom:0}
+.iss .row p{color:var(--ink3);font-size:12px}
+.iss .row .pair{display:inline-flex;align-items:center;gap:4px;vertical-align:-3px}
+.iss .row .pair i{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
+.fl .row2{display:grid;grid-template-columns:24px 150px 1fr 110px 24px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.fl .row2:last-child{border-bottom:0}
+.fl .ramp{height:18px;border-radius:5px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="pal" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="tpl" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/></symbol>
+  <symbol id="dash" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/></symbol>
+  <symbol id="cd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="ar" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="al" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="au" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+  <symbol id="ck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="mon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="tab" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="ph" viewBox="0 0 24 24"><rect width="12" height="20" x="6" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="spk" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="lay" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="brc" viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></symbol>
+  <symbol id="typ" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+  <symbol id="moonsun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="shd" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="dens" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+  <symbol id="srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="m2 22 1-1h3l9-9M3 21v-3l9-9M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3z"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="lnk" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="ent" viewBox="0 0 24 24"><path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+  <symbol id="clk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="cr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="wand" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72ZM14 7l3 3"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol>
+</svg>
+
+<div class="doc">
+  <header class="doc-h">
+    <h1>Colors page: ten models</h1>
+    <p>Today every family is a full-width card with eleven swatches and two rows of contrast numbers under each, and the tokens that use a shade sit behind a collapsed footer. It is one long, repetitive scroll where most of the red is noise. These ten models show the same palette (yours, with real contrast maths) in different ways.</p>
+    <div class="today">
+      <div><b>Contrast is shown out of context</b>Every shade is tested on white and on black, so 50–400 always read “Fail” in red, though nobody sets text in Primary 100.</div>
+      <div><b>No view of the whole palette</b>About four families fit on a screen. You can't compare Primary with Error, or see all seven at once.</div>
+      <div><b>Usage is hidden</b>Which tokens use which shade is the most useful fact on the page, and it sits in a collapsed footer.</div>
+      <div><b>Repetition</b>The role tag repeats the name (“Primary Primary”), and the hex is printed inside every swatch.</div>
+    </div>
+  </header>
+  <nav class="jump" aria-label="Models">
+    <a href="#m1" class="rec"><span>1</span>Overview + inspector · recommended</a>
+    <a href="#m2"><span>2</span>Pass bands</a>
+    <a href="#m3"><span>3</span>Tokens first</a>
+    <a href="#m4"><span>4</span>Spectrum table</a>
+    <a href="#m5"><span>5</span>Contrast matrix</a>
+    <a href="#m6"><span>6</span>Curve tuner</a>
+    <a href="#m7"><span>7</span>Text swatches</a>
+    <a href="#m8"><span>8</span>Role groups</a>
+    <a href="#m9"><span>9</span>Light & dark map</a>
+    <a href="#m10"><span>10</span>Health first</a>
+  </nav>
+
+  <section class="v" id="m1">
+    <div class="meta">
+      <p class="n">MODEL 1</p>
+      <h2>Overview + inspector<span class="badge">Recommended</span></h2>
+      <p class="idea">All seven families as slim ramps in one card, and a shade inspector beside them. Click a swatch and the right side shows its values, contrast in the pairs that matter, and the tokens that use it.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>The whole palette fits on one screen, so families compare at a glance</li><li>Contrast shows only for the selected shade, against real backgrounds</li><li>Usage is visible, not behind a footer</li><li>Edits happen in place instead of a dialog</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Hex values appear only for the selected shade (hover shows the rest)</li><li>Below ~1100px the inspector becomes a drawer</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="1"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m2">
+    <div class="meta">
+      <p class="n">MODEL 2</p>
+      <h2>Pass bands</h2>
+      <p class="idea">The current cards, but the 22 contrast numbers become two bars: where text is readable on white, and where it is readable on dark.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>“Which shades can I use for text?” becomes a single glance</li><li>No red “Fail” on shades that were never meant for text</li><li>Closest to today, so the cheapest change</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Still one card per family, still a long scroll</li><li>Usage stays hidden</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="2"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m3">
+    <div class="meta">
+      <p class="n">MODEL 3</p>
+      <h2>Tokens first</h2>
+      <p class="idea">The page leads with what the product actually uses: semantic tokens grouped by role, each pointing at a shade. Changing a token means picking another shade from its ramp (shown open). The ramps sit below as a reference strip.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Contrast is judged on real pairs, so a failing token stands out</li><li>Answers “what colour is our link?” directly</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Overlaps with the Themes page</li><li>Weak for tuning the ramps themselves</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="3"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m4">
+    <div class="meta">
+      <p class="n">MODEL 4</p>
+      <h2>Spectrum table</h2>
+      <p class="idea">Families as columns and shades as rows, the way palette references are usually printed. Every shade of every family is on one screen, and a footer shows the selected one.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Densest view: 77 shades without scrolling</li><li>Comparing 500 across families is one horizontal read</li><li>“AA” marks the shades that are safe as text on white</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Custom families add columns, so more than about nine gets tight</li><li>Usage and editing need a second surface</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="4"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m5">
+    <div class="meta">
+      <p class="n">MODEL 5</p>
+      <h2>Contrast matrix</h2>
+      <p class="idea">One family at a time, tested against every background the system has. Cells your themes actually use are outlined.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Honest accessibility: real backgrounds, not just white and black</li><li>The pairs in use are flagged, so the audit is focused</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>A specialist view: good as a tab, heavy as the default</li><li>One family at a time</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="5"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m6">
+    <div class="meta">
+      <p class="n">MODEL 6</p>
+      <h2>Curve tuner</h2>
+      <p class="idea">Shows how the ramp is built: lightness and chroma per shade (OKLCH, real values), with the base pinned. You drag points or the sliders to reshape the whole ramp instead of fixing shades one at a time.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Uneven steps and muddy ends are visible as a bumpy curve</li><li>One change fixes eleven shades consistently</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>An expert tool: OKLCH needs explaining</li><li>Best as an “Edit ramp” mode, not as the page</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="6"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m7">
+    <div class="meta">
+      <p class="n">MODEL 7</p>
+      <h2>Swatches that read themselves</h2>
+      <p class="idea">Each swatch is split: the top shows the shade as text on white with its ratio, the bottom shows it as a fill. Shades that can't be text fade their sample instead of shouting “Fail”.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Contrast is seen, not read as numbers</li><li>Seven families fit, with no text rows under them</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Only tests on white, so dark mode needs a toggle</li><li>Hex values need hover or the format toggle</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="7"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m8">
+    <div class="meta">
+      <p class="n">MODEL 8</p>
+      <h2>Role groups</h2>
+      <p class="idea">The layout follows importance: brand colours big, neutral with a surfaces preview, and the four status colours as small cards, each showing the alert it produces.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Hierarchy instead of seven identical cards</li><li>Every family shows what it is for, in context</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Custom families need a group of their own</li><li>Status ramps are small to edit</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="8"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m9">
+    <div class="meta">
+      <p class="n">MODEL 9</p>
+      <h2>Light & dark map</h2>
+      <p class="idea">Each ramp with its light-theme tokens above and its dark-theme tokens below, so you see which shades each theme leans on and which are unused.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Shows the effect of an edit on both themes before you make it</li><li>Unused shades are obvious</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>Busy when one shade carries many tokens</li><li>Two families per screen</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="9"></div></div></div></div>
+  </section>
+
+  <section class="v" id="m10">
+    <div class="meta">
+      <p class="n">MODEL 10</p>
+      <h2>Health first</h2>
+      <p class="idea">The page opens on what needs attention, worked out from the palette and the tokens: failing text pairs, uneven steps, unused shades. Each issue comes with a one-click fix. Families sit below as collapsed rows.</p>
+      <h3>Fixes</h3>
+      <ul class="fix"><li>Turns a reference page into a to-do list</li><li>Fixes are specific: which token, which shade, why</li></ul>
+      <h3>Costs</h3>
+      <ul class="cost"><li>A clean palette shows a near-empty page</li><li>Overlaps with the Accessibility page</li></ul>
+    </div>
+    <div class="frames"><div class="fit"><div class="app" data-shell><div class="page" data-m="10"></div></div></div></div>
+  </section>
+</div>
+<script>
+const ico = (id, s = 16) => `<svg class="i" style="width:${s}px;height:${s}px"><use href="#${id}"/></svg>`
+const STEPS = ['Set Up', 'Define Foundations', 'Manage Tokens', 'Build Components', 'Theming', 'Preview & Document', 'Export']
+document.querySelectorAll('.app[data-shell]').forEach((app) => {
+  const body = app.innerHTML
+  app.innerHTML = `
+    <div class="top"><span class="logo">D</span><span class="crumb"><b>Modern B2B SaaS</b>${ico('cd', 13)}</span>
+      <span class="search">${ico('srch', 14)}Search</span><span class="btn sm">Export</span><span class="ava">D</span></div>
+    <nav class="rail">${['home', 'spk', 'pal', 'brc', 'grid', 'moonsun', 'lay', 'typ', 'up'].map((n, i) => `<span class="${i === 2 ? 'on' : ''}">${ico(n, 17)}</span>`).join('')}</nav>
+    <div class="main"><div class="steps">${STEPS.map((s, i) => `<span class="${i === 1 ? 'on' : ''}"><i>${i + 1}</i>${s}</span>`).join('')}</div>${body}</div>`
+})
+
+/* ---------- the palette (the user's, from the screenshot; warning, error and info generated alike) ---------- */
+const K = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950']
+const F = [
+  { id: 'primary', name: 'Primary', role: 'Brand', base: '600', s: 'f2f7ff e1ecff c6daff a0c1ff 73a2ff 4481ff 2563eb 144cca 0637a3 01247a 00114e' },
+  { id: 'secondary', name: 'Secondary', role: 'Brand', base: '600', s: 'f7f5ff ebe8ff dad2ff c3b5fd a895ea 8d78d0 745fb4 5f4b98 483779 332559 1d1238' },
+  { id: 'neutral', name: 'Neutral', role: 'Neutral', base: '500', s: 'f8fafe f1f3f7 e4e6ea d2d4d9 a2a5aa 6e7278 5b5e63 45484c 313337 1e1f22 0e0f12' },
+  { id: 'success', name: 'Success', role: 'Status', base: '500', s: 'ebfcee d7f4db b9e7c1 95d2a1 6eb87e 4a9a5e 33854a 1e6c36 0c5325 023b17 002209' },
+  { id: 'warning', name: 'Warning', role: 'Status', base: '500', s: 'fff8eb fdedc8 fad98f f5bf55 e9a12a c98516 a86a0c 85510b 643c0c 46290a 2a1705' },
+  { id: 'error', name: 'Error', role: 'Status', base: '600', s: 'fff3f1 ffe3df ffc6bd fd9e90 f26f5e dc4a39 c03526 9c2a1f 76221b 521a15 2f0e0b' },
+  { id: 'info', name: 'Info', role: 'Status', base: '500', s: 'eefaff d9f2fe b3e5fc 7fd1f6 46b7ea 1f99d1 0f7cb0 0e638d 0f4c6b 0d354b 071e2c' },
+]
+F.forEach((f) => { f.c = {}; f.s.split(' ').forEach((h, i) => { f.c[K[i]] = '#' + h }) })
+const fam = (id) => F.find((f) => f.id === id)
+const C = (id, k) => fam(id).c[k]
+
+/* Sample semantic mapping (light / dark) */
+const LIGHT = {
+  'text.primary': ['neutral', '900'], 'text.secondary': ['neutral', '600'], 'text.tertiary': ['neutral', '500'], 'text.link': ['primary', '700'],
+  'text.success': ['success', '700'], 'text.warning': ['warning', '500'], 'text.error': ['error', '600'],
+  'background.canvas': ['neutral', '50'], 'background.subtle': ['neutral', '100'], 'background.brand': ['primary', '50'], 'background.success': ['success', '50'], 'background.inverse': ['neutral', '900'],
+  'border.subtle': ['neutral', '200'], 'border.default': ['neutral', '300'], 'border.strong': ['neutral', '400'], 'border.brand': ['primary', '200'],
+  'interactive.primary': ['primary', '600'], 'interactive.primary-hover': ['primary', '700'], 'interactive.primary-active': ['primary', '800'], 'interactive.primary-subtle': ['primary', '100'], 'interactive.secondary': ['secondary', '600'], 'focus.ring': ['primary', '500'],
+  'background.accent': ['secondary', '100'], 'icon.success': ['success', '500'], 'border.success': ['success', '200'], 'background.warning': ['warning', '50'], 'border.warning': ['warning', '200'], 'background.error': ['error', '50'], 'border.error': ['error', '200'], 'text.info': ['info', '700'], 'background.info': ['info', '50'], 'border.info': ['info', '200'],
+  'surface.sunken': ['neutral', '50'], 'background.muted': ['neutral', '100'], 'text.disabled': ['neutral', '400'], 'text.inverse': ['neutral', '50'],
+}
+const DARK = {
+  'text.primary': ['neutral', '50'], 'text.secondary': ['neutral', '300'], 'text.tertiary': ['neutral', '400'], 'text.link': ['primary', '300'],
+  'background.canvas': ['neutral', '950'], 'background.subtle': ['neutral', '900'], 'background.brand': ['primary', '950'], 'border.default': ['neutral', '800'], 'border.strong': ['neutral', '700'], 'border.brand': ['primary', '800'],
+  'interactive.primary': ['primary', '400'], 'interactive.primary-hover': ['primary', '300'], 'interactive.primary-subtle': ['primary', '900'], 'focus.ring': ['primary', '400'],
+}
+const usedBy = (map, id, k) => Object.entries(map).filter(([, [f, s]]) => f === id && s === k).map(([t]) => t)
+const famTokens = (id) => Object.values(LIGHT).filter(([f]) => f === id).length
+const TOTAL_TOKENS = Object.keys(LIGHT).length
+
+/* ---------- colour maths ---------- */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+const lum = (h) => { const [r, g, b] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+const r1 = (r) => (Math.floor(r * 10) / 10).toFixed(1)
+const grade = (r) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'Large' : '—')
+const gcls = (r) => (r >= 4.5 ? 'ok' : r >= 3 ? 'mid' : 'no')
+const gchip = (r) => `<span class="g ${gcls(r)}">${grade(r)}</span>`
+const ink = (h) => (cr(h, '#ffffff') >= cr(h, '#111113') ? '#ffffff' : '#111113')
+function oklch(h) {
+  const [r, g, b] = rgb(h).map(lin)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360]
+}
+const WHITE = '#ffffff', CANVAS = C('neutral', '50'), DARKBG = C('neutral', '950')
+
+/* ---------- shared page header ---------- */
+const head = (sub, extra = '') => `<div class="ph"><div><h1 class="t">Colors</h1><p class="sub">${sub}</p></div>
+  <div class="ph-a">${extra}<span class="sinp">${ico('srch', 14)}Family, hex or shade</span><div class="seg sm"><span class="on">HEX</span><span>RGB</span><span>OKLCH</span></div><span class="btn sm pri">${ico('plus', 14)}Add colour</span></div></div>`
+const SUB = `${F.length} families · ${F.length * 11} shades · used by ${TOTAL_TOKENS} light-theme tokens`
+const famHead = (f, right = '') => `<span class="fam-n">${f.name}</span><span class="role">${f.role}</span><span class="hexs mono"><i style="background:${f.c[f.base]}"></i>${f.c[f.base]}</span>${right}`
+
+const R = {}
+
+/* M1 overview + inspector */
+R[1] = () => {
+  const sel = ['primary', '600'], hex = C(...sel), [L, Ch, H] = oklch(hex)
+  const rows = F.map((f) => `<div class="m1r ${f.id === sel[0] ? 'on' : ''}">
+      <div style="display:flex;flex-direction:column;gap:1px"><span class="fam-n">${f.name}</span><span class="role">${f.role} · base ${f.base}</span></div>
+      <div class="ramp">${K.map((k) => `<i class="${k === f.base ? 'b' : ''} ${f.id === sel[0] && k === sel[1] ? 'sel' : ''}" style="background:${f.c[k]};color:${ink(f.c[k])}"></i>`).join('')}</div>
+      <span class="u">${famTokens(f.id)} tokens</span></div>`).join('')
+  const pairs = [
+    [`Text on white`, WHITE, hex, hex, WHITE],
+    [`White text on it`, hex, WHITE, WHITE, hex],
+    [`Text on canvas`, CANVAS, hex, hex, CANVAS],
+    [`Text on dark canvas`, DARKBG, hex, hex, DARKBG],
+  ]
+  return head(SUB) + `<div class="m1">
+    <div class="card m1l">
+      <div class="m1-sh" style="padding-top:8px"><span></span><div style="display:grid;grid-template-columns:repeat(11,1fr);gap:2px;text-align:center;padding:0">${K.map((k) => `<span>${k}</span>`).join('')}</div><span></span></div>
+      ${rows}
+      <div style="display:flex;gap:16px;padding:10px 16px 4px;font-size:11.5px;color:var(--ink3);border-top:1px solid var(--line);margin-top:2px"><span style="display:flex;gap:6px;align-items:center"><i style="width:5px;height:5px;border-radius:50%;background:var(--ink2)"></i>Base shade</span><span>Click a shade to inspect · ←→↑↓ move between shades</span></div>
+    </div>
+    <div class="card m1i">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="fam-n">Primary 600</span><span style="display:flex;gap:4px"><span class="g no">Base</span><span class="btn icon ghost">${ico('more', 15)}</span></span></div>
+      <div class="big" style="background:${hex}"><span class="mono" style="opacity:.85">${hex}</span><b>Aa</b></div>
+      <div><h4>VALUES</h4><div class="kv">
+        <span class="k">HEX</span><span class="mono">${hex}</span>${ico('copy', 13)}
+        <span class="k">RGB</span><span class="mono">${rgb(hex).join(' ')}</span>${ico('copy', 13)}
+        <span class="k">OKLCH</span><span class="mono">${(L * 100).toFixed(1)}% ${Ch.toFixed(3)} ${H.toFixed(0)}</span>${ico('copy', 13)}
+      </div></div>
+      <div><h4>CONTRAST</h4>${pairs.map(([n, bg, fg, , ]) => { const r = cr(bg, fg); return `<div class="cr"><span class="ex" style="background:${bg};color:${fg}">Aa</span><span>${n}</span><span class="r">${r1(r)}</span>${gchip(r)}</div>` }).join('')}</div>
+      <div><h4>USED BY · LIGHT THEME</h4><div class="toks">${usedBy(LIGHT, ...sel).map((t) => `<span class="tok">${t}</span>`).join('')}</div></div>
+      <div style="display:flex;gap:6px;margin-top:auto"><span class="btn sm" style="flex:1">${ico('pen', 13)}Edit value</span><span class="btn sm ghost">${ico('undo', 13)}Reset</span></div>
+    </div></div>`
+}
+
+/* M2 pass bands */
+R[2] = () => {
+  const cards = F.slice(0, 4).map((f) => {
+    const onW = K.map((k) => cr(f.c[k], WHITE)), onD = K.map((k) => cr(f.c[k], DARKBG))
+    const aaW = onW.findIndex((r) => r >= 4.5), lgW = onW.findIndex((r) => r >= 3)
+    const aaD = onD.map((r) => r >= 4.5).lastIndexOf(true), lgD = onD.map((r) => r >= 3).lastIndexOf(true)
+    const band = (a, b, cls, txt) => (a < 0 || b < a ? '' : `<div class="band ${cls}" style="grid-column:${a + 2}/${b + 3}">${txt}</div>`)
+    return `<div class="card m2c"><div class="m2h">${famHead(f, `<span class="sp"></span><span class="muted">Used by ${famTokens(f.id)} tokens ${ico('cd', 12)}</span><span class="btn icon ghost">${ico('more', 15)}</span>`)}</div>
+      <div class="m2g"><span></span>${K.map((k) => `<div class="sw ${k === f.base ? 'b' : ''}" style="background:${f.c[k]};color:${ink(f.c[k])}">${k}<span>${f.c[k].slice(1)}</span></div>`).join('')}
+        <span class="lab">Text on white</span>${band(lgW, aaW - 1, 'lg', 'Large')}${band(aaW, 10, 'aa', `AA from ${K[aaW]}${onW.findIndex((r) => r >= 7) >= 0 ? ` · AAA from ${K[onW.findIndex((r) => r >= 7)]}` : ''}`)}
+        <span class="lab" style="grid-column:1">Text on dark</span>${band(0, aaD, 'aa', `AA up to ${K[aaD]}`)}${band(aaD + 1, lgD, 'lg', 'Large')}
+      </div></div>`
+  }).join('')
+  return head(SUB) + `<div class="m2l">${cards}</div>`
+}
+
+/* M3 tokens first */
+R[3] = () => {
+  const row = (t, kind, on) => {
+    const [f, k] = LIGHT[t], hex = C(f, k)
+    const r = kind === 'text' ? cr(hex, WHITE) : kind === 'fill' ? cr(hex, WHITE) : kind === 'line' ? cr(hex, WHITE) : null
+    const right = r === null ? '<span class="muted">—</span>' : `<span style="display:flex;gap:6px;align-items:center;justify-content:flex-end"><span class="muted" style="font-variant-numeric:tabular-nums">${r1(r)}</span>${kind === 'line' ? `<span class="g ${r >= 3 ? 'ok' : 'no'}">${r >= 3 ? 'UI' : '—'}</span>` : gchip(r)}</span>`
+    return `<div class="m3t ${on ? 'on' : ''}"><span class="s" style="background:${hex}"></span><span class="n">${t}</span><span class="ref"><span style="display:flex;gap:6px;align-items:center"><i style="background:${hex}"></i>${fam(f).name} ${k}</span>${ico('cd', 11)}</span>${right}</div>`
+  }
+  const grp = (title, note, list, kind, on) => `<div><h3>${title}<span>${note}</span></h3>${list.map((t) => row(t, kind, t === on)).join('')}</div>`
+  const pop = () => {
+    const f = fam('primary')
+    return `<div class="card m3-pop" style="left:850px;top:236px"><div style="display:flex;justify-content:space-between;font-size:12px"><b style="font-weight:600">interactive.primary</b><span class="muted">Primary</span></div>
+      <div class="pr">${K.map((k) => `<i class="${k === '600' ? 'sel' : ''} ${cr(f.c[k], WHITE) < 4.5 ? 'x' : ''}" style="background:${f.c[k]}"></i>`).join('')}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3)"><span>Hatched: white text fails</span><span>White text ${r1(cr(f.c['600'], WHITE))} AA</span></div></div>`
+  }
+  return head(SUB, `<div class="seg sm"><span class="on">Light</span><span>Dark</span></div>`) + `<div class="m3" style="position:relative">
+    <div class="card m3g" style="display:flex;flex-direction:column;gap:12px">${grp('Text', 'on white', ['text.primary', 'text.secondary', 'text.tertiary', 'text.link', 'text.success', 'text.warning', 'text.error'], 'text')}${grp('Border', 'vs white · 3:1 for UI', ['border.subtle', 'border.default', 'border.strong'], 'line')}</div>
+    <div class="card m3g" style="display:flex;flex-direction:column;gap:12px">${grp('Background', '', ['background.canvas', 'background.subtle', 'background.brand', 'background.inverse'], 'bg')}${grp('Interactive', 'white text on it', ['interactive.primary', 'interactive.primary-hover', 'interactive.primary-active', 'interactive.secondary', 'focus.ring'], 'fill', 'interactive.primary')}</div>
+    ${pop()}
+  </div>
+  <div class="card" style="margin-top:12px;padding:10px 14px;display:grid;grid-template-columns:repeat(7,1fr);gap:12px;align-items:center">${F.map((f) => `<div><div style="font-size:11.5px;font-weight:550;margin-bottom:4px">${f.name}</div><div class="ramp" style="height:12px">${K.map((k) => `<i style="background:${f.c[k]}"></i>`).join('')}</div></div>`).join('')}</div>`
+}
+
+/* M4 spectrum table */
+R[4] = () => {
+  const sel = ['primary', '600'], hex = C(...sel)
+  return head(SUB) + `<div class="card m4"><div class="m4t">
+    <span style="border-bottom:1px solid var(--line)"></span>${F.map((f) => `<div class="hd"><b>${f.name}</b><small>${famTokens(f.id)} tokens · base ${f.base}</small></div>`).join('')}
+    ${K.map((k) => `<span class="rk">${k}</span>${F.map((f) => { const h = f.c[k]; return `<div class="c ${k === f.base ? 'b' : ''} ${f.id === sel[0] && k === sel[1] ? 'sel' : ''}" style="background:${h};color:${ink(h)}"><span class="mono" style="padding-left:${k === f.base ? 6 : 0}px">${h}</span>${cr(h, WHITE) >= 4.5 ? '<em>AA</em>' : ''}</div>` }).join('')}`).join('')}
+  </div>
+  <div class="m4f"><span class="s" style="background:${hex}"></span><b style="font-weight:600">Primary 600</b><span class="mono">${hex}</span><span class="muted">Base · white text ${r1(cr(hex, WHITE))} AA</span><span class="muted">Used by ${usedBy(LIGHT, ...sel).join(', ')}</span><span style="margin-left:auto;display:flex;gap:6px"><span class="muted" style="align-self:center">AA = safe as text on white · bar = base</span><span class="btn sm">${ico('pen', 13)}Edit</span></span></div></div>`
+}
+
+/* M5 contrast matrix */
+R[5] = () => {
+  const f = fam('primary')
+  const BG = [['White', WHITE], ['Canvas', CANVAS], ['Neutral 100', C('neutral', '100')], ['Neutral 900', C('neutral', '900')], ['Dark canvas', DARKBG], ['Black', '#000000']]
+  const used = { '700|White': 'text.link', '600|White': 'interactive.primary (white text)', '300|Dark canvas': 'text.link · dark', '400|Dark canvas': 'interactive.primary · dark' }
+  return head(SUB) + `<div class="ftabs">${F.map((x) => `<span class="${x.id === f.id ? 'on' : ''}"><i style="background:${x.c[x.base]}"></i>${x.name}</span>`).join('')}</div>
+  <div class="m5"><div class="card m5m">
+    <div class="hd" style="font-weight:600;color:var(--ink)">Shade</div>${BG.map(([n, b]) => `<div class="hd" style="border-left:1px solid var(--line)"><i style="background:${b}"></i>${n}</div>`).join('')}
+    ${K.map((k) => { const h = f.c[k]; return `<div class="rh"><i style="background:${h}"></i>${k}${k === f.base ? ' <span class="g no">Base</span>' : ''}</div>${BG.map(([n, b]) => { const r = cr(h, b); return `<div class="cl ${used[k + '|' + n] ? 'used' : ''}"><span class="aa" style="background:${b};color:${h};box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)">Aa</span>${r1(r)}<span class="gl">${r >= 3 ? gchip(r) : ''}</span></div>` }).join('')}` }).join('')}
+  </div>
+  <div class="card m5s"><h4>Pairs your themes use</h4>${Object.entries(used).map(([key, t]) => { const [k, n] = key.split('|'); const r = cr(f.c[k], BG.find((b) => b[0] === n)[1]); return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><span class="mono" style="color:var(--ink)">${t}</span><br><span class="muted">${k} on ${n.toLowerCase()}</span></span>${gchip(r)}</div>` }).join('<div class="hr"></div>')}
+    <div class="hr"></div><h4>Key</h4><div class="lg"><i style="background:var(--green50);box-shadow:inset 0 0 0 1px var(--green)"></i>AA / AAA: body text</div><div class="lg"><i style="background:var(--amber50);box-shadow:inset 0 0 0 1px var(--amber)"></i>Large: 18px+ text and icons</div><div class="lg"><i style="background:var(--a50);box-shadow:inset 0 0 0 2px var(--a500)"></i>Pair used by a token</div></div></div>`
+}
+
+/* M6 curve tuner */
+R[6] = () => {
+  const f = fam('primary'), lc = K.map((k) => oklch(f.c[k]))
+  const W = 700, H = 280, x = (i) => 30 + i * ((W - 60) / 10)
+  const yL = (L) => 20 + (1 - L) * (H - 50), yC = (c) => 20 + (1 - c / 0.3) * (H - 50)
+  const path = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
+  const Lp = lc.map((v, i) => [x(i), yL(v[0])]), Cp = lc.map((v, i) => [x(i), yC(v[1])])
+  const ideal = K.map((_, i) => [x(i), yL(0.97 - i * (0.97 - 0.2) / 10)])
+  const bi = K.indexOf(f.base)
+  const svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    ${[0, 0.25, 0.5, 0.75, 1].map((t) => `<line x1="30" x2="${W - 30}" y1="${yL(t)}" y2="${yL(t)}" stroke="#ececee"/><text x="0" y="${yL(t) + 4}" font-size="10" fill="#a0a0a8">${t * 100}%</text>`).join('')}
+    ${K.map((k, i) => `<text x="${x(i)}" y="${H - 6}" font-size="10.5" fill="#66666e" text-anchor="middle">${k}</text>`).join('')}
+    <path d="${path(ideal)}" fill="none" stroke="#b3b3f4" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${path(Lp)}" fill="none" stroke="#111113" stroke-width="2"/>
+    <path d="${path(Cp)}" fill="none" stroke="${f.c['600']}" stroke-width="2"/>
+    ${Lp.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === bi ? 7 : 4.5}" fill="${f.c[K[i]]}" stroke="#111113" stroke-width="${i === bi ? 2.5 : 1.5}"/>`).join('')}
+    ${Cp.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff" stroke="${f.c['600']}" stroke-width="1.5"/>`).join('')}
+    <text x="${x(bi) + 12}" y="${Lp[bi][1] - 10}" font-size="11" font-weight="600" fill="#111113">Base · pinned</text>
+  </svg>`
+  const sl = (n, v, p) => `<div class="sl"><div class="t"><span>${n}</span><b>${v}</b></div><div class="tr"><u style="width:${p}%"></u><s style="left:${p}%"></s></div></div>`
+  return head(SUB) + `<div class="ftabs">${F.map((x2) => `<span class="${x2.id === f.id ? 'on' : ''}"><i style="background:${x2.c[x2.base]}"></i>${x2.name}</span>`).join('')}</div>
+  <div class="m6"><div class="card m6c">
+    <div style="display:flex;gap:16px;font-size:12px;color:var(--ink2);align-items:center"><b style="font-weight:600;color:var(--ink);font-size:13px">Primary ramp</b><span class="lg"><i style="background:#111113;height:2px;width:14px"></i>Lightness</span><span class="lg"><i style="background:${f.c['600']};height:2px;width:14px"></i>Chroma</span><span class="lg"><i style="border-top:1.5px dashed #b3b3f4;height:0;width:14px"></i>Even steps</span><span style="margin-left:auto" class="muted">Drag a point to reshape · base stays fixed</span></div>
+    ${svg}
+    <div class="m6r">${K.map((k) => `<i class="${k === f.base ? 'b' : ''}" style="background:${f.c[k]};color:${ink(f.c[k])}">${k}</i>`).join('')}</div>
+  </div>
+  <div class="card m6p">
+    <div><span class="lbl">Base colour</span><div class="inp" style="height:34px"><span class="sw" style="background:${f.c[f.base]};width:18px;height:18px"></span><span class="mono" style="font-size:12.5px">${f.c[f.base]}</span><span class="muted" style="margin-left:auto">600</span></div></div>
+    ${sl('Hue', `${lc[bi][2].toFixed(0)}°`, 72)}${sl('Peak chroma', lc[bi][1].toFixed(3), 66)}${sl('Lightest (50)', `${(lc[0][0] * 100).toFixed(0)}%`, 90)}${sl('Darkest (950)', `${(lc[10][0] * 100).toFixed(0)}%`, 18)}
+    <div class="hr"></div>
+    <div style="font-size:12.5px;color:var(--ink2);display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between">Text on white<b style="font-weight:550;color:var(--ink)">AA from 600</b></span><span style="display:flex;justify-content:space-between">Text on dark<b style="font-weight:550;color:var(--ink)">AA up to 400</b></span></div>
+    <div style="display:flex;gap:6px;margin-top:auto"><span class="btn sm ghost">${ico('undo', 13)}Reset</span><span class="btn sm pri" style="flex:1">Apply to 11 shades</span></div>
+  </div></div>`
+}
+
+/* M7 text swatches */
+R[7] = () => head(SUB, `<div class="seg sm"><span class="on">On white</span><span>On dark</span></div>`) + `<div class="card m7">
+  <div class="m7h"><span></span>${K.map((k) => `<span>${k}</span>`).join('')}<span></span></div>
+  ${F.map((f) => `<div class="m7r"><div style="display:flex;flex-direction:column"><span class="fam-n">${f.name}</span><span class="role">${famTokens(f.id)} tokens</span></div>
+    ${K.map((k) => { const h = f.c[k], r = cr(h, WHITE); return `<div class="sw ${k === f.base ? 'b' : ''} ${r < 3 ? 'fail' : ''}" style="background:linear-gradient(#fff 0 58%, ${h} 58%)"><b style="color:${h}">Aa</b><small style="color:${ink(h)}"><span>${r1(r)}</span><span>${r >= 4.5 ? grade(r) : r >= 3 ? 'L' : ''}</span></small></div>` }).join('')}
+    <span class="btn icon ghost">${ico('more', 15)}</span></div>`).join('')}
+  <div style="display:flex;gap:16px;padding:8px 14px 4px;font-size:11.5px;color:var(--ink3);border-top:1px solid var(--line)"><span>Top: the shade as text on white, with its ratio · bottom: the shade as a fill</span><span>Faded sample: below 3:1, not for text</span><span>L = large text only</span></div></div>`
+
+/* M8 role groups */
+R[8] = () => {
+  const big = (f) => `<div class="card m8f"><div class="top2"><span style="display:flex;gap:10px;align-items:center">${famHead(f)}</span><span class="muted">${famTokens(f.id)} tokens</span></div>
+    <div class="ramp">${K.map((k) => `<i class="${k === f.base ? 'b' : ''}" style="background:${f.c[k]}"></i>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(11,1fr);gap:2px;font-size:10px;color:var(--ink4);text-align:center;margin-top:4px">${K.map((k) => `<span>${k}</span>`).join('')}</div></div>`
+  const n = fam('neutral')
+  const surf = [['Canvas', n.c['50'], '#111113', ''], ['Surface', '#ffffff', '#111113', ''], ['Border', '#ffffff', n.c['600'], `box-shadow:inset 0 0 0 1.5px ${n.c['300']}`], ['Text', '#ffffff', n.c['900'], '']]
+  const status = F.filter((f) => f.role === 'Status').map((f) => {
+    const msg = { success: 'Changes saved', warning: 'Trial ends in 3 days', error: 'Payment failed', info: 'New version available' }[f.id]
+    return `<div class="card m8f"><div class="top2"><span class="fam-n">${f.name}</span><span class="hexs mono"><i style="background:${f.c[f.base]}"></i>${f.c[f.base]}</span></div>
+      <div class="ramp">${K.map((k) => `<i class="${k === f.base ? 'b' : ''}" style="background:${f.c[k]}"></i>`).join('')}</div>
+      <div class="alert" style="background:${f.c['50']};border-color:${f.c['200']};color:${f.c['700']}"><b>${msg}</b></div>
+      <div class="muted" style="margin-top:6px;font-size:11px">50 fill · 200 border · 700 text ${gchip(cr(f.c['700'], f.c['50']))}</div></div>`
+  }).join('')
+  return head(SUB) + `<div class="m8">
+    <div><h3>Brand <span>Your identity: buttons, links, focus, selection</span></h3><div class="m8b">${big(fam('primary'))}${big(fam('secondary'))}</div></div>
+    <div><h3>Neutral <span>Text, surfaces and borders: ${famTokens('neutral')} tokens</span></h3><div class="card m8n">
+      <div><div class="top2" style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${famHead(n)}</div><div class="ramp" style="height:44px;border-radius:8px;gap:2px">${K.map((k) => `<i style="background:${n.c[k]};border-radius:4px;${k === n.base ? 'box-shadow:0 0 0 2px #fff,0 0 0 3.5px #111113' : ''}"></i>`).join('')}</div></div>
+      <div class="surf">${surf.map(([l, bg, fg, ex]) => `<div style="background:${bg};color:${fg};${ex}"><span style="color:${n.c['500']}">${l}</span><b style="font-size:15px;font-weight:600">${l === 'Text' ? 'Aa' : ''}</b></div>`).join('')}</div>
+    </div></div>
+    <div><h3>Status <span>Feedback and alerts</span></h3><div class="m8s">${status}</div></div>
+  </div>`
+}
+
+/* M9 light & dark map */
+R[9] = () => {
+  const block = (f) => {
+    const col = (map, k, cls) => usedBy(map, f.id, k).map((t) => `<span class="tok ${cls}" title="${t}">${t.replace(/^(interactive|background|text|border)\./, '')}</span>`).join('')
+    return `<div class="card m9c"><div class="m2h" style="margin-bottom:12px">${famHead(f, `<span class="sp" style="flex:1"></span><span class="muted">${(n => n ? `${n} of 11 shades unused` : 'All 11 shades in use')(K.filter((k) => !usedBy(LIGHT, f.id, k).length && !usedBy(DARK, f.id, k).length).length)}</span>`)}</div>
+      <div class="m9g"><span class="lab">Light</span>${K.map((k) => `<div class="col">${col(LIGHT, k, '')}</div>`).join('')}
+        <span></span>${K.map((k) => `<div class="sw ${k === f.base ? 'b' : ''} ${!usedBy(LIGHT, f.id, k).length && !usedBy(DARK, f.id, k).length ? 'un' : ''}" style="background:${f.c[k]};color:${ink(f.c[k])}">${k}</div>`).join('')}
+        <span class="lab">Dark</span>${K.map((k) => `<div class="col dn">${col(DARK, k, 'd')}</div>`).join('')}
+      </div></div>`
+  }
+  return head(SUB) + `<div class="m9">${block(fam('primary'))}${block(fam('neutral'))}</div>`
+}
+
+/* M10 health first */
+R[10] = () => {
+  const issues = []
+  for (const [t, [f, k]] of Object.entries(LIGHT)) {
+    if (!t.startsWith('text.') || t === 'text.disabled' || t === 'text.inverse') continue
+    const r = cr(C(f, k), WHITE)
+    if (r < 4.5) {
+      const fix = K.slice(K.indexOf(k)).find((s) => cr(C(f, s), WHITE) >= 4.5)
+      issues.push(`<div class="row"><span style="color:var(--amber)">${ico('warn', 16)}</span><div><b style="font-weight:600">${t} reads ${r1(r)}:1 on white</b><p>Uses <span class="pair"><i style="background:${C(f, k)}"></i>${fam(f).name} ${k}</span>. Body text needs 4.5:1; ${fam(f).name} ${fix} gives ${r1(cr(C(f, fix), WHITE))}:1.</p></div><span class="btn sm">Use ${fam(f).name} ${fix}</span></div>`)
+    }
+  }
+  const nL = K.map((k) => oklch(C('neutral', k))[0]), gaps = nL.slice(1).map((v, i) => nL[i] - v), gi = gaps.indexOf(Math.max(...gaps))
+  issues.push(`<div class="row"><span style="color:var(--amber)">${ico('warn', 16)}</span><div><b style="font-weight:600">Neutral jumps ${(gaps[gi] * 100).toFixed(0)}% in lightness from ${K[gi]} to ${K[gi + 1]}</b><p>Other steps average ${(gaps.reduce((a, b) => a + b, 0) / 10 * 100).toFixed(0)}%. Borders and disabled text land on either side of the gap.</p></div><span class="btn sm">${ico('wand', 13)}Even out steps</span></div>`)
+  const un = K.filter((k) => !usedBy(LIGHT, 'secondary', k).length && !usedBy(DARK, 'secondary', k).length)
+  const info = `<div class="row"><span style="color:var(--ink3)">${ico('info', 16)}</span><div><b style="font-weight:600">Secondary is barely used: ${11 - un.length} of 11 shades, and nothing in the dark theme</b><p>Unused: ${un.join(', ')}. Fine for a ramp, but dark mode falls back to Primary for accents.</p></div><span class="btn sm ghost">Show</span></div>`
+  const nIssues = issues.length
+  const famStatus = (f) => { const n2 = (f.id === 'warning' ? 1 : 0) + (f.id === 'neutral' ? 1 : 0); return n2 ? `<span class="g mid">${n2} issue</span>` : '<span class="g ok">OK</span>' }
+  return head(SUB) + `<div class="m10"><div class="card"><b>${F.length}</b><span>families, ${F.length * 11} shades</span></div><div class="card"><b>${TOTAL_TOKENS}</b><span>tokens use them in the light theme</span></div><div class="card" style="border-color:#fedf89;background:var(--amber50)"><b style="color:var(--amber)">${nIssues}</b><span>things to fix</span></div></div>
+    <div class="card iss">${issues.join('')}${info}</div>
+    <div class="card fl">${F.map((f) => `<div class="row2"><span style="color:var(--ink3)">${ico('cr', 14)}</span><span class="fam-n">${f.name}</span><div class="ramp">${K.map((k) => `<i style="background:${f.c[k]}"></i>`).join('')}</div><span>${famStatus(f)}</span><span class="btn icon ghost">${ico('more', 15)}</span></div>`).join('')}</div>`
+}
+
+document.querySelectorAll('.page[data-m]').forEach((p) => { p.innerHTML = R[p.dataset.m]() })
+// #only-m2 shows one model's frame at full size, for screenshots
+const only = location.hash.match(/^#only-(m\d+)$/)
+if (only) { const app = document.querySelector(`#${only[1]} .app`); document.querySelector('.doc').replaceWith(app); document.body.style.background = '#fafafa' }
+const fit = () => document.querySelectorAll('.fit').forEach((f) => { f.firstElementChild.style.zoom = f.clientWidth / 1280 })
+addEventListener('resize', fit); fit()
+</script>
+</body>
+</html>

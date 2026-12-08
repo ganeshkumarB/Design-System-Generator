@@ -2,7 +2,7 @@
  * Pure helpers for the Colour Studio. Every function returns a new DesignSystem
  * (or data) and never mutates, so they can be passed straight to `updateActive`.
  */
-import type { ColorFamily, ColorScale, DesignSystem } from '../../types/designSystem'
+import { SHADE_KEYS, type ColorFamily, type ColorScale, type DesignSystem, type ShadeKey } from '../../types/designSystem'
 import { adjustChroma, generateNeutralScale, generateScale, hexToOklch, rotateHue, withLightness } from '../../engine/color'
 import { parseReference } from '../../engine/resolve'
 import { slugify } from '../../utils/id'
@@ -86,4 +86,10 @@ export function uniqueFamilyId(ds: DesignSystem, name: string): string {
 
 export const ROLE_LABEL: Record<ColorFamily['role'], string> = {
   primary: 'Primary', secondary: 'Secondary', neutral: 'Neutral', success: 'Success', warning: 'Warning', error: 'Error', info: 'Info', custom: 'Custom',
+}
+
+/** The shade whose value is the family's base, if the base is one of its eleven shades */
+export function baseShade(family: ColorFamily): ShadeKey | null {
+  const base = family.base.toLowerCase()
+  return SHADE_KEYS.find((k) => family.scale[k].toLowerCase() === base) ?? null
 }
