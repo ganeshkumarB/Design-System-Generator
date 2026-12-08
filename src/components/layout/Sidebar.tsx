@@ -18,7 +18,7 @@ const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-accent-500 fo
 /** Name shown beside an icon-only control on hover and keyboard focus, unlike a title attribute */
 function Tip({ children }: { children: ReactNode }) {
   return (
-    <span role="presentation" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-medium text-white shadow-pop group-hover/link:block group-focus-visible/link:block">
+    <span role="presentation" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[8px] bg-ink px-2.5 py-1.5 text-[12px] font-medium text-on-ink shadow-pop group-hover/link:block group-focus-visible/link:block">
       {children}
     </span>
   )
@@ -51,7 +51,7 @@ function IconLink({ item, current, labelled, onNavigate }: { item: NavItem; curr
         current ? 'bg-accent-50 font-medium text-accent-800' : 'text-ink-2 hover:bg-slate-200/50 hover:text-ink',
       )}
     >
-      <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0', current ? 'text-accent-600' : 'text-ink-3 group-hover/link:text-ink-2')} />
+      <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0', current ? 'text-accent-600 dark:text-accent-500' : 'text-ink-3 group-hover/link:text-ink-2')} />
       {labelled ? <span className="min-w-0 flex-1 truncate">{item.label}</span> : <Tip>{item.label}</Tip>}
     </Link>
   )

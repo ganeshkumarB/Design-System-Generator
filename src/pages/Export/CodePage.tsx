@@ -38,9 +38,9 @@ function CodeContent({ ds }: { ds: DesignSystem }) {
         <ul className="flex flex-col gap-px rounded-card border border-line bg-surface p-1.5">
           {files.map((f) => (
             <li key={f.id}>
-              <button type="button" aria-current={f.id === file.id ? 'true' : undefined} onClick={() => setFileId(f.id)} className={cx('flex w-full flex-col items-start rounded-[8px] px-2.5 py-1.5 text-left transition-colors', f.id === file.id ? 'bg-ink text-white' : 'text-ink-2 hover:bg-slate-100 hover:text-ink')}>
+              <button type="button" aria-current={f.id === file.id ? 'true' : undefined} onClick={() => setFileId(f.id)} className={cx('flex w-full flex-col items-start rounded-[8px] px-2.5 py-1.5 text-left transition-colors', f.id === file.id ? 'bg-ink text-on-ink' : 'text-ink-2 hover:bg-slate-100 hover:text-ink')}>
                 <span className="font-mono text-[12px]">{f.filename}</span>
-                <span className={cx('text-[11px]', f.id === file.id ? 'text-white/70' : 'text-ink-4')}>{f.title}</span>
+                <span className={cx('text-[11px]', f.id === file.id ? 'text-on-ink/70' : 'text-ink-4')}>{f.title}</span>
               </button>
             </li>
           ))}

@@ -61,7 +61,7 @@ export function CodeBlock({ code, language, filename, mime, maxHeight = 520, cla
           {filename && <DownloadButton filename={filename} content={code} mime={mime} size="xs" />}
         </div>
       </div>
-      <pre className="scrollbar-thin overflow-auto bg-navy-950 p-4 font-mono text-[12px] leading-[1.6] text-slate-200" style={{ maxHeight }} tabIndex={0}>
+      <pre className="scrollbar-thin overflow-auto bg-navy-950 p-4 font-mono text-[12px] leading-[1.6] text-[#e2e8f0]" style={{ maxHeight }} tabIndex={0}>
         <code>{rendered}</code>
       </pre>
     </div>

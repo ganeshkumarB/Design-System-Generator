@@ -40,8 +40,8 @@ function CssContent({ ds }: { ds: DesignSystem }) {
         {TOKEN_CATEGORIES.filter((c) => (counts.get(c) ?? 0) > 0).map((c) => {
           const on = selected.has(c)
           return (
-            <button key={c} type="button" aria-pressed={on} onClick={() => toggle(c)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium transition-colors', on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink-2 hover:border-line-strong')}>
-              {c}<span className={cx('tabular', on ? 'text-white/70' : 'text-ink-4')}>{counts.get(c)}</span>
+            <button key={c} type="button" aria-pressed={on} onClick={() => toggle(c)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium transition-colors', on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong')}>
+              {c}<span className={cx('tabular', on ? 'text-on-ink/70' : 'text-ink-4')}>{counts.get(c)}</span>
             </button>
           )
         })}

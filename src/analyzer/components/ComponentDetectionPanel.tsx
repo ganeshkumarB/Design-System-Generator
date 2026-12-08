@@ -28,8 +28,8 @@ export function ComponentDetectionPanel({ result, thumbnailUrl, edits, onEdits }
             </svg>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={() => setFilter('all')} className={cx('rounded-full border px-2.5 py-0.5 text-[12px]', filter === 'all' ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink-2')}>All {regions.length}</button>
-            {counts.map(([k, n]) => <button key={k} type="button" onClick={() => setFilter(k)} className={cx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px]', filter === k ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink-2')}><span className="h-2 w-2 rounded-full" style={{ background: KIND_COLOR[k] }} aria-hidden />{k} {n}</button>)}
+            <button type="button" onClick={() => setFilter('all')} className={cx('rounded-full border px-2.5 py-0.5 text-[12px]', filter === 'all' ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink-2')}>All {regions.length}</button>
+            {counts.map(([k, n]) => <button key={k} type="button" onClick={() => setFilter(k)} className={cx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px]', filter === k ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink-2')}><span className="h-2 w-2 rounded-full" style={{ background: KIND_COLOR[k] }} aria-hidden />{k} {n}</button>)}
           </div>
           {result.components.regions.some((r) => r.imageIndex > 0) && <p className="mt-2 text-[11.5px] text-ink-4">The overlay shows the first screenshot; the list includes regions from every screenshot.</p>}
         </Card>

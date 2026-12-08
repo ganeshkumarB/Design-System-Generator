@@ -110,6 +110,18 @@ describe('preferences', () => {
     expect(p.workspace.recentCount).toBe(6)
   })
 
+  it('keeps a valid app appearance and resolves an explicit choice', async () => {
+    installStorage()
+    const { prefs } = await load()
+    expect(prefs.normalizePrefs({ general: { appearance: 'dim' } }).general.appearance).toBe('system')
+    expect(prefs.normalizePrefs({ general: { appearance: 'dark' } }).general.appearance).toBe('dark')
+    prefs.prefsStore.update('general', { appearance: 'dark' })
+    expect(prefs.resolvedAppearance()).toBe('dark')
+    prefs.prefsStore.update('general', { appearance: 'light' })
+    expect(prefs.resolvedAppearance()).toBe('light')
+    expect(prefs.resolvedAppearance(prefs.normalizePrefs({}))).toBe('light') // system, and no matchMedia here
+  })
+
   it('persists updates and pushes export settings into the engine', async () => {
     const { data } = installStorage()
     const { prefs, exportConfig } = await load()

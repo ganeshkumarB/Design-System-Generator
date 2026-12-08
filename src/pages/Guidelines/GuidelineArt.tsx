@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Check, FileCode2, X } from 'lucide-react'
 import { SHADE_KEYS, type ColorFamily, type DesignSystem } from '../../types/designSystem'
 import { semanticColor } from '../../engine/resolve'
@@ -21,8 +21,8 @@ const radiusOf = (ds: DesignSystem, id: string, fallback = 8) => ds.radius.find(
 const sizeOf = (ds: DesignSystem, id: string, fallback: number) => ds.sizing.find((s) => s.id === id)?.value ?? fallback
 const clampRadius = (v: number, max = 20) => (v >= 9999 ? 999 : Math.min(v, max))
 
-function Panel({ children, className, decorative = true }: { children: ReactNode; className?: string; decorative?: boolean }) {
-  return <div aria-hidden={decorative || undefined} className={cx('rounded-[10px] bg-surface-2 p-4 sm:p-5', className)}>{children}</div>
+function Panel({ children, className, decorative = true, style }: { children: ReactNode; className?: string; decorative?: boolean; style?: CSSProperties }) {
+  return <div aria-hidden={decorative || undefined} className={cx('rounded-[10px] bg-surface-2 p-4 sm:p-5', className)} style={style}>{children}</div>
 }
 
 function Label({ children }: { children: ReactNode }) {
@@ -209,7 +209,7 @@ export function ComponentsArt({ ds }: { ds: DesignSystem }) {
   const { t, radius, height, font } = useLook(ds)
   const control = { height, borderRadius: radius, fontFamily: font, fontSize: 13 }
   return (
-    <Panel className="flex flex-wrap items-center gap-3">
+    <Panel className="flex flex-wrap items-center gap-3" style={{ background: t('background.canvas') }}>
       <span className="inline-flex items-center px-4 font-medium" style={{ ...control, background: t('interactive.primary'), color: t('text.on-primary') }}>Save changes</span>
       <span className="inline-flex items-center border px-4 font-medium" style={{ ...control, background: t('surface.default'), borderColor: t('border.default'), color: t('text.primary') }}>Cancel</span>
       <span className="inline-flex w-44 items-center border px-3" style={{ ...control, background: t('surface.default'), borderColor: t('border.default'), color: t('text.tertiary') }}>Search accounts</span>
@@ -228,9 +228,9 @@ export function VariantsArt({ ds }: { ds: DesignSystem }) {
   const base = { borderRadius: radius, fontFamily: font, fontSize: 13 }
   const sizes = [['control-sm', 30], ['control-md', 36], ['control-lg', 44]] as const
   return (
-    <Panel className="flex flex-col gap-5">
+    <Panel className="flex flex-col gap-5" style={{ background: t('background.canvas') }}>
       <div className="flex flex-col gap-2.5">
-        <Label>Variants</Label>
+        <span className="text-[11.5px] font-medium" style={{ color: t('text.secondary') }}>Variants</span>
         <span className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex h-9 items-center px-4 font-medium" style={{ ...base, background: t('interactive.primary'), color: t('text.on-primary') }}>Primary</span>
           <span className="inline-flex h-9 items-center border px-4 font-medium" style={{ ...base, background: t('surface.default'), borderColor: t('border.default'), color: t('text.primary') }}>Secondary</span>
@@ -239,7 +239,7 @@ export function VariantsArt({ ds }: { ds: DesignSystem }) {
         </span>
       </div>
       <div className="flex flex-col gap-2.5">
-        <Label>Sizes</Label>
+        <span className="text-[11.5px] font-medium" style={{ color: t('text.secondary') }}>Sizes</span>
         <span className="flex flex-wrap items-end gap-2.5">
           {sizes.map(([id, fb], i) => (
             <span key={id} className="inline-flex items-center px-4 font-medium" style={{ ...base, height: sizeOf(ds, id, fb), fontSize: 12 + i, background: t('interactive.primary'), color: t('text.on-primary') }}>{['Small', 'Medium', 'Large'][i]}</span>
@@ -347,7 +347,7 @@ export function DeveloperArt({ ds }: { ds: DesignSystem }) {
           <span key={k} className="flex min-w-0 items-center gap-1.5 pl-4">
             <span className="truncate text-sky-300">{k}<span className="text-slate-500">:</span></span>
             {swatch && <span className="h-2.5 w-2.5 shrink-0 rounded-[2px] ring-1 ring-white/20" style={{ background: swatch }} />}
-            <span className="text-slate-100">{v}<span className="text-slate-500">;</span></span>
+            <span className="text-[#f1f5f9]">{v}<span className="text-slate-500">;</span></span>
           </span>
         ))}
         <span className="text-slate-500">{'}'}</span>

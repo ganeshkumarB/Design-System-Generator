@@ -31,7 +31,7 @@ const OPTIONS: StartOption[] = [
   },
   {
     id: 'scratch', title: 'Blank', desc: 'Neutral defaults to shape yourself',
-    art: <span className="h-14 w-14 rounded-[12px] border-[1.5px] border-dashed border-slate-300" />,
+    art: <span className="h-14 w-14 rounded-[12px] border-[1.5px] border-dashed border-slate-300 dark:border-line-strong" />,
   },
 ]
 

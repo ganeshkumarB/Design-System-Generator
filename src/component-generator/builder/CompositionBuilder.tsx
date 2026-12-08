@@ -19,10 +19,10 @@ function TreeRow({ node, depth, selectedId, onSelect, library }: { node: Compone
   const kids = node.children ?? []
   return (
     <li>
-      <button type="button" onClick={() => onSelect(node.id)} aria-current={active ? 'true' : undefined} className={cx('flex w-full items-center gap-1.5 rounded-[6px] py-1 pr-2 text-left text-[12.5px]', active ? 'bg-ink text-white' : 'text-ink-2 hover:bg-slate-100')} style={{ paddingLeft: 8 + depth * 14 }}>
+      <button type="button" onClick={() => onSelect(node.id)} aria-current={active ? 'true' : undefined} className={cx('flex w-full items-center gap-1.5 rounded-[6px] py-1 pr-2 text-left text-[12.5px]', active ? 'bg-ink text-on-ink' : 'text-ink-2 hover:bg-slate-100')} style={{ paddingLeft: 8 + depth * 14 }}>
         {kids.length > 0 ? <ChevronRight size={11} aria-hidden className="shrink-0 rotate-90 opacity-60" /> : <span className="inline-block w-[11px]" />}
         <span className="truncate">{node.name ?? node.kind}</span>
-        <span className={cx('ml-auto font-mono text-[10.5px]', active ? 'text-white/60' : 'text-ink-4')}>{node.kind === 'ref' ? `→ ${library.find((c) => c.id === node.refId)?.name ?? '?'}` : node.kind}</span>
+        <span className={cx('ml-auto font-mono text-[10.5px]', active ? 'text-on-ink/60' : 'text-ink-4')}>{node.kind === 'ref' ? `→ ${library.find((c) => c.id === node.refId)?.name ?? '?'}` : node.kind}</span>
       </button>
       {kids.length > 0 && <ul>{kids.map((c) => <TreeRow key={c.id} node={c} depth={depth + 1} selectedId={selectedId} onSelect={onSelect} library={library} />)}</ul>}
     </li>

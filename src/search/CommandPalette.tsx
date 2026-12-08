@@ -335,7 +335,7 @@ function PreviewPane({ item, favorite, onToggleFavorite, onOpen }: { item: Searc
       )}
       {fromCode && <p className="text-[11.5px] leading-[1.5] text-ink-3">Summary from source. Product components are not rendered because the app never runs scanned code.</p>}
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={onOpen} className="inline-flex h-8 items-center rounded-[10px] bg-ink px-3 text-[12.5px] font-medium text-white outline-none hover:bg-navy-950 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2">Open</button>
+        <button type="button" onClick={onOpen} className="inline-flex h-8 items-center rounded-[10px] bg-ink px-3 text-[12.5px] font-medium text-on-ink outline-none hover:bg-ink-hover focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2">Open</button>
         <button type="button" aria-pressed={favorite} onClick={onToggleFavorite} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3 text-[12.5px] font-medium text-ink outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2">
           <Star size={13} aria-hidden className={favorite ? 'fill-amber-400 text-amber-500' : 'text-ink-3'} />Favourite
         </button>

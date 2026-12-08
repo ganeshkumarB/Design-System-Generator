@@ -107,7 +107,7 @@ export function VariantEditor({ def, onChange, variantId, onSelectVariant, sizeI
 
       <section className="flex flex-col gap-2 border-t border-line pt-4">
         <h3 className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">Sizes <Button size="xs" variant="ghost" icon={<Plus size={12} />} onClick={() => { const next = addSize(def, `Size ${def.sizes.length + 1}`); onChange(next); onSelectSize(next.sizes[next.sizes.length - 1].id) }}>Add</Button></h3>
-        <div className="flex flex-wrap gap-1">{def.sizes.map((s) => <button key={s.id} type="button" onClick={() => onSelectSize(s.id)} className={cx('rounded-full border px-2.5 py-0.5 text-[12px]', s.id === size.id ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink-2')}>{s.name}</button>)}</div>
+        <div className="flex flex-wrap gap-1">{def.sizes.map((s) => <button key={s.id} type="button" onClick={() => onSelectSize(s.id)} className={cx('rounded-full border px-2.5 py-0.5 text-[12px]', s.id === size.id ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink-2')}>{s.name}</button>)}</div>
         <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2">
           <Field label="Size name" htmlFor="cg-size-name"><Input id="cg-size-name" inputSize="sm" value={size.name} onChange={(e) => onChange(renameSize(def, size.id, e.target.value))} /></Field>
           <Button size="sm" variant="ghost" disabled={size.id === def.defaultSizeId} onClick={() => onChange({ ...def, defaultSizeId: size.id })}>Default</Button>

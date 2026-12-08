@@ -33,9 +33,9 @@ export function SelectionStrip({ query, onQuery }: { query: string; onQuery: (q:
                   aria-pressed={on}
                   onClick={() => onQuery(on ? '' : c.q)}
                   title={`Show ${c.styles} ${c.styles === 1 ? 'style' : 'styles'} for ${c.name}`}
-                  className={cx('flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500', on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink')}
+                  className={cx('flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500', on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink')}
                 >
-                  {c.name}<span className={cx('tabular text-[11.5px]', on ? 'text-white/70' : 'text-ink-3')}>{c.styles}</span>
+                  {c.name}<span className={cx('tabular text-[11.5px]', on ? 'text-on-ink/70' : 'text-ink-3')}>{c.styles}</span>
                 </button>
               ) : (
                 <span title="No styles here yet; the library default is used" className="flex h-7 items-center rounded-[7px] border border-dashed border-line px-2.5 text-[12.5px] text-ink-3">

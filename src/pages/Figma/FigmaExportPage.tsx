@@ -31,7 +31,7 @@ export default function FigmaExportPage(_props: { onNavigate: (id: RouteId) => v
             {info.limitations.length > 0 && <ul className="mt-2 list-disc pl-4 text-[12px] leading-[1.5] text-amber-800">{info.limitations.map((l) => <li key={l}>{l}</li>)}</ul>}
           </Card>
           <Card title="Categories" description={`${opts.categories.length} of ${TOKEN_CATEGORIES.length}`}>
-            <div className="flex flex-wrap gap-1.5">{TOKEN_CATEGORIES.map((c) => <button key={c} type="button" aria-pressed={opts.categories.includes(c)} onClick={() => toggleCat(c)} className={cx('rounded-full border px-2.5 py-0.5 text-[12px]', opts.categories.includes(c) ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink-2')}>{c}</button>)}</div>
+            <div className="flex flex-wrap gap-1.5">{TOKEN_CATEGORIES.map((c) => <button key={c} type="button" aria-pressed={opts.categories.includes(c)} onClick={() => toggleCat(c)} className={cx('rounded-full border px-2.5 py-0.5 text-[12px]', opts.categories.includes(c) ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink-2')}>{c}</button>)}</div>
           </Card>
           <Card title="Themes" description="The base theme is always exported.">
             <ul className="flex flex-col gap-1.5">{active.themes.map((t) => <li key={t.id}><Switch checked={opts.themeIds.includes(t.id) || t.mode === 'light'} disabled={t.mode === 'light'} onChange={(v) => setOpts((o) => ({ ...o, themeIds: v ? [...o.themeIds, t.id] : o.themeIds.filter((x) => x !== t.id) }))} label={`${t.name} (${t.mode})`} /></li>)}</ul>

@@ -140,11 +140,11 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
                     aria-current={current === g.id ? 'true' : undefined}
                     className={cx(
                       'flex w-full items-center justify-between gap-2 rounded-full px-3 py-1.5 text-left text-[13px] transition-colors',
-                      current === g.id ? 'bg-ink font-medium text-white' : 'text-ink-2 hover:bg-slate-200/60 hover:text-ink',
+                      current === g.id ? 'bg-ink font-medium text-on-ink' : 'text-ink-2 hover:bg-slate-200/60 hover:text-ink',
                     )}
                   >
                     <span className="truncate">{g.title}</span>
-                    {g.edited && <span className={cx('shrink-0 rounded-full px-1.5 text-[10.5px] font-medium', current === g.id ? 'bg-white/15 text-white' : 'bg-accent-100 text-accent-700')}>edited</span>}
+                    {g.edited && <span className={cx('shrink-0 rounded-full px-1.5 text-[10.5px] font-medium', current === g.id ? 'bg-on-ink/15 text-on-ink' : 'bg-accent-100 text-accent-700')}>edited</span>}
                   </button>
                 </li>
               ))}

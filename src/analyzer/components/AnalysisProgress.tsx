@@ -21,7 +21,7 @@ export function AnalysisProgress({ progress }: { progress: Progress }) {
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
         {STAGES.map((s, i) => {
           const state = done || i < idx || (progress.stage === 'merge') ? 'done' : i === idx ? 'active' : 'todo'
-          return <li key={s.id} className={cx('inline-flex items-center gap-1', state === 'done' ? 'text-emerald-700' : state === 'active' ? 'font-medium text-ink' : 'text-ink-4')}>{state === 'done' ? <Check size={11} aria-hidden /> : <span className={cx('inline-block h-1.5 w-1.5 rounded-full', state === 'active' ? 'bg-accent-600' : 'bg-slate-300')} aria-hidden />}{s.label}</li>
+          return <li key={s.id} className={cx('inline-flex items-center gap-1', state === 'done' ? 'text-emerald-700' : state === 'active' ? 'font-medium text-ink' : 'text-ink-4')}>{state === 'done' ? <Check size={11} aria-hidden /> : <span className={cx('inline-block h-1.5 w-1.5 rounded-full', state === 'active' ? 'bg-accent-600' : 'bg-slate-300 dark:bg-slate-500')} aria-hidden />}{s.label}</li>
         })}
       </ol>
       <p className="mt-2 text-[11.5px] text-ink-4">Everything runs in this tab. No pixels leave your browser.</p>

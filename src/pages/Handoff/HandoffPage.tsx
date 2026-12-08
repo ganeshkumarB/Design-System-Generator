@@ -23,7 +23,7 @@ const KIND: Record<Kind, { label: string; chip: string }> = {
   tw: { label: 'TW', chip: 'bg-cyan-100 text-cyan-800' },
   json: { label: 'JSON', chip: 'bg-amber-100 text-amber-800' },
   js: { label: 'JS', chip: 'bg-yellow-100 text-yellow-800' },
-  md: { label: 'MD', chip: 'bg-slate-200 text-slate-700' },
+  md: { label: 'MD', chip: 'bg-slate-200 text-ink-2' },
   tsx: { label: 'TSX', chip: 'bg-violet-100 text-violet-800' },
 }
 
@@ -80,7 +80,7 @@ function Line({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         /^#[0-9a-f]{6}$/i.test(p) ? (
-          <span key={i} className="text-slate-100"><span className="mr-1 inline-block h-2.5 w-2.5 translate-y-[1px] rounded-[2px] ring-1 ring-white/25" style={{ background: p }} />{p}</span>
+          <span key={i} className="text-[#f1f5f9]"><span className="mr-1 inline-block h-2.5 w-2.5 translate-y-[1px] rounded-[2px] ring-1 ring-white/25" style={{ background: p }} />{p}</span>
         ) : /^--/.test(p) ? <span key={i} className="text-sky-300">{p}</span>
           : /^["']/.test(p) ? <span key={i} className="text-emerald-300">{p}</span>
             : <span key={i} className="text-slate-300">{p}</span>,

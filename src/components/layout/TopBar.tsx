@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Download, FileCode2, FileJson2, FileText, FolderOpen, Loader2, Menu as MenuIcon, Search, Settings, SlidersHorizontal, User } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Download, FileCode2, FileJson2, FileText, FolderOpen, Loader2, Menu as MenuIcon, Moon, Search, Settings, SlidersHorizontal, Sun, User } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { routeHref } from '../../hooks/useHashRoute'
 import { BrandMark } from './BrandMark'
@@ -12,7 +12,7 @@ import { useToast } from '../../hooks/useToast'
 import { useProfile } from '../../hooks/useProfile'
 import { formatRelative } from '../../utils/format'
 import { isArchived } from '../../workspace/projects'
-import { usePrefs, type DefaultExportFormat } from '../../workspace/prefs'
+import { prefsStore, resolvedAppearance, usePrefs, type DefaultExportFormat } from '../../workspace/prefs'
 import type { ExportArtifact } from '../../engine/exporters'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -132,6 +132,7 @@ export function TopBar({ onNavigate, mobile, onOpenDrawer, onOpenSystems, onOpen
             <Button {...props} size="sm" variant="secondary" icon={<Download size={14} />} iconRight={<ChevronDown size={13} className="hidden opacity-80 sm:block" />} aria-label="Export"><span className="hidden sm:inline">Export</span></Button>
           )}
         />
+        <ThemeToggle />
         <Menu
           label="Profile"
           width={220}
@@ -148,5 +149,16 @@ export function TopBar({ onNavigate, mobile, onOpenDrawer, onOpenSystems, onOpen
         />
       </div>
     </header>
+  )
+}
+
+/** Flips the app between light and dark. Choosing here sets an explicit preference; Settings can go back to following the system. */
+function ThemeToggle() {
+  const prefs = usePrefs()
+  const dark = resolvedAppearance(prefs) === 'dark'
+  return (
+    <IconButton size="md" label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => prefsStore.update('general', { appearance: dark ? 'light' : 'dark' })}>
+      {dark ? <Sun size={16} /> : <Moon size={16} />}
+    </IconButton>
   )
 }

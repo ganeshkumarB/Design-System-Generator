@@ -12,7 +12,7 @@ const CLASS: Record<Kind, string> = {
   number: 'text-amber-300',
   keyword: 'text-violet-300',
   property: 'text-sky-300',
-  selector: 'text-amber-200',
+  selector: 'text-[#fee685]',
   tag: 'text-rose-300',
   attr: 'text-sky-300',
   punct: 'text-slate-400',

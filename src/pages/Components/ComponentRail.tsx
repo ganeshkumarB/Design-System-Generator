@@ -32,7 +32,7 @@ export function ComponentRail({ selected, onSelect, query, onQuery }: { selected
                       onClick={() => onSelect(c.id)}
                       className={cx(
                         'flex h-8 w-full items-center rounded-full px-3 text-left text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1',
-                        current ? 'bg-ink font-medium text-white' : 'text-ink-2 hover:bg-slate-200/60 hover:text-ink',
+                        current ? 'bg-ink font-medium text-on-ink' : 'text-ink-2 hover:bg-slate-200/60 hover:text-ink',
                       )}
                     >
                       <span className="truncate">{c.name}</span>

@@ -51,7 +51,7 @@ export function HomeHero({ name, summary, onPrompt }: {
           />
           <button
             type="submit"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[11px] bg-ink px-4 text-[13.5px] font-semibold text-white outline-none hover:bg-ink-2 focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[11px] bg-ink px-4 text-[13.5px] font-semibold text-on-ink outline-none hover:bg-ink-2 focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2"
           >
             <ArrowUp size={15} aria-hidden />
             Generate

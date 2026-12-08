@@ -95,7 +95,7 @@ export function StorageCard({ rows, onRefresh }: { rows: UsageRow[]; onRefresh: 
 
       <div className="mt-4">
         <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-          <div className={cx('h-full rounded-full', nearlyFull ? 'bg-red-600' : 'bg-navy-700')} style={{ width: `${Math.min(100, share)}%` }} />
+          <div className={cx('h-full rounded-full', nearlyFull ? 'bg-red-600' : 'bg-navy-700 dark:bg-ink-2')} style={{ width: `${Math.min(100, share)}%` }} />
         </div>
         <p className="tabular mt-2 text-[12.5px] text-ink">{formatBytes(total)} of about 5 MB ({shareLabel})</p>
         {nearlyFull && (

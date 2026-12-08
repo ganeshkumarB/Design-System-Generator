@@ -7,9 +7,9 @@ import { cx } from '../../utils/format'
 
 function Row({ label, hint, onClick, active, composition }: { label: string; hint?: string; onClick: () => void; active?: boolean; composition?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-current={active ? 'true' : undefined} className={cx('flex w-full flex-col items-start rounded-[8px] px-2.5 py-1.5 text-left transition-colors', active ? 'bg-ink text-white' : 'hover:bg-slate-100')}>
-      <span className={cx('flex items-center gap-1.5 text-[12.5px] font-medium', active ? 'text-white' : 'text-ink')}>{label}{composition && <Sparkles size={10} aria-hidden className={active ? 'text-accent-300' : 'text-accent-600'} />}</span>
-      {hint && <span className={cx('truncate text-[11px]', active ? 'text-white/70' : 'text-ink-4')}>{hint}</span>}
+    <button type="button" onClick={onClick} aria-current={active ? 'true' : undefined} className={cx('flex w-full flex-col items-start rounded-[8px] px-2.5 py-1.5 text-left transition-colors', active ? 'bg-ink text-on-ink' : 'hover:bg-slate-100')}>
+      <span className={cx('flex items-center gap-1.5 text-[12.5px] font-medium', active ? 'text-on-ink' : 'text-ink')}>{label}{composition && <Sparkles size={10} aria-hidden className={active ? 'text-accent-300' : 'text-accent-600'} />}</span>
+      {hint && <span className={cx('truncate text-[11px]', active ? 'text-on-ink/70' : 'text-ink-4')}>{hint}</span>}
     </button>
   )
 }

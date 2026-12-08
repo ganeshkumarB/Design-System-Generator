@@ -65,6 +65,9 @@ export function GeneralSection() {
         <SettingRow id="set-landing" label="Start page" labelFor="set-landing" description="The page the app opens on.">
           <ChoiceSelect id="set-landing" value={prefs.general.landing} options={LANDING_OPTIONS} onChange={(landing) => save('general', { landing })} describedBy={descriptionId('set-landing')} />
         </SettingRow>
+        <SettingRow id="set-appearance" label="Appearance" description="Light or dark for this app. System follows your device. Previews of your design systems keep their own theme.">
+          <SegmentedControl ariaLabel="Appearance" value={prefs.general.appearance} onChange={(appearance) => save('general', { appearance })} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+        </SettingRow>
         <SettingRow id="set-default-theme" label="Theme for new systems" description="The theme newly created systems open in when both are generated.">
           <SegmentedControl ariaLabel="Theme for new systems" value={prefs.general.defaultTheme} onChange={(defaultTheme) => save('general', { defaultTheme })} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
         </SettingRow>

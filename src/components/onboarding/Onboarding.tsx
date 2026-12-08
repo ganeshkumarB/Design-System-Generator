@@ -48,12 +48,12 @@ function Choice({ selected, onSelect, title, hint, lead, name }: { selected: boo
   return (
     <label className={cx('flex cursor-pointer items-start gap-3 rounded-control border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-600', selected ? 'border-ink bg-slate-50' : 'border-line hover:border-line-strong')}>
       <input type="radio" name={name} checked={selected} onChange={onSelect} className="sr-only" />
-      {lead && <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', selected ? 'bg-ink text-white' : 'bg-slate-100 text-ink-2')}>{lead}</span>}
+      {lead && <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', selected ? 'bg-ink text-on-ink' : 'bg-slate-100 text-ink-2')}>{lead}</span>}
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-semibold leading-5 text-ink">{title}</span>
         {hint && <span className="block text-[12px] leading-[1.45] text-ink-3">{hint}</span>}
       </span>
-      <span aria-hidden className={cx('mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border', selected ? 'border-ink bg-ink text-white' : 'border-line-strong')}>{selected && <Check size={10} strokeWidth={3} />}</span>
+      <span aria-hidden className={cx('mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border', selected ? 'border-ink bg-ink text-on-ink' : 'border-line-strong')}>{selected && <Check size={10} strokeWidth={3} />}</span>
     </label>
   )
 }

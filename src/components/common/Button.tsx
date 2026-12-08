@@ -14,13 +14,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-white hover:bg-navy-800 active:bg-navy-700 disabled:bg-slate-300',
+  primary: 'bg-ink text-on-ink hover:bg-ink-hover active:bg-ink-active disabled:bg-slate-300 dark:disabled:bg-slate-200 dark:disabled:text-ink-4',
   /** The one call to action of a step, in the brand accent */
-  accent: 'bg-accent-600 text-white shadow-xs hover:bg-accent-700 active:bg-accent-800 disabled:bg-slate-300',
+  accent: 'bg-accent-600 text-white shadow-xs hover:bg-accent-700 active:bg-accent-800 disabled:bg-slate-300 dark:hover:bg-[#5050c8] dark:active:bg-[#4545b5] dark:disabled:bg-slate-200 dark:disabled:text-ink-4',
   secondary: 'bg-surface text-ink border border-line-strong shadow-xs hover:bg-surface-2 active:bg-slate-100 disabled:text-ink-4 disabled:bg-slate-50',
   subtle: 'bg-accent-50 text-accent-700 hover:bg-accent-100 active:bg-accent-200 disabled:text-ink-4 disabled:bg-slate-50',
   ghost: 'text-ink-2 hover:bg-slate-100 hover:text-ink active:bg-slate-200 disabled:text-ink-4 disabled:hover:bg-transparent',
-  danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 shadow-xs disabled:bg-red-300',
+  danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 shadow-xs disabled:bg-red-300 dark:bg-[#b91c1c] dark:hover:bg-[#a51d1d] dark:active:bg-[#911a1a] dark:disabled:bg-red-200 dark:disabled:text-ink-4',
 }
 const sizes: Record<ButtonSize, string> = {
   xs: 'h-7 px-2.5 text-[12px] gap-1.5 rounded-[7px]',
@@ -70,7 +70,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         'inline-flex shrink-0 items-center justify-center transition-colors duration-150 disabled:opacity-50',
         variant === 'ghost' && 'text-ink-3 hover:bg-slate-100 hover:text-ink',
         variant === 'secondary' && 'border border-line bg-surface text-ink-2 hover:bg-slate-50 hover:text-ink',
-        variant === 'primary' && 'bg-ink text-white hover:bg-navy-800',
+        variant === 'primary' && 'bg-ink text-on-ink hover:bg-ink-hover',
         iconSizes[size],
         className,
       )}

@@ -144,7 +144,7 @@ function DiffView({ before, after, label }: { before: string; after: string; lab
         {diff.hunks.map((h, n) => (
           <div key={n}>
             <div className="px-3 text-slate-500">@@ −{h.oldStart} +{h.newStart} @@</div>
-            {h.lines.map((l, k) => <div key={k} className={cx('whitespace-pre px-3', l.kind === 'add' ? 'bg-emerald-900/40 text-emerald-200' : l.kind === 'del' ? 'bg-rose-900/40 text-rose-200' : 'text-slate-300')}><span aria-hidden className="mr-2 select-none text-slate-500">{l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '}</span>{l.text || ' '}<span className="sr-only">{l.kind === 'add' ? ' (added)' : l.kind === 'del' ? ' (removed)' : ''}</span></div>)}
+            {h.lines.map((l, k) => <div key={k} className={cx('whitespace-pre px-3', l.kind === 'add' ? 'bg-[oklch(37.8%_0.077_168.94/0.4)] text-[oklch(90.5%_0.093_164.15)]' : l.kind === 'del' ? 'bg-[oklch(41%_0.159_10.272/0.4)] text-[oklch(89.2%_0.058_10.001)]' : 'text-slate-300')}><span aria-hidden className="mr-2 select-none text-slate-500">{l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '}</span>{l.text || ' '}<span className="sr-only">{l.kind === 'add' ? ' (added)' : l.kind === 'del' ? ' (removed)' : ''}</span></div>)}
           </div>
         ))}
       </pre>

@@ -121,7 +121,7 @@ export function Switch({ checked, onChange, label, description, id, disabled, cl
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cx('relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50', checked ? 'bg-accent-600' : 'bg-slate-300')}
+        className={cx('relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50', checked ? 'bg-accent-600' : 'bg-slate-300 dark:bg-slate-500')}
       >
         <span className={cx('absolute left-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform', checked && 'translate-x-4')} />
       </button>

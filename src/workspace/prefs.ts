@@ -19,6 +19,8 @@ export type ProjectSort = 'opened' | 'modified' | 'created' | 'name'
 export interface Prefs {
   general: {
     landing: LandingPage
+    /** Light or dark for this app's own interface; `system` follows the operating system */
+    appearance: 'system' | 'light' | 'dark'
     /** Theme a newly created system opens in */
     defaultTheme: 'light' | 'dark'
     density: 'comfortable' | 'compact'
@@ -52,7 +54,7 @@ export interface Prefs {
 }
 
 export const DEFAULT_PREFS: Prefs = {
-  general: { landing: 'home', defaultTheme: 'light', density: 'comfortable', motion: 'system' },
+  general: { landing: 'home', appearance: 'system', defaultTheme: 'light', density: 'comfortable', motion: 'system' },
   designSystem: { typography: 'neutral-sans', density: 'comfortable', radius: 'style', tokenCase: DEFAULT_EXPORT_CONFIG.jsonKeyCase, componentFileCase: DEFAULT_EXPORT_CONFIG.componentFileCase },
   export: { defaultFormat: 'bundle', utilityPrefix: DEFAULT_EXPORT_CONFIG.utilityPrefix, utilities: DEFAULT_EXPORT_CONFIG.utilities, jsonFormat: 'w3c', jsonIndent: DEFAULT_EXPORT_CONFIG.jsonIndent, filePrefix: DEFAULT_EXPORT_CONFIG.filePrefix, logExports: true },
   workspace: { view: 'grid', sort: 'opened', openView: 'overview', showRecent: true, recentCount: 4 },
@@ -63,7 +65,7 @@ type Section = keyof Prefs
 
 /** Allowed values for the settings that are choices; anything else falls back to the default */
 const CHOICES: { [S in Section]?: Partial<Record<keyof Prefs[S], readonly unknown[]>> } = {
-  general: { landing: ['home', 'generate', 'overview', 'last'], defaultTheme: ['light', 'dark'], density: ['comfortable', 'compact'], motion: ['system', 'reduce'] },
+  general: { landing: ['home', 'generate', 'overview', 'last'], appearance: ['system', 'light', 'dark'], defaultTheme: ['light', 'dark'], density: ['comfortable', 'compact'], motion: ['system', 'reduce'] },
   designSystem: {
     typography: ['neutral-sans', 'geometric-sans', 'humanist-sans', 'editorial-serif', 'technical-mono'],
     density: ['compact', 'comfortable', 'spacious'],
@@ -104,11 +106,26 @@ export function sanitizeClassPrefix(value: string): string {
 let prefs: Prefs = normalizePrefs(readJson<unknown>(PREFS_KEY, null))
 const listeners = new Set<() => void>()
 
+const darkQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+
+/** The theme the interface actually shows: an explicit choice, or the operating system's when set to `system` */
+export function resolvedAppearance(p: Prefs = prefs): 'light' | 'dark' {
+  if (p.general.appearance !== 'system') return p.general.appearance
+  return darkQuery?.matches ? 'dark' : 'light'
+}
+
 function applyDocument(p: Prefs) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   root.dataset.density = p.general.density
   root.dataset.motion = p.general.motion
+  const theme = resolvedAppearance(p)
+  if (root.dataset.theme && root.dataset.theme !== theme) {
+    // Switch every colour at once: without this, elements with colour transitions fade while the rest snap
+    root.dataset.themeSwitching = ''
+    requestAnimationFrame(() => requestAnimationFrame(() => { delete root.dataset.themeSwitching }))
+  }
+  root.dataset.theme = theme
 }
 
 function applyEngine(p: Prefs) {
@@ -125,6 +142,13 @@ function applyEngine(p: Prefs) {
 
 applyEngine(prefs)
 applyDocument(prefs)
+// Following the system: switch with it while the app is open
+darkQuery?.addEventListener?.('change', () => {
+  if (prefs.general.appearance !== 'system') return
+  prefs = { ...prefs } // a new snapshot, so components showing the current theme re-render
+  applyDocument(prefs)
+  listeners.forEach((l) => l())
+})
 
 export const prefsStore = {
   get: () => prefs,
