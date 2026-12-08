@@ -34,7 +34,7 @@ export function ColorsCard({ onNavigate }: { onNavigate: Nav }) {
         ))}
       </ul>
       <div className="mt-4 border-t border-line pt-3">
-        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Semantic · {activeTheme.name} theme</p>
+        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Purpose · {activeTheme.name} theme</p>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
           {SEMANTIC_SAMPLE.map((s) => {
             const value = semanticColor(active, s.name, activeTheme.id)

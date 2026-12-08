@@ -1,33 +1,43 @@
-import { memo, useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, Check, Moon, SearchX, Sun } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { ArrowLeft, Moon, SearchX, Sun } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
-import type { DesignSystem, Theme } from '../../types/designSystem'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { readQueryParamOnce } from '../../hooks/useQueryParam'
-import { Button, DsPreview, EmptyState, PageHeader, SearchInput, SegmentedControl, Tabs } from '../../components/common'
-import type { RenderContext } from '../../component-generator/types/component.types'
-import { GALLERY, GALLERY_CATEGORIES, galleryPreview, isGalleryCategory, searchGallery, type GalleryCategory, type GalleryItem } from '../../component-generator/gallery'
-import { ComponentRenderer } from '../../component-generator/render/ComponentRenderer'
+import { Button, EmptyState, PageHeader, SearchInput, SegmentedControl, Tabs } from '../../components/common'
+import { usePreviewTheme } from '../../components/common'
+import { GALLERY, GALLERY_CATEGORIES, isGalleryCategory, searchGallery, type GalleryCategory, type GalleryItem } from '../../component-generator/gallery'
+import { useComponentSelection } from '../../studio/useComponentSelection'
 import { slugify } from '../../utils/id'
-import { cx } from '../../utils/format'
-import { SelectionStrip } from './SelectionStrip'
+import { GalleryCard } from './GalleryCard'
+import { StyleComponentsView } from './StyleComponentsView'
 
 type Scope = GalleryCategory | 'all'
-const NO_LIBRARY = {}
 const TOTALS = Object.fromEntries(GALLERY_CATEGORIES.map((c) => [c.id, GALLERY.filter((g) => g.category === c.id).length])) as Record<GalleryCategory, number>
 
 /**
- * Discovery gallery: browse rendered style options, pick one and open it in the builder.
+ * The components step's styles. With components chosen in Build Components it is a per-component checklist
+ * ("Style your components"); "Browse all styles", or no selection, shows the whole gallery by category.
+ */
+export default function ComponentGalleryPage({ onGo }: { onNavigate: (id: RouteId) => void; onGo: (href: string) => void }) {
+  const { ids } = useComponentSelection()
+  const [browse, setBrowse] = useState(() => readQueryParamOnce('browse') === '1')
+  if (ids.length > 0 && !browse) return <StyleComponentsView onGo={onGo} onBrowse={() => setBrowse(true)} />
+  return <BrowseGallery onGo={onGo} onBack={ids.length > 0 ? () => setBrowse(false) : undefined} />
+}
+
+/**
+ * Every gallery style by category, to explore and open one in the builder.
  * Every preview is the real component drawn by the renderer with the active design system;
  * only the styles in view (one category, or the search results) are mounted.
  */
-export default function ComponentGalleryPage({ onGo }: { onNavigate: (id: RouteId) => void; onGo: (href: string) => void }) {
+function BrowseGallery({ onGo, onBack }: { onGo: (href: string) => void; onBack?: () => void }) {
   const { active, activeTheme } = useDesignSystem()
   const [category, setCategory] = useState<GalleryCategory>(() => { const c = readQueryParamOnce('cat'); return isGalleryCategory(c) ? c : 'buttons' })
   const [query, setQuery] = useState('')
   // While searching, results span every category unless the user narrows them with a tab
   const [searchScope, setSearchScope] = useState<Scope>('all')
-  const [themeId, setThemeId] = useState(activeTheme.id)
+  const startTheme = usePreviewTheme(active, activeTheme)
+  const [themeId, setThemeId] = useState(startTheme.id)
   const theme = active.themes.find((t) => t.id === themeId) ?? activeTheme
 
   const searching = query.trim() !== ''
@@ -49,14 +59,13 @@ export default function ComponentGalleryPage({ onGo }: { onNavigate: (id: RouteI
   return (
     <>
       <PageHeader
-        title="Component gallery"
-        description={`Pick a style to start from. Previews use ${active.name}’s tokens.`}
+        eyebrow={onBack && <button type="button" onClick={onBack} className="-ml-1 inline-flex items-center gap-1 rounded-control px-1 text-[12.5px] font-medium text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500"><ArrowLeft size={13} aria-hidden />Your components</button>}
+        title="All styles"
+        description={onBack ? `Every style in the gallery, by category. Customize one to build your own. Previews use ${active.name}’s tokens.` : `Every style in the gallery. Choose components in Build Components to pick a style for each. Previews use ${active.name}’s tokens.`}
         actions={active.themes.length > 1
           ? <SegmentedControl ariaLabel="Preview theme" value={theme.id} onChange={setThemeId} options={active.themes.map((t) => ({ value: t.id, label: <>{t.mode === 'dark' ? <Moon size={12} aria-hidden /> : <Sun size={12} aria-hidden />}{t.name}</> }))} />
           : <p className="text-[12.5px] text-ink-3">This system has one theme: {theme.name}.</p>}
       />
-
-      <SelectionStrip query={query} onQuery={onQuery} />
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <Tabs ariaLabel="Style categories" value={scope} onChange={onTab} items={tabs} className="min-w-0" />
@@ -78,7 +87,7 @@ export default function ComponentGalleryPage({ onGo }: { onNavigate: (id: RouteI
           <section key={section.title} className="mb-8" aria-labelledby={`gallery-${slugify(section.title)}`}>
             <h2 id={`gallery-${slugify(section.title)}`} className={section.heading ? 'mb-3 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-3' : 'sr-only'}>{section.title}{section.heading && <span className="font-normal tabular text-ink-4"> {section.items.length}</span>}</h2>
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {section.items.map((item) => <li key={item.id} className="min-w-0"><GalleryCard item={item} ds={active} theme={theme} onSelect={select} /></li>)}
+              {section.items.map((item) => <li key={item.id} className="min-w-0"><GalleryCard item={item} ds={active} theme={theme} onCustomize={select} /></li>)}
             </ul>
           </section>
         ))
@@ -98,73 +107,3 @@ function groupItems(items: GalleryItem[], scope: Scope): Array<{ title: string; 
   if (scope === 'other') return by((g) => g.group ?? 'Other')
   return [{ title: GALLERY_CATEGORIES.find((c) => c.id === scope)?.name ?? 'Styles', heading: false, items }]
 }
-
-interface CardProps { item: GalleryItem; ds: DesignSystem; theme: Theme; onSelect: (item: GalleryItem, variantName: string) => void }
-
-/**
- * One style: live preview, name, description, variant picker and the action. Variant state is local, so
- * pointing at a chip re-renders this card only. The variant picker is a radio group with one tab stop.
- */
-const GalleryCard = memo(function GalleryCard({ item, ds, theme, onSelect }: CardProps) {
-  const def = useMemo(() => galleryPreview(item), [item])
-  const [selectedId, setSelectedId] = useState(def.defaultVariantId)
-  const [peekId, setPeekId] = useState<string | null>(null)
-  const titleId = useId()
-  const chips = useRef<HTMLDivElement>(null)
-  const shownId = peekId ?? selectedId
-  const shown = def.variants.find((v) => v.id === shownId) ?? def.variants[0]
-  const selected = def.variants.find((v) => v.id === selectedId) ?? def.variants[0]
-  const state = item.previewState ?? 'default'
-  const ctx = useMemo<RenderContext>(() => ({ variantId: shown.id, sizeId: def.defaultSizeId, state, viewportWidth: 600, library: NO_LIBRARY }), [shown.id, def.defaultSizeId, state])
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = def.variants.findIndex((v) => v.id === selectedId)
-    const n = def.variants.length
-    const next = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1
-    if (next < 0) return
-    e.preventDefault()
-    setSelectedId(def.variants[next].id)
-    setPeekId(null)
-    chips.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
-  }
-
-  return (
-    <article aria-labelledby={titleId} className="flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      <DsPreview ds={ds} theme={theme} className={cx('relative flex min-h-[156px] items-center justify-center overflow-hidden px-5 py-7', item.backdrop === 'mesh' && 'cg-backdrop-mesh')}>
-        {/* The theme is set once for the page; only a held state needs saying on the card */}
-        {state !== 'default' && <p className="absolute left-2.5 top-2 text-[10.5px] font-medium capitalize" style={{ color: 'var(--ds-color-text-secondary)' }}>{state}</p>}
-        {/* The renderer root is a full-width centring row, so roots sized in percent get a definite width */}
-        <ComponentRenderer def={def} ds={ds} theme={theme} ctx={ctx} className="flex w-full min-w-0 items-center justify-center" />
-      </DsPreview>
-
-      <div className="flex flex-1 flex-col gap-3 border-t border-line px-4 pb-3.5 pt-3">
-        <div className="min-w-0">
-          <h3 id={titleId} className="text-[13.5px] font-semibold text-ink">{item.name}</h3>
-          <p className="mt-0.5 truncate text-[12.5px] text-ink-3" title={item.description}>{item.description}</p>
-        </div>
-
-        <div ref={chips} role="radiogroup" aria-label={`Variants of ${item.name}`} className="flex flex-wrap gap-1" onKeyDown={onKeyDown} onMouseLeave={() => setPeekId(null)}>
-          {def.variants.map((v) => {
-            const isSelected = v.id === selectedId
-            return (
-              <button
-                key={v.id} type="button" role="radio" aria-checked={isSelected} tabIndex={isSelected ? 0 : -1} title={v.description}
-                onClick={() => { setSelectedId(v.id); setPeekId(null) }} onMouseEnter={() => setPeekId(v.id)} onFocus={() => setPeekId(null)}
-                className={cx('inline-flex h-6 items-center gap-1 rounded-[6px] border px-2 text-[11.5px] outline-none motion-safe:transition-colors focus-visible:ring-2 focus-visible:ring-accent-500', isSelected ? 'border-line-strong bg-slate-100 font-medium text-ink' : 'border-line bg-surface text-ink-3 hover:border-line-strong hover:text-ink')}
-              >
-                {isSelected && <Check size={11} aria-hidden />}
-                {v.name}
-              </button>
-            )
-          })}
-        </div>
-        <div className="mt-auto flex items-center gap-3 pt-1">
-          <p className="min-w-0 flex-1 truncate text-[11.5px] text-ink-3" title={item.previewNote}>
-            {peekId && peekId !== selectedId ? `Previewing ${shown.name}` : `${def.sizes.length} ${def.sizes.length === 1 ? 'size' : 'sizes'}`}
-          </p>
-          <Button variant="secondary" size="sm" iconRight={<ArrowRight size={13} aria-hidden />} onClick={() => onSelect(item, selected.name)} aria-label={`Customize ${item.name}, ${selected.name} variant`}>Customize</Button>
-        </div>
-      </div>
-    </article>
-  )
-})

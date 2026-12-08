@@ -81,7 +81,7 @@ function OperationEditor({ op, original, onChange, disabled }: { op: TokenOperat
     case 'scale-spacing': case 'scale-radius':
       return <label className="flex items-center gap-2 text-[12.5px] text-ink-2">Change by <NumberInput inputSize="sm" disabled={disabled} value={Math.round((op.factor - 1) * 100)} onChange={(v) => onChange({ ...op, factor: Math.round((1 + v / 100) * 1000) / 1000 })} unit="%" step={5} min={-75} max={300} className="w-28" /></label>
     case 'dark-theme':
-      return <p className="text-[12.5px] text-ink-3">{op.regenerate ? 'The existing dark theme is replaced; its customised semantic tokens are recalculated.' : 'A dark theme is added.'}</p>
+      return <p className="text-[12.5px] text-ink-3">{op.regenerate ? 'The existing dark theme is replaced; its customised purpose tokens are recalculated.' : 'A dark theme is added.'}</p>
     case 'set-colour':
       return (
         <div className="flex flex-wrap items-center gap-3 text-[12.5px] text-ink-2">
@@ -102,7 +102,7 @@ function OperationEditor({ op, original, onChange, disabled }: { op: TokenOperat
       const on = new Set(op.fixes.map((f) => `${f.themeId}|${f.token}`))
       return (
         <fieldset className="space-y-1 text-[12px] text-ink-2">
-          <legend className="mb-1 text-ink-3">Fixes to include. Each points a semantic token at the shade the audit found to pass.</legend>
+          <legend className="mb-1 text-ink-3">Fixes to include. Each points a purpose token at the shade the audit found to pass.</legend>
           {all.map((f) => {
             const k = `${f.themeId}|${f.token}`
             return (

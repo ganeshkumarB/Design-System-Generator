@@ -61,7 +61,7 @@ export function ColorExtractionPanel({ palette, edits, onEdits }: { palette: Pal
                 </div>
                 <div className="flex min-w-[140px] flex-1 flex-wrap gap-1">{c.groups.map((g) => <Badge key={g}>{g}</Badge>)}</div>
                 <div className="w-[150px]">
-                  <label className="sr-only" htmlFor={`role-${c.id}`}>Semantic role for {c.hex}</label>
+                  <label className="sr-only" htmlFor={`role-${c.id}`}>Colour role for {c.hex}</label>
                   <Select id={`role-${c.id}`} selectSize="sm" value={c.role} onChange={(e) => setRole(c.id, e.target.value as SemanticRole)} options={ROLES} />
                 </div>
                 <div className="flex items-center gap-0.5">

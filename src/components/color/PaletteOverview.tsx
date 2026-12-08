@@ -18,7 +18,7 @@ export interface PaletteRow {
   highlight: Set<ShadeKey> | null
 }
 
-/** How many semantic tokens in one theme point at a family */
+/** How many purpose tokens in one theme point at a family */
 function tokensInTheme(ds: DesignSystem, familyId: string, themeId: string): number {
   const theme = ds.themes.find((t) => t.id === themeId) ?? ds.themes[0]
   return Object.values(theme.semantic).filter((v) => parseReference(v)?.family === familyId).length
@@ -162,7 +162,7 @@ function FamilyMenu({ ds, family }: { ds: DesignSystem; family: ColorFamily }) {
     let repointed = 0
     updateActive((d) => { const r = deleteFamily(d, family.id); repointed = r.repointed; return r.ds })
     setDeleteOpen(false)
-    toast({ title: `Deleted ${family.name}`, description: repointed === 0 ? 'No semantic tokens referenced it.' : `${repointed} semantic token${repointed === 1 ? '' : 's'} repointed to neutral.500.` })
+    toast({ title: `Deleted ${family.name}`, description: repointed === 0 ? 'No purpose tokens referenced it.' : `${repointed} purpose token${repointed === 1 ? '' : 's'} repointed to neutral.500.` })
   }
 
   return (
@@ -195,8 +195,8 @@ function FamilyMenu({ ds, family }: { ds: DesignSystem; family: ColorFamily }) {
         tone="danger"
         title={`Delete ${family.name}?`}
         description={references === 0
-          ? 'No semantic token references this family. The eleven shades and their CSS variables are removed from every export.'
-          : `${references} semantic token${references === 1 ? '' : 's'} across ${ds.themes.length} theme${ds.themes.length === 1 ? '' : 's'} reference this family. They will be repointed to neutral.500 so nothing breaks, but the result will look wrong until you reassign them.`}
+          ? 'No purpose token references this family. The eleven shades and their CSS variables are removed from every export.'
+          : `${references} purpose token${references === 1 ? '' : 's'} across ${ds.themes.length} theme${ds.themes.length === 1 ? '' : 's'} reference this family. They will be repointed to neutral.500 so nothing breaks, but the result will look wrong until you reassign them.`}
         footer={<><Button onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="danger" onClick={confirmDelete}>Delete family</Button></>}
       />
     </>

@@ -52,7 +52,7 @@ function JsonContent({ ds }: { ds: DesignSystem }) {
       {!validation.valid && <ul className="text-[12px] text-red-700">{validation.problems.slice(0, 10).map((p) => <li key={p}>{p}</li>)}</ul>}
       <p className="text-[12.5px] leading-[1.5] text-ink-3">
         {format === 'w3c'
-          ? <>Semantic colours reference primitives as <span className="font-mono">{'{color.primary.600}'}</span> and carry the resolved hex under <span className="font-mono">$extensions</span>, so tools without alias support still get a value. Validation parses the output and checks every <span className="font-mono">$value</span> has a <span className="font-mono">$type</span> and no group is empty.</>
+          ? <>Purpose colours reference core values as <span className="font-mono">{'{color.primary.600}'}</span> and carry the resolved hex under <span className="font-mono">$extensions</span>, so tools without alias support still get a value. Validation parses the output and checks every <span className="font-mono">$value</span> has a <span className="font-mono">$type</span> and no group is empty.</>
           : <>One flat record per token with <span className="font-mono">name, value, type, description, category, tier, references</span> and <span className="font-mono">referencedBy</span>; theme-dependent tokens carry a resolved value per theme. Validation checks the parse and that every record has the required fields.</>}
       </p>
     </div>

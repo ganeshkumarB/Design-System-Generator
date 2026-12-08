@@ -30,7 +30,7 @@ const METHODS: { id: Method; title: string; hint: string; icon: React.ReactNode 
 ]
 
 const CAPABILITIES: { icon: React.ReactNode; title: string; body: string }[] = [
-  { icon: <Wand2 size={16} aria-hidden />, title: 'Generate', body: 'Colour scales, type scale, spacing, radius, elevation, semantic tokens and light and dark themes from a few inputs.' },
+  { icon: <Wand2 size={16} aria-hidden />, title: 'Generate', body: 'Colour scales, type scale, spacing, radius, elevation, purpose tokens and light and dark themes from a few inputs.' },
   { icon: <Blocks size={16} aria-hidden />, title: 'Refine', body: 'Edit any token and watch every component update, because previews are drawn from the tokens themselves.' },
   { icon: <Gauge size={16} aria-hidden />, title: 'Check', body: 'Contrast checks and a design audit point at specific tokens and offer fixes you can apply or undo.' },
   { icon: <Package size={16} aria-hidden />, title: 'Hand off', body: 'Export CSS variables, token JSON, a Tailwind theme, React components and documentation.' },

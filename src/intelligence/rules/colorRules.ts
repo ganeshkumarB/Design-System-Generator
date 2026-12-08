@@ -14,8 +14,8 @@ export const COLOR_RULES: RuleDef[] = [
     whyItMatters: 'Steps that look the same give no usable contrast between states or layers and waste a slot in the scale.',
   },
   {
-    id: 'color.missing-semantic-token', title: 'Missing semantic token', category: 'color', severity: 'critical', enabled: true, params: {},
-    description: 'A theme does not define a token from the semantic contract (SEMANTIC_TOKEN_DEFS).',
+    id: 'color.missing-semantic-token', title: 'Missing purpose token', category: 'color', severity: 'critical', enabled: true, params: {},
+    description: 'A theme is missing one of the purpose tokens every theme must define (SEMANTIC_TOKEN_DEFS).',
     whyItMatters: 'Components read every contract token through a CSS variable; a missing one falls back to nothing and renders unstyled in that theme.',
   },
   {
@@ -25,14 +25,14 @@ export const COLOR_RULES: RuleDef[] = [
     whyItMatters: 'Designers pick shades by number expecting a predictable light-to-dark order; an inversion makes hover and active states step the wrong way.',
   },
   {
-    id: 'color.semantic-mapping', title: 'Suspicious semantic mapping', category: 'color', severity: 'warning', enabled: true, params: {},
-    description: 'A semantic token maps to a value that contradicts its role (text lighter than the canvas in a light theme, a status colour from the wrong family).',
-    whyItMatters: 'Semantic names carry meaning; a status token that is not red, or body text that is lighter than the page, breaks what every component assumes.',
+    id: 'color.semantic-mapping', title: 'Suspicious purpose mapping', category: 'color', severity: 'warning', enabled: true, params: {},
+    description: 'A purpose token maps to a value that contradicts its role (text lighter than the canvas in a light theme, a status colour from the wrong family).',
+    whyItMatters: 'Purpose token names carry meaning; a status token that is not red, or body text that is lighter than the page, breaks what every component assumes.',
   },
   {
     id: 'color.contrast', title: 'Insufficient contrast', category: 'accessibility', severity: 'critical', enabled: true,
     params: { textMin: 4.5, uiMin: 3, uiSeverity: 'warning' },
-    description: 'A semantic colour does not reach the WCAG floor against the token it is judged with (4.5:1 for text, 3:1 for UI boundaries).',
+    description: 'A purpose colour does not reach the WCAG floor against the token it is judged with (4.5:1 for text, 3:1 for UI boundaries).',
     whyItMatters: 'WCAG 1.4.3 and 1.4.11 are the legal baseline for most enterprise buyers; a failing pair ships to every screen that uses the token.',
   },
   {
@@ -42,7 +42,7 @@ export const COLOR_RULES: RuleDef[] = [
   },
   {
     id: 'color.brand-unused', title: 'Primary family unused', category: 'color', severity: 'suggestion', enabled: true, params: {},
-    description: 'No semantic token other than the focus ring maps to the primary colour family in a theme.',
+    description: 'No purpose token other than the focus ring maps to the primary colour family in a theme.',
     whyItMatters: 'The primary family exists to carry the brand through interactive elements; a theme that ignores it drifts from the brand.',
   },
 ]

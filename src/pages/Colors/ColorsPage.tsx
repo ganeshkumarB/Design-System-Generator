@@ -57,7 +57,7 @@ export default function ColorsPage(_props: { onNavigate: (id: RouteId) => void }
       />
       <p className="-mt-3 mb-5 flex items-center gap-1.5 text-[12px] text-ink-3">
         <Info size={13} aria-hidden />
-        Edits update semantic tokens, component previews and exports immediately.
+        Edits update purpose tokens, component previews and exports immediately.
       </p>
 
       {/* Palette on the left, the selected shade on the right; below lg the inspector follows the palette */}

@@ -1,7 +1,7 @@
 /**
  * Colour checks: palette hygiene (duplicates, scale order), semantic contract
  * (missing tokens, suspicious mappings, flat interactive states, brand usage)
- * and WCAG contrast for every semantic token in every theme.
+ * and WCAG contrast for every purpose token in every theme.
  */
 import { SHADE_KEYS, type ColorFamily, type ShadeKey, type Theme } from '../../types/designSystem'
 import { SEMANTIC_TOKEN_DEFS, shadeStep } from '../../engine/themes'
@@ -29,7 +29,7 @@ export function auditColors(ctx: AuditContext): AuditFinding[] {
         affected: group.map((g) => token(g.id)),
         description: `${group.map((g) => g.id.replace(/^color\./, '')).join(', ')} are all ${hex}.`,
         recommendation: group.length > 2 || group.some((g) => g.id.split('.')[1] !== group[0].id.split('.')[1])
-          ? 'Keep one shade per family distinct: adjust the duplicate shade so the two ramps diverge, or point the semantic tokens that need this colour at a single family.'
+          ? 'Keep one shade per family distinct: adjust the duplicate shade so the two ramps diverge, or point the purpose tokens that need this colour at a single family.'
           : 'Re-generate the ramp or hand-adjust one of the two shades so each step is distinct.',
         expectedImprovement: 'A palette where every named shade is a distinct colour.',
         evidence: { hex, count: group.length },
@@ -233,7 +233,7 @@ function auditTheme(ctx: AuditContext, theme: Theme): AuditFinding[] {
         out.push(finding(brand, {
           affected: [token(`color.${primary.id}`, primary.name), themeItem(theme.id, theme.name)],
           themeId: theme.id,
-          description: `No semantic token in the ${theme.name} theme maps to the ${primary.name} family except the focus ring.`,
+          description: `No purpose token in the ${theme.name} theme maps to the ${primary.name} family except the focus ring.`,
           recommendation: 'Map interactive.primary, text.link and background.brand to the primary family.',
           expectedImprovement: 'The brand colour appears on primary actions and links in this theme.',
           evidence: { themeId: theme.id },

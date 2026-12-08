@@ -73,7 +73,7 @@ export function sectionArt(section: GuidelineSection, ds: DesignSystem, onJump: 
       return { art: <AccessibilityArt ds={ds} />, caption: `${counts.pass} of ${total} contrast checks pass · target ${ds.input.accessibility.toUpperCase()}` }
     }
     case 'themes':
-      return { art: <ThemesArt ds={ds} />, caption: `${ds.themes.map((t) => t.name).join(' and ')} · ${semantic} semantic tokens each` }
+      return { art: <ThemesArt ds={ds} />, caption: `${ds.themes.map((t) => t.name).join(' and ')} · ${semantic} purpose tokens each` }
     case 'developer':
       return { art: <DeveloperArt ds={ds} />, caption: 'Five export files · every token as a CSS variable' }
     case 'dos-donts': {

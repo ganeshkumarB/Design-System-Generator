@@ -49,7 +49,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Foundations',
     icon: Palette,
     items: [
-      { id: 'colors', label: 'Colors', icon: Palette, description: 'Palette, shades and semantic usage' },
+      { id: 'colors', label: 'Colors', icon: Palette, description: 'Palette, shades and where they are used' },
       { id: 'typography', label: 'Typography', icon: Type, description: 'Families, scale and type styles' },
       { id: 'spacing', label: 'Spacing & Layout', icon: Ruler, description: 'Spacing, grid, radius and elevation' },
     ],
@@ -68,7 +68,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Blocks,
     items: [
       { id: 'components', label: 'Build Components', icon: Blocks, description: 'Choose the components your design system includes' },
-      { id: 'cg-gallery', label: 'Discovery Gallery', icon: GalleryHorizontalEnd, description: 'Browse rendered component styles, then customize one', section: 'Component Generator' },
+      { id: 'cg-gallery', label: 'Style components', icon: GalleryHorizontalEnd, description: 'Pick a style for each component you chose', section: 'Component Generator' },
       { id: 'cg-builder', label: 'Component Builder', icon: Component, description: 'Build a component visually from tokens' },
       { id: 'cg-library', label: 'My Components', icon: Library, description: 'Saved custom components' },
       { id: 'cg-composition', label: 'Composition Builder', icon: Boxes, description: 'Combine components into larger ones' },

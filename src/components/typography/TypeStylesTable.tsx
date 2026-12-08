@@ -32,7 +32,7 @@ export function TypeStylesTable({ typography }: { typography: Typography }) {
     <Card
       padded={false}
       title="Type styles"
-      description="Each row is a semantic style exported as text.{id}.* tokens."
+      description="Each row is a named text style exported as text.{id}.* tokens."
       actions={<Button size="xs" icon={<RotateCcw size={13} />} onClick={resetSizes}>Reset sizes to scale</Button>}
     >
       <div className="overflow-x-auto px-5 py-4">

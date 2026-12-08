@@ -55,10 +55,12 @@ export function ElevationCard() {
     >
       <div className="scrollbar-thin overflow-x-auto">
         <div className="min-w-max px-5 pt-5">
-          <DsPreview ds={active} className="grid gap-6 rounded-[10px] px-6 py-7" style={{ gridTemplateColumns: cols, background: 'var(--ds-color-background-subtle)' }}>
+          {/* Raised surfaces on the page background, the way the system stacks them: in a dark theme the
+              surface and subtle background can be the same colour, and a dark shadow alone can't show depth */}
+          <DsPreview ds={active} className="grid gap-6 rounded-[10px] px-6 py-7" style={{ gridTemplateColumns: cols, background: 'var(--ds-color-background-canvas)' }}>
             {active.shadows.map((s) => (
               <div key={s.id} className="flex justify-center">
-                <div className="h-24 w-40" style={{ background: 'var(--ds-color-surface-default)', boxShadow: `var(--ds-shadow-${s.id})`, borderRadius: 'var(--ds-radius-lg)', ...(s.generated && active.origin ? { outline: '1.5px dashed var(--ds-color-border-strong)', outlineOffset: 4 } : {}) }} role="img" aria-label={`${s.name} preview${s.generated && active.origin ? ', not found in the code' : ''}`} />
+                <div className="h-24 w-40" style={{ background: 'var(--ds-color-surface-raised)', boxShadow: `var(--ds-shadow-${s.id})`, borderRadius: 'var(--ds-radius-lg)', ...(s.generated && active.origin ? { outline: '1.5px dashed var(--ds-color-border-strong)', outlineOffset: 4 } : {}) }} role="img" aria-label={`${s.name} preview${s.generated && active.origin ? ', not found in the code' : ''}`} />
               </div>
             ))}
           </DsPreview>

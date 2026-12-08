@@ -10,7 +10,7 @@ const TYPE_TONE: Record<TokenType, 'neutral' | 'accent' | 'success' | 'warning' 
   color: 'accent', dimension: 'info', fontFamily: 'neutral', fontWeight: 'neutral', number: 'neutral', shadow: 'warning', typography: 'neutral', opacity: 'neutral', zIndex: 'neutral', border: 'info',
 }
 
-export const TIER_LABEL: Record<TokenTier, string> = { primitive: 'Primitive', semantic: 'Semantic', component: 'Component', custom: 'Custom' }
+export const TIER_LABEL: Record<TokenTier, string> = { primitive: 'Core', semantic: 'Purpose', component: 'Component', custom: 'Custom' }
 const TIER_TONE: Record<TokenTier, 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'> = { primitive: 'neutral', semantic: 'accent', component: 'info', custom: 'success' }
 
 export function ResolvedValue({ token, compact }: { token: TokenEntry; compact?: boolean }) {

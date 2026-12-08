@@ -60,7 +60,7 @@ function CssContent({ ds }: { ds: DesignSystem }) {
       />
       {!validation.valid && <ul className="text-[12px] text-red-700">{validation.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
       <p className="text-[12.5px] leading-[1.5] text-ink-3">
-        Primitives, component aliases and the base theme's semantic colours sit on <span className="font-mono">:root</span>; each extra theme only overrides the semantic colours. The validity badge checks brace balance, property names and terminators on the generated text.
+        Core values, component aliases and the base theme's purpose colours sit on <span className="font-mono">:root</span>; each extra theme only overrides the purpose colours. The validity badge checks brace balance, property names and terminators on the generated text.
       </p>
     </div>
   )

@@ -83,7 +83,7 @@ export function answerSystemQuestion(q: string, ctx: { ds: DesignSystem; theme: 
     return { question: 'typography', title: 'Typography', summary: `${t.heading.family} for headings, ${t.body.family} for body text, ${t.mono.family} for code. Base ${t.baseSize}px, ratio ${t.scaleRatio}.`, items: t.styles.map((s) => item(s.name, `${s.fontSize}px / ${s.lineHeight} · weight ${s.fontWeight} · ${s.font}`)), method, caveats: [] }
   }
   if (hasPhrase(q, ['themes', 'theme', 'dark mode', 'light mode'])) {
-    return { question: 'themes', title: 'Themes', summary: `${ds.themes.length} theme${ds.themes.length === 1 ? '' : 's'}; ${ds.themes.find((t) => t.id === ds.activeThemeId)?.name ?? ''} is active.`, items: ds.themes.map((t) => item(t.name, `${t.mode} · ${Object.keys(t.semantic).length} semantic tokens`, { href: '#/themes' })), method, caveats: [] }
+    return { question: 'themes', title: 'Themes', summary: `${ds.themes.length} theme${ds.themes.length === 1 ? '' : 's'}; ${ds.themes.find((t) => t.id === ds.activeThemeId)?.name ?? ''} is active.`, items: ds.themes.map((t) => item(t.name, `${t.mode} · ${Object.keys(t.semantic).length} purpose tokens`, { href: '#/themes' })), method, caveats: [] }
   }
   if (hasPhrase(q, ['contrast', 'accessible', 'accessibility', 'wcag', 'a11y'])) {
     const r = auditAccessibility(ds)

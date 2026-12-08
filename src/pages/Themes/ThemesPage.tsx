@@ -232,7 +232,7 @@ export default function ThemesPage(_props: { onNavigate: (id: RouteId) => void }
         onClose={() => setDialog(null)}
         tone="danger"
         title={`Delete ${activeTheme.name}?`}
-        description="The theme and its semantic mapping are removed from this system and from every export. This cannot be undone."
+        description="The theme and its purpose mapping are removed from this system and from every export. This cannot be undone."
         confirmLabel="Delete theme"
         onConfirm={deleteTheme}
       />

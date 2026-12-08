@@ -14,7 +14,7 @@ import { cx } from '../../utils/format'
 interface Row { token: string; usedFor: string[] }
 
 /**
- * The semantic colour tokens one component reads, editable in place. Edits go to
+ * The purpose colour tokens one component reads, editable in place. Edits go to
  * the active theme through the store, so every component that shares the token follows.
  */
 export function ColorTokensPanel({ def, onNavigate }: { def: ComponentDef; onNavigate: (id: RouteId) => void }) {
@@ -60,12 +60,12 @@ export function ColorTokensPanel({ def, onNavigate }: { def: ComponentDef; onNav
   return (
     <Card
       title="Colours"
-      description={<>Semantic tokens this component reads in the <span className="font-medium text-ink-2">{activeTheme.name}</span> theme. A change here updates every component that shares the token.</>}
+      description={<>Purpose tokens this component reads in the <span className="font-medium text-ink-2">{activeTheme.name}</span> theme. A change here updates every component that shares the token.</>}
       actions={edited > 0 ? <span className="rounded-[6px] bg-accent-50 px-2 py-0.5 text-[11.5px] font-medium text-accent-700">{edited} edited</span> : undefined}
       padded={false}
     >
       {rows.length === 0 ? (
-        <p className="px-4 py-5 text-[12.5px] text-ink-3">This component reads no semantic colours of its own.</p>
+        <p className="px-4 py-5 text-[12.5px] text-ink-3">This component reads no purpose colours of its own.</p>
       ) : (
         <ul>
           {rows.map((r) => {

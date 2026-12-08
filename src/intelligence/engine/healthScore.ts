@@ -27,7 +27,7 @@ function penaltyScore(issues: AuditIssue[], categories: AuditCategory[]): { scor
   return { score: clamp(100 - penalty), detail: `100 − (${c} critical × ${PENALTY.critical} + ${w} warning × ${PENALTY.warning} + ${s} suggestion × ${PENALTY.suggestion}) = ${clamp(100 - penalty)} across ${categories.join(', ')} issues` }
 }
 
-/** Contrast pass ratio over every judged semantic pair in every theme */
+/** Contrast pass ratio over every judged purpose pair in every theme */
 export function contrastCoverage(ds: DesignSystem): { passed: number; checked: number } {
   let passed = 0, checked = 0
   for (const theme of ds.themes) {
@@ -49,7 +49,7 @@ export function contrastCoverage(ds: DesignSystem): { passed: number; checked: n
   return { passed, checked }
 }
 
-/** Share of semantic and component tokens that are references rather than literals, across all themes */
+/** Share of purpose and component tokens that are references rather than literals, across all themes */
 export function reusability(indexes: Map<string, TokenEntry[]>): { refs: number; total: number } {
   let refs = 0, total = 0
   const seenComponent = new Set<string>()
@@ -83,14 +83,14 @@ export function computeScores(ds: DesignSystem, issues: AuditIssue[], indexes: M
   const coverageScore = clamp(((semanticRatio + stateRatio) / 2) * 100)
 
   const categories: CategoryScore[] = [
-    { category: 'colorAccessibility', label: 'Colour accessibility', score: a11yScore, detail: `${contrast.passed} of ${contrast.checked} judged semantic pairs meet their WCAG floor across ${ds.themes.length} theme${ds.themes.length === 1 ? '' : 's'} (${a11yScore}%)` },
+    { category: 'colorAccessibility', label: 'Colour accessibility', score: a11yScore, detail: `${contrast.passed} of ${contrast.checked} judged purpose pairs meet their WCAG floor across ${ds.themes.length} theme${ds.themes.length === 1 ? '' : 's'} (${a11yScore}%)` },
     { category: 'tokens', label: 'Token consistency', score: tokens.score, detail: tokens.detail },
     { category: 'components', label: 'Component quality', score: components.score, detail: components.detail },
     { category: 'typography', label: 'Typography', score: typography.score, detail: typography.detail },
-    { category: 'reusability', label: 'Reusability', score: reuseScore, detail: `${reuse.refs} of ${reuse.total} semantic and component tokens are references rather than literals (${reuseScore}%)` },
+    { category: 'reusability', label: 'Reusability', score: reuseScore, detail: `${reuse.refs} of ${reuse.total} purpose and component tokens are references rather than literals (${reuseScore}%)` },
     { category: 'coverage', label: 'Coverage', score: coverageScore, detail: `(${definedCount}/${SEMANTIC_TOKEN_DEFS.length} contract tokens defined in every theme + ${states.full}/${states.interactive} interactive components with focus and disabled states) ÷ 2 = ${coverageScore}%` },
   ]
   const overall = clamp(categories.reduce((sum, c) => sum + c.score * WEIGHTS[c.category], 0))
-  const formula = `overall = 0.30 × accessibility + 0.20 × tokens + 0.20 × components + 0.15 × typography + 0.10 × reusability + 0.05 × coverage. Penalty categories: 100 − (critical × ${PENALTY.critical} + warning × ${PENALTY.warning} + suggestion × ${PENALTY.suggestion}), floored at 0. Accessibility = passed ÷ checked contrast pairs. Reusability = references ÷ (semantic + component tokens). Coverage = (contract tokens defined ÷ contract size + components with full state coverage ÷ interactive components) ÷ 2.`
+  const formula = `overall = 0.30 × accessibility + 0.20 × tokens + 0.20 × components + 0.15 × typography + 0.10 × reusability + 0.05 × coverage. Penalty categories: 100 − (critical × ${PENALTY.critical} + warning × ${PENALTY.warning} + suggestion × ${PENALTY.suggestion}), floored at 0. Accessibility = passed ÷ checked contrast pairs. Reusability = references ÷ (purpose + component tokens). Coverage = (contract tokens defined ÷ contract size + components with full state coverage ÷ interactive components) ÷ 2.`
   return { overall, categories, formula }
 }

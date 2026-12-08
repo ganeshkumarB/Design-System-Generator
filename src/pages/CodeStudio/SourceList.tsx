@@ -4,7 +4,7 @@ import { cx } from '../../utils/format'
 
 import { sourceKey, type SourceItem, type SourceKind } from './sources'
 
-const GROUP_LABEL: Record<SourceKind, string> = { saved: 'My components', gallery: 'Discovery gallery', template: 'Templates' }
+const GROUP_LABEL: Record<SourceKind, string> = { saved: 'My components', gallery: 'Gallery styles', template: 'Templates' }
 
 /** Components to generate from, grouped by where they come from; arrow keys move through the list */
 export function SourceList({ items, selected, onSelect }: { items: SourceItem[]; selected: string; onSelect: (item: SourceItem) => void }) {

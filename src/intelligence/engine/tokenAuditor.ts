@@ -187,7 +187,7 @@ export function auditTokens(ctx: AuditContext): AuditFinding[] {
         affected: [token(c.name), token(match.path)],
         description: `${c.name} stores the literal ${c.value}; ${match.path} has the same value.`,
         recommendation: `Reference {${match.path}} instead of the literal.`,
-        expectedImprovement: 'One source of truth: the alias follows the primitive.',
+        expectedImprovement: 'One source of truth: the alias follows the core value.',
         evidence: { literal: c.value, match: match.path },
         fix,
       }))

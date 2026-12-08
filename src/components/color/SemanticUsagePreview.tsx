@@ -26,8 +26,8 @@ export function SemanticUsagePreview({ ds }: { ds: DesignSystem }) {
   return (
     <Card
       padded={false}
-      title={`Semantic usage · ${activeTheme.name}`}
-      description="How the palette lands once it is mapped through semantic tokens. Tab into the buttons to see the focus ring."
+      title={`Colours in use · ${activeTheme.name}`}
+      description="How the palette lands once it is mapped through purpose tokens. Tab into the buttons to see the focus ring."
       actions={
         <SegmentedControl
           size="sm"

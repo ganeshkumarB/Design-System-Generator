@@ -261,7 +261,12 @@ export interface DesignSystem {
   componentSelection?: string[]
   /** The set that selection started from; edits since then are shown against it */
   componentStartingSet?: ComponentStartingSet
+  /** Catalog id → the gallery style chosen for it in "Style your components". A component without an entry uses the default style. */
+  componentStyles?: Record<string, ComponentStyleChoice>
 }
+
+/** A gallery style chosen for one component, and the variant it starts from (the variant name as a slug) */
+export interface ComponentStyleChoice { galleryId: string; variant: string }
 
 /** Starting points Build Components offers (`studio/catalog.ts` defines what each contains) */
 export type ComponentStartingSet = 'suggested' | 'essentials' | 'all' | 'empty'

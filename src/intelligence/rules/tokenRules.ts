@@ -5,7 +5,7 @@ export const TOKEN_RULES: RuleDef[] = [
     id: 'tokens.unused', title: 'Unused tokens', category: 'tokens', severity: 'warning', enabled: true,
     params: { primitiveSeverity: 'suggestion' },
     description: 'Tokens nothing in the component stylesheet, the component registry or another token reads. Colour shades, fonts, opacity, z-index, borders, breakpoints and layout are excluded because no visible consumer reads them.',
-    whyItMatters: 'Unused semantic and component tokens are contract surface nobody honours; unused primitives are a consolidation prompt, since product code the engine cannot see may still use them.',
+    whyItMatters: 'Unused purpose and component tokens are contract surface nobody honours; unused core values are a consolidation prompt, since product code the engine cannot see may still use them.',
   },
   {
     id: 'tokens.broken-reference', title: 'Broken token reference', category: 'tokens', severity: 'critical', enabled: true, params: {},
@@ -26,7 +26,7 @@ export const TOKEN_RULES: RuleDef[] = [
   },
   {
     id: 'tokens.hardcoded-value', title: 'Literal value where a token exists', category: 'tokens', severity: 'warning', enabled: true, params: {},
-    description: 'A semantic, component or custom token stores a literal that is identical to an existing primitive.',
-    whyItMatters: 'The literal will not follow the primitive when it changes; referencing it keeps the system to one source of truth.',
+    description: 'A purpose, component or custom token stores a literal that is identical to an existing core value.',
+    whyItMatters: 'The literal will not follow the core value when it changes; referencing it keeps the system to one source of truth.',
   },
 ]

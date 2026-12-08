@@ -176,6 +176,7 @@ export function regenerateSystem(ds: DesignSystem, input: GeneratorInput): Desig
     // The components the user chose are a decision about the system, not generated output
     ...(ds.componentSelection ? { componentSelection: ds.componentSelection } : {}),
     ...(ds.componentStartingSet ? { componentStartingSet: ds.componentStartingSet } : {}),
+    ...(ds.componentStyles ? { componentStyles: ds.componentStyles } : {}),
     // A codebase import keeps its components, their tokens and where they came from
     ...(ds.origin ? { origin: ds.origin, provenance: ds.provenance, components: ds.components, componentTokens: [...fresh.componentTokens, ...ds.componentTokens.filter((t) => t.name.startsWith('component.'))] } : {}),
   }

@@ -38,7 +38,7 @@ export function ImportStats() {
   return (
     <ul aria-label="Import summary" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Tile label="Colour families" value={active.colors.length} detail={`${active.themes.length} themes`} />
-      <Tile label="Tokens" value={stats.total.toLocaleString()} detail={`${stats.tiers.primitive} primitive · ${stats.tiers.semantic} semantic · ${stats.tiers.component} component`} />
+      <Tile label="Tokens" value={stats.total.toLocaleString()} detail={`${stats.tiers.primitive} core · ${stats.tiers.semantic} purpose · ${stats.tiers.component} component`} />
       <Tile label="Components" value={stats.comps} detail={`${stats.ready} ready · ${stats.review} need review${stats.replaced ? ` · ${stats.replaced} replaced` : ''}`} tone={stats.review ? 'warning' : 'success'} />
       <Tile label="Contrast checks" value={`${stats.pass}/${stats.checks}`} detail={stats.fail ? `${stats.fail} failing` : 'All pass'} tone={stats.fail ? 'danger' : 'success'} />
     </ul>

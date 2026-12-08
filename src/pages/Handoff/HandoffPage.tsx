@@ -107,7 +107,7 @@ function Ready({ tone, title, detail, action }: { tone: 'ok' | 'warn' | 'info'; 
   )
 }
 
-const TIER_LABEL: Record<TokenTier, string> = { primitive: 'primitive', semantic: 'semantic', component: 'component', custom: 'custom' }
+const TIER_LABEL: Record<TokenTier, string> = { primitive: 'core', semantic: 'purpose', component: 'component', custom: 'custom' }
 
 export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   const { active, activeTheme, saveState, versionsOf } = useDesignSystem()
@@ -157,8 +157,8 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
   const go = (id: RouteId, label: string) => <Button size="xs" variant="ghost" iconRight={<ArrowRight size={12} aria-hidden />} onClick={() => onNavigate(id)} className="shrink-0">{label}</Button>
 
   const flow: { tier: string; count: string; route: RouteId; example: ReactNode }[] = [
-    { tier: 'Primitives', count: `${tiers.primitive}`, route: 'tokens', example: <><span className="h-3 w-3 rounded-[3px]" style={{ background: primaryHex }} />{semanticRef}</> },
-    { tier: 'Semantic', count: `${semanticPerTheme} × ${active.themes.length}`, route: 'themes', example: <>interactive.primary<span className="text-ink-4">→ {semanticRef}{darkRef && darkRef !== semanticRef ? ` / ${darkRef}` : ''}</span></> },
+    { tier: 'Core', count: `${tiers.primitive}`, route: 'tokens', example: <><span className="h-3 w-3 rounded-[3px]" style={{ background: primaryHex }} />{semanticRef}</> },
+    { tier: 'Purpose', count: `${semanticPerTheme} × ${active.themes.length}`, route: 'themes', example: <>interactive.primary<span className="text-ink-4">→ {semanticRef}{darkRef && darkRef !== semanticRef ? ` / ${darkRef}` : ''}</span></> },
     { tier: 'Component', count: `${tiers.component}`, route: 'tokens', example: <>button.radius<span className="text-ink-4">→ radius.md · {radiusMd}px</span></> },
     { tier: 'Components', count: `${catalog.length}`, route: 'components', example: <><span className="inline-flex h-4 items-center px-1.5 text-[9.5px] font-semibold" style={{ background: primaryHex, color: semanticColor(active, 'text.on-primary', activeTheme.id), borderRadius: Math.min(radiusMd, 6) }}>Button</span>reads both</> },
   ]
@@ -223,7 +223,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
         </Card>
 
         {/* How a value travels from a shade to a component */}
-        <Card className="col-span-12" title="How tokens flow" description="Change a primitive and every layer after it follows.">
+        <Card className="col-span-12" title="How tokens flow" description="Change a core value and every layer after it follows.">
           <ol className="grid gap-2 md:grid-cols-[repeat(4,minmax(0,1fr))] md:gap-0">
             {flow.map((f, i) => (
               <li key={f.tier} className="flex flex-col items-stretch md:flex-row md:items-center">
@@ -250,7 +250,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
 
         <HealthSummaryCard className="col-span-12 xl:col-span-7" onNavigate={onNavigate} />
 
-        <Card className="col-span-12 xl:col-span-5" title="Themes" description={`Switched with one attribute · ${semanticPerTheme} semantic tokens each`} actions={go('themes', 'Builder')}>
+        <Card className="col-span-12 xl:col-span-5" title="Themes" description={`Switched with one attribute · ${semanticPerTheme} purpose tokens each`} actions={go('themes', 'Builder')}>
           <div className="[&>div]:p-3.5"><ThemesArt ds={active} /></div>
           <ul className="mt-3 flex flex-col gap-1.5">
             {active.themes.map((t) => (

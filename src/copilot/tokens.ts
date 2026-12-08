@@ -56,7 +56,7 @@ export function parseTokenPrompt(prompt: string, ds: DesignSystem): ParsedTokenP
   if (dark) {
     evidence.push({ field: 'Operation', value: 'Dark theme', phrase: dark })
     const has = ds.themes.some((t) => t.mode === 'dark')
-    if (has) assumptions.push('The system already has a dark theme, so this regenerates its semantic tokens from the current palette. Manual edits to that theme are replaced.')
+    if (has) assumptions.push('The system already has a dark theme, so this regenerates its purpose tokens from the current palette. Manual edits to that theme are replaced.')
     return { op: { kind: 'dark-theme', regenerate: has }, evidence, assumptions }
   }
 
@@ -241,7 +241,7 @@ export function diffSystems(before: DesignSystem, after: DesignSystem): TokenCha
 }
 
 export interface AffectedComponents {
-  /** Studio components of the design system, by the semantic and component tokens they read */
+  /** Studio components of the design system, by the purpose and component tokens they read */
   system: Array<{ id: string; name: string; tokens: string[] }>
   /** Components saved in the Component Generator */
   saved: Array<{ id: string; name: string; tokens: string[] }>
@@ -290,9 +290,9 @@ export function describeOperation(op: TokenOperation, ds: DesignSystem): string 
     case 'neutral-palette': return `${ds.colors.some((c) => c.role === 'neutral') ? 'Regenerate' : 'Add'} the neutral scale (${op.tint === 'brand' ? 'tinted with the primary hue' : op.tint === 'pure' ? 'untinted' : `${op.tint} tint`})`
     case 'scale-spacing': return `Multiply every spacing step by ${round2(op.factor)} (${op.factor >= 1 ? '+' : ''}${Math.round((op.factor - 1) * 100)}%)`
     case 'scale-radius': return `Multiply every corner radius by ${round2(op.factor)}; none and full stay as they are`
-    case 'dark-theme': return op.regenerate ? 'Regenerate the dark theme\'s semantic tokens from the palette' : 'Add a dark theme generated from the palette'
+    case 'dark-theme': return op.regenerate ? 'Regenerate the dark theme\'s purpose tokens from the palette' : 'Add a dark theme generated from the palette'
     case 'set-colour': return `Set the ${op.role} colour to ${op.hex} and regenerate its scale${op.regenerateThemes ? ', then re-pick theme shades for contrast' : ''}`
     case 'type-scale': return `Type scale ratio ${op.ratio} on a ${op.baseSize}px base`
-    case 'contrast-fixes': return `Point ${op.fixes.length} semantic token${op.fixes.length === 1 ? '' : 's'} at the shades the accessibility audit suggests`
+    case 'contrast-fixes': return `Point ${op.fixes.length} purpose token${op.fixes.length === 1 ? '' : 's'} at the shades the accessibility audit suggests`
   }
 }

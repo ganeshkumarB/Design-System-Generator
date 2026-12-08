@@ -3,7 +3,7 @@ import type { RuleDef } from '../types/audit.types'
 export const COMPONENT_RULES: RuleDef[] = [
   {
     id: 'component.hardcoded-color', title: 'Hard-coded colour in component CSS', category: 'components', severity: 'warning', enabled: true, params: {},
-    description: 'A `.ds-*` rule in the component stylesheet uses a colour literal instead of a semantic token.',
+    description: 'A `.ds-*` rule in the component stylesheet uses a colour literal instead of a purpose token.',
     whyItMatters: 'Literals ignore themes: the same white reads fine on a violet fill in light mode and disappears when a theme changes the fill.',
   },
   {

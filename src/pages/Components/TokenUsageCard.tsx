@@ -31,7 +31,7 @@ export function TokenUsageCard({ def }: { def: ComponentDef }) {
   const rows = useMemo(() => def.tokens.map((u) => resolveUsage(u, active, vars)), [def, active, vars])
 
   return (
-    <Card title="Token usage" description={`Semantic tokens this component reads, resolved for the ${activeTheme.name} theme.`} padded={false}>
+    <Card title="Token usage" description={`Purpose tokens this component reads, resolved for the ${activeTheme.name} theme.`} padded={false}>
       <DsPreview ds={active} bare className="!bg-transparent">
         <div className="scrollbar-thin overflow-x-auto">
           <table className="w-full border-separate border-spacing-0 text-[12.5px]">

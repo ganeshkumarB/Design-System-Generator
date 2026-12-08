@@ -134,7 +134,7 @@ export default function TokensPage({ onNavigate }: { onNavigate: (id: RouteId) =
             {changedInView.length > 0 && (
               <Button size="sm" variant="ghost" icon={<RotateCcw size={13} />} onClick={() => setConfirmReset(true)}>Reset {filtering ? 'these' : 'all'} ({changedInView.length})</Button>
             )}
-            <span className="text-[12px] text-ink-3">Semantic values from</span>
+            <span className="text-[12px] text-ink-3">Purpose values from</span>
             <SegmentedControl ariaLabel="Theme" size="sm" value={theme.id} onChange={setThemeId} options={active.themes.map((t) => ({ value: t.id, label: t.name }))} />
           </div>
         </div>

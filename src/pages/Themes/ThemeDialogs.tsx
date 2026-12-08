@@ -39,7 +39,7 @@ export function NewThemeDialog({ open, onClose, themes, defaultSource, onCreate 
       onClose={onClose}
       width="sm"
       title="New theme"
-      description="Copies the semantic mapping of an existing theme so you start from something that already works."
+      description="Copies the purpose mapping of an existing theme so you start from something that already works."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
