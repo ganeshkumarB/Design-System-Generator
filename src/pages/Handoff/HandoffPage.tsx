@@ -4,9 +4,9 @@ import type { RouteId } from '../../hooks/useHashRoute'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { useToast } from '../../hooks/useToast'
 import { auditAccessibility } from '../../engine/a11y'
+import { systemStats } from '../../engine/systemStats'
 import { COMPONENT_SOURCE_FILES, EXPORTS, slugFilename, type ExportArtifact } from '../../engine/exporters'
-import { buildTokenIndex, type TokenTier } from '../../engine/tokenModel'
-import { normaliseSelection } from '../../studio/catalog'
+import type { TokenTier } from '../../engine/tokenModel'
 import { semanticColor } from '../../engine/resolve'
 import { defaultExportOptions, exportTokens } from '../../figma'
 import type { TokenFormat } from '../../figma/types/figma.types'
@@ -114,14 +114,10 @@ const TIER_LABEL: Record<TokenTier, string> = { primitive: 'core', semantic: 'pu
 export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) => void }) {
   const { active, activeTheme, saveState, versionsOf } = useDesignSystem()
   const { toast } = useToast()
-  const index = useMemo(() => buildTokenIndex(active, activeTheme), [active, activeTheme])
-  const tiers = useMemo(() => {
-    const t: Record<TokenTier, number> = { primitive: 0, semantic: 0, component: 0, custom: 0 }
-    for (const e of index) t[e.tier]++
-    return t
-  }, [index])
-  // The components this system chose in Build Components: the count every screen uses
-  const chosen = useMemo(() => normaliseSelection(active.componentSelection).length, [active.componentSelection])
+  // The numbers every screen shows (engine/systemStats)
+  const stats = systemStats(active)
+  const tiers = stats.tokens
+  const chosen = stats.components
   const a11y = useMemo(() => auditAccessibility(active), [active])
   // Every file is built once per change, so the tiles can say how big each one is
   const files = useMemo(() => EXPORTS.map((a) => { const text = a.build(active); return { a, size: bytes(text), lines: text.split('\n').length, text } }), [active])
@@ -134,8 +130,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
   const [sample, setSample] = useState<Sample>('css')
 
   const versions = versionsOf(active.id)
-  const semanticPerTheme = Object.keys(activeTheme.semantic).length
-  const totalTokens = index.length + (active.themes.length - 1) * semanticPerTheme
+  const totalTokens = tiers.total
   const reactFiles = COMPONENT_SOURCE_FILES.filter((f) => f.language === 'tsx').length
   const bundleFiles = files.filter((f) => f.a.bundle)
   const bundleSize = bundleFiles.reduce((n, f) => n + f.size, 0)
@@ -165,14 +160,14 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
 
   const flow: { tier: string; count: string; route: RouteId; example: ReactNode }[] = [
     { tier: 'Core', count: `${tiers.primitive}`, route: 'tokens', example: <><span className="h-3 w-3 rounded-[3px]" style={{ background: primaryHex }} />{semanticRef}</> },
-    { tier: 'Purpose', count: `${semanticPerTheme} × ${active.themes.length}`, route: 'themes', example: <>interactive.primary<span className="text-ink-4">→ {semanticRef}{darkRef && darkRef !== semanticRef ? ` / ${darkRef}` : ''}</span></> },
+    { tier: 'Purpose', count: `${tiers.semantic}${active.themes.length > 1 ? ` · ${active.themes.length} modes` : ''}`, route: 'themes', example: <>interactive.primary<span className="text-ink-4">→ {semanticRef}{darkRef && darkRef !== semanticRef ? ` / ${darkRef}` : ''}</span></> },
     { tier: 'Component', count: `${tiers.component}`, route: 'tokens', example: <>button.radius<span className="text-ink-4">→ radius.md · {radiusMd}px</span></> },
     { tier: 'Components', count: `${chosen}`, route: 'components', example: <><span className="inline-flex h-4 items-center px-1.5 text-[9.5px] font-semibold" style={{ background: primaryHex, color: semanticColor(active, 'text.on-primary', activeTheme.id), borderRadius: Math.min(radiusMd, 6) }}>Button</span>reads both</> },
   ]
 
   return (
     <>
-      <PageHeader title="Developer handoff" description={`Everything an engineer needs to build with ${active.name}.`} />
+      <PageHeader title="Code" description={`Every file an engineer needs to build with ${active.name}.`} />
 
       <div className="grid grid-cols-12 gap-4">
         {/* Lead: the bundle, whether it is ready, and what the code looks like */}
@@ -194,7 +189,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
               <Button variant="primary" className="h-10 w-full justify-center sm:w-auto sm:self-start" icon={<Download size={15} aria-hidden />} onClick={downloadAll}>Download bundle</Button>
 
               <ul aria-label="Readiness" className="flex flex-col divide-y divide-line border-t border-line">
-                <Ready tone="ok" title={`${totalTokens.toLocaleString()} tokens`} detail={(Object.keys(tiers) as TokenTier[]).filter((t) => tiers[t] > 0).map((t) => `${tiers[t]} ${TIER_LABEL[t]}`).join(' · ')} action={go('tokens', 'Explore')} />
+                <Ready tone="ok" title={`${totalTokens.toLocaleString()} tokens`} detail={(['primitive', 'semantic', 'component', 'custom'] as TokenTier[]).filter((t) => tiers[t] > 0).map((t) => `${tiers[t]} ${TIER_LABEL[t]}`).join(' · ')} action={go('tokens', 'Explore')} />
                 {chosen > 0 ? (
                   <Ready tone="ok" title={`${chosen} component${chosen === 1 ? '' : 's'} chosen`} detail={`The download has React code for ${reactFiles} core files: Button, Input, Card and more`} action={go('components', 'Change')} />
                 ) : (
@@ -273,7 +268,7 @@ export default function HandoffPage({ onNavigate }: { onNavigate: (id: RouteId) 
 
         <HealthSummaryCard className="col-span-12 xl:col-span-7" onNavigate={onNavigate} />
 
-        <Card className="col-span-12 xl:col-span-5" title="Themes" description={`Switched with one attribute · ${semanticPerTheme} purpose tokens each`} actions={go('themes', 'Builder')}>
+        <Card className="col-span-12 xl:col-span-5" title="Themes" description={`Switched with one attribute · ${tiers.semantic} purpose tokens, one mode each`} actions={go('themes', 'Builder')}>
           <div className="[&>div]:p-3.5"><ThemesArt ds={active} /></div>
           <ul className="mt-3 flex flex-col gap-1.5">
             {active.themes.map((t) => (

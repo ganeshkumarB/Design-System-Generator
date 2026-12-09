@@ -1,9 +1,9 @@
 import { describe as suite, expect, it } from 'vitest'
 import { CATALOG, CATALOG_CATEGORIES, ESSENTIALS_SIZE, describe, matchesQuery, normaliseSelection, selectionDiff, sortEntries, startingSets } from '../catalog'
 import { findComponent } from '../../components/ui-library'
-import { NAV_GROUPS, DISABLED_GROUPS } from '../../components/layout/navigation'
+import { NAV_GROUPS, NAV_ITEMS, DISABLED_GROUPS } from '../../components/layout/navigation'
 import { ROUTE_IDS } from '../../hooks/useHashRoute'
-import { WORKFLOW } from '../../components/layout/workflow'
+import { SIDEBAR_ITEMS, itemOf, stepFrom } from '../../components/layout/workflow'
 
 suite('component catalog', () => {
   it('offers a full UI component set, each once, in a known category', () => {
@@ -59,13 +59,33 @@ suite('component catalog', () => {
 })
 
 suite('studio navigation', () => {
-  it('shows the nine Studio areas and keeps every route reachable', () => {
-    expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Home', 'Studio', 'Foundations', 'Tokens', 'Components', 'Themes', 'Playground', 'Documentation', 'Export'])
+  it('groups pages by mode and keeps every route reachable', () => {
+    expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Home', 'Generate', 'Refine', 'Ship'])
     const listed = new Set([...NAV_GROUPS, ...DISABLED_GROUPS].flatMap((g) => g.items.map((i) => i.id)))
     for (const r of ROUTE_IDS) if (r !== 'analysis') expect(listed.has(r), r).toBe(true)
   })
 
-  it('puts every workflow route on a real route', () => {
-    for (const s of WORKFLOW) for (const r of s.routes) expect(ROUTE_IDS).toContain(r)
+  it('has ten sidebar items on real, searchable routes, each route in one item', () => {
+    expect(SIDEBAR_ITEMS).toHaveLength(10)
+    const searchable = new Set(NAV_ITEMS.map((i) => i.id))
+    const seen = new Set<string>()
+    for (const item of SIDEBAR_ITEMS) for (const t of item.tabs) {
+      expect(ROUTE_IDS).toContain(t.route)
+      expect(searchable.has(t.route), t.route).toBe(true)
+      expect(seen.has(t.route), t.route).toBe(false)
+      seen.add(t.route)
+      expect(itemOf(t.route)).toBe(item)
+    }
+  })
+
+  it('walks Back and Next through every required page, skipping optional ones', () => {
+    const path: string[] = ['overview']
+    for (let r = stepFrom('overview', 1); r; r = stepFrom(r.route, 1)) path.push(r.route)
+    expect(path).toEqual(['overview', 'colors', 'themes', 'typography', 'spacing', 'tokens', 'components', 'cg-gallery', 'accessibility', 'figma-export', 'handoff', 'guidelines'])
+    expect(stepFrom('overview', -1)).toBeUndefined()
+    expect(stepFrom('playground', 1)?.route).toBe('accessibility')
+    expect(stepFrom('playground', -1)?.route).toBe('cg-gallery')
+    expect(stepFrom('intelligence', 1)?.route).toBe('figma-export')
+    expect(stepFrom('home', 1)).toBeUndefined()
   })
 })

@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { routeHref } from '../../hooks/useHashRoute'
 import { navItem, navTarget, type NavItem } from './navigation'
-import { SETTINGS_ROUTES, WORKFLOW, WORKSPACE_ROUTES, stageOf, stepEntry, stepPages } from './workflow'
+import { MODES, SETTINGS_ROUTES, WORKSPACE_ROUTES, itemEntry, itemOf, type SidebarItem } from './workflow'
+import { systemStats } from '../../engine/systemStats'
 import { cx } from '../../utils/format'
 import { useDesignSystem } from '../../store/designSystemStore'
 
-/** Imported components waiting for review, shown on Build Components (or its step while that step is closed) */
+/** Imported components waiting for review, shown on the Components item */
 function useReviewCount(): number {
   const { active } = useDesignSystem()
   return (active.components ?? []).filter((c) => c.status === 'review').length
@@ -57,104 +58,65 @@ function IconLink({ item, current, labelled, onNavigate }: { item: NavItem; curr
   )
 }
 
-/** The number disc that marks a step; filled for the step you are in */
-const StepNumber = ({ n, on }: { n: number; on: boolean }) => (
-  <span aria-hidden className={cx('tabular flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold', on ? 'bg-accent-600 text-white' : 'bg-surface text-ink-3 ring-1 ring-line-strong')}>{n}</span>
-)
-
 /**
- * The build steps in order. The step you are in lists its pages under it, on a guide line, so pages never read as
- * steps. A step opens the page you last had open in it.
+ * One sidebar item: an icon and a name, with a count when something needs attention. An item that owns
+ * several pages opens the one last visited; its pages show as tabs on the page, not here.
  */
-function Steps({ route, labelled, onNavigate }: { route: RouteId; labelled: boolean; onNavigate: (id: RouteId) => void }) {
-  const current = navTarget(route)
-  const open = stageOf(route)
-  const review = useReviewCount()
+function ItemLink({ item, current, count, countLabel, labelled, onNavigate }: { item: SidebarItem; current: boolean; count: number; countLabel: string; labelled: boolean; onNavigate: (id: RouteId) => void }) {
+  const Icon = item.icon
+  const name = count > 0 ? `${item.label}, ${count} ${countLabel}` : item.label
   return (
-    <ol aria-label="Build steps" className={cx('flex flex-col', labelled ? 'gap-px' : 'items-center gap-1')}>
-      {WORKFLOW.map((s, i) => {
-        const on = i === open
-        const pages = stepPages(i)
-        const single = pages.length === 1
-        const hasReview = s.id === 'components' && review > 0
-        const name = `Step ${i + 1}: ${s.label}`
-        return (
-          <li key={s.id} className={labelled ? undefined : 'flex flex-col items-center gap-1'}>
-            <Link
-              to={stepEntry(i)}
-              onNavigate={onNavigate}
-              current={on ? (single ? 'page' : 'step') : undefined}
-              label={labelled ? (hasReview && !on ? `${name}, ${review} to review` : undefined) : `${name}${hasReview ? `, ${review} to review` : ''}`}
-              className={cx(
-                'flex h-8 items-center gap-2.5 rounded-control text-[13px] transition-colors',
-                labelled ? 'px-2' : 'w-9 justify-center',
-                on ? 'font-semibold text-ink' : 'text-ink-2 hover:bg-slate-200/50 hover:text-ink',
-                on && single && labelled && 'bg-accent-50',
-              )}
-            >
-              <StepNumber n={i + 1} on={on} />
-              {labelled ? (
-                <>
-                  <span className="min-w-0 flex-1 truncate"><span className="sr-only">Step {i + 1}: </span>{s.label}</span>
-                  {hasReview && !on ? <CountBadge n={review} /> : !on && !single && <span aria-hidden className="text-[11px] tabular text-ink-4">{pages.length}</span>}
-                </>
-              ) : (
-                <>
-                  <Tip>{s.label}{hasReview ? ` · ${review} to review` : ''}</Tip>
-                  {hasReview && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-canvas" />}
-                </>
-              )}
-            </Link>
-            {on && !single && (
-              labelled ? (
-                <ul aria-label={`${s.label} pages`} className="relative mb-1.5 mt-px flex flex-col gap-px before:pointer-events-none before:absolute before:bottom-1 before:left-[17px] before:top-1 before:z-10 before:w-px before:bg-line-strong">
-                  {pages.map((p) => (
-                    <PageLink key={p.id} item={p} current={p.id === current} badge={p.id === 'components' ? review : 0} onNavigate={onNavigate} />
-                  ))}
-                </ul>
-              ) : (
-                // Icon mode: the step's pages as icons on a tinted strip under the number, smaller than the steps
-                <ul aria-label={`${s.label} pages`} className="mb-1 flex flex-col items-center gap-0.5 rounded-[10px] bg-slate-200/40 p-0.5">
-                  {pages.map((p) => {
-                    const Icon = p.icon
-                    const here = p.id === current
-                    return (
-                      <li key={p.id}>
-                        <Link to={p.id} onNavigate={onNavigate} current={here ? 'page' : undefined} label={p.label} className={cx('flex h-7 w-8 items-center justify-center rounded-[7px] transition-colors', here ? 'bg-surface text-accent-600 shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-black/[0.06]' : 'text-ink-3 hover:bg-slate-200/60 hover:text-ink-2')}>
-                          <Icon size={15} strokeWidth={1.75} aria-hidden />
-                          <Tip>{p.label}</Tip>
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )
-            )}
-          </li>
-        )
-      })}
-    </ol>
+    <Link
+      to={itemEntry(item)}
+      onNavigate={onNavigate}
+      current={current ? 'page' : undefined}
+      label={labelled ? (count > 0 ? name : undefined) : name}
+      className={cx(
+        'flex h-8 items-center gap-2.5 rounded-control text-[13px] transition-colors',
+        labelled ? 'px-2.5' : 'w-9 justify-center',
+        current ? 'bg-accent-50 font-medium text-accent-800' : 'text-ink-2 hover:bg-slate-200/50 hover:text-ink',
+      )}
+    >
+      <Icon size={16} strokeWidth={1.75} aria-hidden className={cx('shrink-0', current ? 'text-accent-600 dark:text-accent-500' : 'text-ink-3 group-hover/link:text-ink-2')} />
+      {labelled ? (
+        <>
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {count > 0 && <CountBadge n={count} />}
+        </>
+      ) : (
+        <>
+          <Tip>{item.label}{count > 0 ? ` · ${count} ${countLabel}` : ''}</Tip>
+          {count > 0 && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-canvas" />}
+        </>
+      )}
+    </Link>
   )
 }
 
-function PageLink({ item, current, badge, onNavigate }: { item: NavItem; current: boolean; badge: number; onNavigate: (id: RouteId) => void }) {
+/** Refine and Ship: ten flat items, exactly one current at a time */
+function Modes({ route, labelled, onNavigate }: { route: RouteId; labelled: boolean; onNavigate: (id: RouteId) => void }) {
+  const { active } = useDesignSystem()
+  const here = itemOf(route)
+  const review = useReviewCount()
+  const issues = systemStats(active).issues
   return (
     <>
-      {item.section && <li role="presentation" className="pb-0.5 pl-[30px] pt-2.5 text-[11px] font-medium text-ink-3">{item.section}</li>}
-      <li className="relative">
-        {/* The open page marks the guide line */}
-        {current && <span aria-hidden className="pointer-events-none absolute left-[16px] top-1/2 z-20 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent-600" />}
-        <Link
-          to={item.id}
-          onNavigate={onNavigate}
-          current={current ? 'page' : undefined}
-          label={badge ? `${item.label}, ${badge} to review` : undefined}
-          className={cx('flex h-[30px] items-center gap-2 rounded-control pl-[30px] pr-2.5 text-[12.5px] transition-colors', current ? 'bg-accent-50 font-medium text-accent-800' : 'text-ink-2 hover:bg-slate-200/50 hover:text-ink')}
-        >
-          <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          {badge > 0 && <CountBadge n={badge} />}
-        </Link>
-      </li>
+      {MODES.map((m) => (
+        <Fragment key={m.id}>
+          {labelled ? <GroupLabel>{m.label}</GroupLabel> : <span aria-hidden className="mx-auto my-3 block h-px w-7 bg-line" />}
+          <ul aria-label={m.label} className={cx('flex flex-col gap-px', !labelled && 'items-center gap-1')}>
+            {m.items.map((item) => {
+              const isIssues = item.issues && issues > 0
+              const count = isIssues ? issues : item.id === 'components' ? review : 0
+              return (
+                <li key={item.id}>
+                  <ItemLink item={item} current={item === here} count={count} countLabel={isIssues ? (issues === 1 ? 'issue' : 'issues') : 'to review'} labelled={labelled} onNavigate={onNavigate} />
+                </li>
+              )
+            })}
+          </ul>
+        </Fragment>
+      ))}
     </>
   )
 }
@@ -166,17 +128,15 @@ const GroupLabel = ({ children, aside }: { children: ReactNode; aside?: ReactNod
   </p>
 )
 
-/** Workspace pages, then the seven build steps. Shared by the sidebar and the mobile drawer. */
+/** Home, then Refine and Ship. Shared by the sidebar and the mobile drawer. */
 function StudioNav({ route, onNavigate, labelled }: { route: RouteId; onNavigate: (id: RouteId) => void; labelled: boolean }) {
   const current = navTarget(route)
   return (
     <>
-      {labelled && <GroupLabel>Workspace</GroupLabel>}
       <ul aria-label="Workspace" className={cx('flex flex-col gap-px', !labelled && 'items-center gap-1')}>
         {WORKSPACE_ROUTES.map((id) => <li key={id}><IconLink item={navItem(id)} current={current === id} labelled={labelled} onNavigate={onNavigate} /></li>)}
       </ul>
-      {labelled ? <GroupLabel aside={`${WORKFLOW.length} steps`}>Build</GroupLabel> : <span aria-hidden className="mx-auto my-3 block h-px w-7 bg-line" />}
-      <Steps route={route} labelled={labelled} onNavigate={onNavigate} />
+      <Modes route={route} labelled={labelled} onNavigate={onNavigate} />
     </>
   )
 }
@@ -190,7 +150,7 @@ function SettingsLinks({ route, onNavigate, labelled }: { route: RouteId; onNavi
   )
 }
 
-/** The workspace pages and build steps, with settings at the foot. The toggle at the bottom hides the names. */
+/** Home, Refine and Ship, with settings at the foot. The toggle at the bottom hides the names. */
 export function Sidebar({ route, onNavigate, expanded, onToggle }: {
   route: RouteId
   onNavigate: (id: RouteId) => void

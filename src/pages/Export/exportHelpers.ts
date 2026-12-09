@@ -1,5 +1,5 @@
 import type { DesignSystem, Theme } from '../../types/designSystem'
-import { flattenTokens } from '../../engine/resolve'
+import { tokenStats } from '../../engine/systemStats'
 
 /** The theme that becomes `:root` in the CSS export; it can never be excluded */
 export function baseTheme(ds: DesignSystem): Theme {
@@ -15,11 +15,9 @@ export function withThemes(ds: DesignSystem, includeIds: ReadonlySet<string>): D
 }
 
 /** Colour scales and shared tokens once, plus each theme's semantic mapping */
+/** Tokens in a system, counted once each; see engine/systemStats */
 export function countTokens(ds: DesignSystem): number {
-  if (!ds.themes.length) return 0
-  const first = flattenTokens(ds, ds.themes[0]).length
-  const rest = ds.themes.slice(1).reduce((n, t) => n + Object.keys(t.semantic).length, 0)
-  return first + rest
+  return tokenStats(ds).total
 }
 
 /* Theme selection shared by the three export pages for the length of the session */

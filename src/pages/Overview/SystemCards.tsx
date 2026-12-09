@@ -3,7 +3,7 @@ import { Info } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { auditAccessibility } from '../../engine/a11y'
-import { flattenTokens } from '../../engine/resolve'
+import { systemStats } from '../../engine/systemStats'
 import { effectiveGuidelines } from '../../engine/guidelines'
 import { Badge, Card, DsPreview, EmptyState, KeyValue, SegmentedControl } from '../../components/common'
 import { ViewLink } from './TokenCards'
@@ -89,7 +89,7 @@ export function ComponentsCard({ onNavigate }: { onNavigate: Nav }) {
 
 export function HealthCard({ onNavigate }: { onNavigate: Nav }) {
   const { active, activeTheme } = useDesignSystem()
-  const tokenCount = useMemo(() => flattenTokens(active, activeTheme).length, [active, activeTheme])
+  const tokenCount = systemStats(active).tokens.total
   // The same audit Handoff and Accessibility read, so every screen reports the same numbers
   const report = useMemo(() => auditAccessibility(active), [active])
   const { pass, warn, fail } = report.counts

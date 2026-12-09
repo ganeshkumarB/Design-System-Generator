@@ -61,7 +61,7 @@ function BrowseGallery({ onGo, onBack }: { onGo: (href: string) => void; onBack?
       <PageHeader
         eyebrow={onBack && <button type="button" onClick={onBack} className="-ml-1 inline-flex items-center gap-1 rounded-control px-1 text-[12.5px] font-medium text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-500"><ArrowLeft size={13} aria-hidden />Your components</button>}
         title="All styles"
-        description={onBack ? `Every style in the gallery, by category. Customize one to build your own. Previews use ${active.name}’s tokens.` : `Every style in the gallery. Choose components in Build Components to pick a style for each. Previews use ${active.name}’s tokens.`}
+        description={onBack ? `Every style in the gallery, by category. Customize one to build your own. Previews use ${active.name}’s tokens.` : `Every style in the gallery. Choose components first to pick a style for each. Previews use ${active.name}’s tokens.`}
         actions={active.themes.length > 1
           ? <SegmentedControl ariaLabel="Preview theme" value={theme.id} onChange={setThemeId} options={active.themes.map((t) => ({ value: t.id, label: <>{t.mode === 'dark' ? <Moon size={12} aria-hidden /> : <Sun size={12} aria-hidden />}{t.name}</> }))} />
           : <p className="text-[12.5px] text-ink-3">This system has one theme: {theme.name}.</p>}

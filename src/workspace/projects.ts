@@ -34,7 +34,7 @@ export function tokenCount(ds: DesignSystem): number {
   const stamp = `${ds.updatedAt}:${ds.themes.length}`
   const hit = tokenCache.get(ds.id)
   if (hit && hit.stamp === stamp) return hit.count
-  // Same rule as the export pages and Systems: shared tokens once, plus each further theme's semantic mapping
+  // The same count every screen shows (engine/systemStats)
   const count = countTokens(ds)
   tokenCache.set(ds.id, { stamp, count })
   return count

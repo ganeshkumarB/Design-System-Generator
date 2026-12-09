@@ -36,11 +36,11 @@ const CAPABILITIES: { icon: React.ReactNode; title: string; body: string }[] = [
   { icon: <Package size={16} aria-hidden />, title: 'Hand off', body: 'Export CSS variables, token JSON, a Tailwind theme, React components and documentation.' },
 ]
 
-/** Matches the sidebar as it is: workspace pages, the seven build steps in order, then settings */
+/** Matches the sidebar as it is: Home, then Refine and Ship, then settings */
 const TOUR: { icon: React.ReactNode; title: string; body: string }[] = [
-  { icon: <SwatchBook size={16} aria-hidden />, title: 'Workspace', body: 'Home, Overview, Activity and Versions sit at the top of the sidebar.' },
-  { icon: <Wand2 size={16} aria-hidden />, title: 'Seven build steps', body: 'Set up, Foundations, Tokens, Components, Themes, Review & document, Export. Open a step to see its pages.' },
-  { icon: <Package size={16} aria-hidden />, title: 'Export', body: 'The last step: Handoff, Figma files, Code Studio and every format.' },
+  { icon: <SwatchBook size={16} aria-hidden />, title: 'Home', body: 'Your projects, and where a new system starts.' },
+  { icon: <Wand2 size={16} aria-hidden />, title: 'Refine', body: 'Overview, Colours & themes, Typography, Spacing & layout, Tokens, Components and Quality. Open issues show beside Quality.' },
+  { icon: <Package size={16} aria-hidden />, title: 'Ship', body: 'Figma variables and styles, the code files, and the docs.' },
   { icon: <Search size={16} aria-hidden />, title: 'Search', body: 'Press Ctrl or Command with K to jump to any token, component, project or page.' },
 ]
 

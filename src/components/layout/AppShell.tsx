@@ -4,6 +4,7 @@ import type { RouteId } from '../../hooks/useHashRoute'
 import { NavDrawerContent, Sidebar } from './Sidebar'
 import { rememberRoute } from './navigation'
 import { TopBar } from './TopBar'
+import { ItemTabs, StepPager } from './ItemTabs'
 import { rememberStep } from './workflow'
 import { SystemsDialog } from './SystemsDialog'
 import { ProfileDialog } from './ProfileDialog'
@@ -106,7 +107,7 @@ export function AppShell({ route, onNavigate, onGo, children }: { route: RouteId
       <div className="flex min-h-0 flex-1">
         {!mobile && <Sidebar route={route} onNavigate={onNavigate} expanded={!collapsed} onToggle={toggleSidebar} />}
         <main id="main" className="scrollbar-thin min-h-0 min-w-0 flex-1 overflow-y-auto" tabIndex={-1}>
-          <div className={`mx-auto w-full max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 ${mobile ? '' : 'lg:pl-8 lg:pr-10'}`}>{children}</div>
+          <div className={`mx-auto w-full max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 ${mobile ? '' : 'lg:pl-8 lg:pr-10'}`}><ItemTabs route={route} onNavigate={onNavigate} />{children}<StepPager route={route} onNavigate={onNavigate} /></div>
         </main>
       </div>
       <SystemsDialog open={systemsOpen} onClose={() => setSystemsOpen(false)} onNavigate={onNavigate} />

@@ -117,8 +117,8 @@ export default function GuidelinesPage(_props: { onNavigate: (id: RouteId) => vo
   return (
     <>
       <PageHeader
-        title="Guidelines"
-        description="How to use the system, drawn from its tokens."
+        title="Docs"
+        description="Guidelines for using the system, drawn from its tokens."
         actions={
           <>
             <CopyButton value={markdown} label="Copy" />

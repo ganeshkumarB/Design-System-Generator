@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Download, FileCode2, FileJson2, FileText, FolderOpen, Loader2, Menu as MenuIcon, Moon, Search, Settings, SlidersHorizontal, Sun, User } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Download, FileCode2, FileJson2, FileText, FolderOpen, Loader2, Menu as MenuIcon, Moon, Search, Settings, SlidersHorizontal, Sun, TriangleAlert, User } from 'lucide-react'
 import type { RouteId } from '../../hooks/useHashRoute'
 import { routeHref } from '../../hooks/useHashRoute'
 import { BrandMark } from './BrandMark'
+import { systemStats } from '../../engine/systemStats'
 import { cx } from '../../utils/format'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { Button, IconButton, Menu } from '../common'
@@ -32,6 +33,8 @@ export function TopBar({ onNavigate, mobile, onOpenDrawer, onOpenSystems, onOpen
   const prefs = usePrefs()
   const { active, saveState, lastSavedAt, saveNow, systems, setActive } = useDesignSystem()
   const { toast } = useToast()
+  // The same count the sidebar's Quality item shows (engine/systemStats)
+  const issues = systemStats(active).issues
   const { profile } = useProfile()
   // Keeps "Saved 3 min ago" honest while nothing else re-renders the bar
   const [, tick] = useState(0)
@@ -100,6 +103,16 @@ export function TopBar({ onNavigate, mobile, onOpenDrawer, onOpenSystems, onOpen
       <div className="min-w-0 flex-1" />
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        {issues > 0 && (
+          <a
+            href={routeHref('accessibility')}
+            onClick={(e) => { e.preventDefault(); onNavigate('accessibility') }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-control px-2 text-[12.5px] font-medium text-amber-900 outline-none hover:bg-amber-50 focus-visible:ring-2 focus-visible:ring-accent-500"
+          >
+            <TriangleAlert size={14} aria-hidden className="shrink-0 text-amber-600" />
+            <span className="tabular">{issues}</span><span className={mobile ? 'sr-only' : undefined}>{issues === 1 ? 'issue' : 'issues'}</span>
+          </a>
+        )}
         <button
           type="button"
           onClick={onOpenSearch}

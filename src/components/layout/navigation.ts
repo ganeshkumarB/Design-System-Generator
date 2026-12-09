@@ -16,7 +16,10 @@ export interface NavItem {
  */
 export interface NavGroup { id: string; label: string; icon: LucideIcon; items: NavItem[] }
 
-/** The Design System Studio: the areas shown in the sidebar, in workflow order */
+/**
+ * Every page that search lists, grouped by mode. The sidebar itself is built from MODES in
+ * workflow.ts: Refine and Ship as ten flat items, with Generate started from Home.
+ */
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'home',
@@ -24,95 +27,47 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: House,
     items: [
       { id: 'home', label: 'Home', icon: House, description: 'Projects, recent work and quick actions' },
-      { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Summary of the active system' },
-      { id: 'activity', label: 'Activity', icon: Activity, description: 'Timeline of what changed in this workspace' },
-      { id: 'systems', label: 'Versions & import', icon: Database, description: 'Create, import, export and version systems' },
-      { id: 'project', label: 'Project settings', icon: FolderCog, description: 'Name, description, status and metadata of the active project', section: 'Settings' },
+      { id: 'project', label: 'Project settings', icon: FolderCog, description: 'Name, description, status and metadata of the active project' },
       { id: 'settings', label: 'Workspace settings', icon: Settings, description: 'Defaults, export preferences and local data' },
     ],
   },
   {
-    id: 'studio',
-    label: 'Studio',
+    id: 'generate',
+    label: 'Generate',
     icon: Wand2,
     items: [
-      { id: 'generate', label: 'Set up', icon: Wand2, description: 'Start a system, or change the settings of one' },
+      { id: 'generate', label: 'Generate', icon: Wand2, description: 'Start a system from a brief, or change the brief of one' },
       { id: 'templates', label: 'Templates', icon: SwatchBook, description: 'Start a design system from a configured template' },
-      { id: 'analyze-web', label: 'Analyze website', icon: Globe, description: 'Read permitted HTML and CSS from a URL', section: 'Reference analyzer' },
+      { id: 'analyze-web', label: 'Analyze website', icon: Globe, description: 'Read permitted HTML and CSS from a URL' },
       { id: 'analyze-image', label: 'Analyze screenshot', icon: ImageUp, description: 'Extract colours, type, layout and components from screenshots' },
-      { id: 'analyses', label: 'Analysis history', icon: History, description: 'Reopen or delete previous analyses' },
-      { id: 'extracted', label: 'Extracted systems', icon: Layers, description: 'Design systems generated from analyses' },
     ],
   },
   {
-    id: 'foundations',
-    label: 'Foundations',
+    id: 'refine',
+    label: 'Refine',
     icon: Palette,
     items: [
+      { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'What to do next, and the system at a glance' },
       { id: 'colors', label: 'Colours', icon: Palette, description: 'Palette, shades and where they are used' },
+      { id: 'themes', label: 'Themes', icon: SunMoon, description: 'Light, dark and custom themes' },
       { id: 'typography', label: 'Typography', icon: Type, description: 'Families, scale and type styles' },
       { id: 'spacing', label: 'Spacing & layout', icon: Ruler, description: 'Spacing, grid, radius and elevation' },
-    ],
-  },
-  {
-    id: 'tokens',
-    label: 'Tokens',
-    icon: Braces,
-    items: [
-      { id: 'tokens', label: 'Token explorer', icon: Braces, description: 'Every token across tiers, editable' },
-    ],
-  },
-  {
-    id: 'components',
-    label: 'Components',
-    icon: Blocks,
-    items: [
-      { id: 'components', label: 'Build components', icon: Blocks, description: 'Choose the components your design system includes' },
-      { id: 'cg-gallery', label: 'Style components', icon: GalleryHorizontalEnd, description: 'Pick a style for each component you chose', section: 'Component generator' },
-      { id: 'cg-builder', label: 'Component builder', icon: Component, description: 'Build a component visually from tokens' },
-      { id: 'cg-library', label: 'My components', icon: Library, description: 'Saved custom components' },
-      { id: 'cg-composition', label: 'Composition builder', icon: Boxes, description: 'Combine components into larger ones' },
-      { id: 'cg-export', label: 'Code export', icon: FileOutput, description: 'React, CSS and HTML for custom components' },
-    ],
-  },
-  {
-    id: 'themes',
-    label: 'Themes',
-    icon: SunMoon,
-    items: [
-      { id: 'themes', label: 'Themes', icon: SunMoon, description: 'Light, dark and custom themes' },
-    ],
-  },
-  {
-    id: 'playground',
-    label: 'Playground',
-    icon: FlaskConical,
-    items: [
+      { id: 'tokens', label: 'Tokens', icon: Braces, description: 'Every token across tiers, editable' },
+      { id: 'components', label: 'Choose components', icon: Blocks, description: 'Choose the components your design system includes' },
+      { id: 'cg-gallery', label: 'Style components', icon: GalleryHorizontalEnd, description: 'Pick a style for each component you chose' },
       { id: 'playground', label: 'Playground', icon: FlaskConical, description: 'Configure one component live, edit its colours and copy the code' },
+      { id: 'accessibility', label: 'Accessibility', icon: Accessibility, description: 'Contrast, focus and state checks per theme' },
+      { id: 'intelligence', label: 'Audit', icon: Brain, description: 'Audit scores, issues and recommendations' },
     ],
   },
   {
-    id: 'documentation',
-    label: 'Documentation',
-    icon: BookOpen,
-    items: [
-      { id: 'guidelines', label: 'Guidelines', icon: BookOpen, description: 'Generated documentation' },
-      { id: 'accessibility', label: 'Accessibility', icon: Accessibility, description: 'Contrast, focus and state checks per theme', section: 'Quality' },
-      { id: 'intelligence', label: 'Design intelligence', icon: Brain, description: 'Audit scores, issues and recommendations' },
-    ],
-  },
-  {
-    id: 'export',
-    label: 'Export',
+    id: 'ship',
+    label: 'Ship',
     icon: Package,
     items: [
-      { id: 'handoff', label: 'Handoff', icon: Package, description: 'Totals, audit summary and every export' },
-      { id: 'code-studio', label: 'Code Studio', icon: SquareCode, description: 'Generate, preview, check and export component code and tokens' },
-      { id: 'css', label: 'CSS variables', icon: FileCode2, description: 'Custom properties for every theme', section: 'Formats' },
-      { id: 'json', label: 'JSON export', icon: FileJson2, description: 'W3C design tokens and app format' },
-      { id: 'tailwind', label: 'Tailwind', icon: Wind, description: 'Tailwind v4 theme stylesheet' },
-      { id: 'code', label: 'Component code', icon: Code2, description: 'React component sources' },
-      { id: 'docs', label: 'Documentation', icon: Sparkles, description: 'Markdown documentation export' },
+      { id: 'figma-export', label: 'Figma', icon: PenTool, description: 'Tokens for Figma variables or Tokens Studio' },
+      { id: 'handoff', label: 'Code', icon: Code2, description: 'Code files, totals and every export' },
+      { id: 'guidelines', label: 'Docs', icon: BookOpen, description: 'Generated documentation' },
     ],
   },
 ]
@@ -123,6 +78,28 @@ export const NAV_GROUPS: NavGroup[] = [
  * into NAV_GROUPS to switch it on again.
  */
 export const DISABLED_GROUPS: NavGroup[] = [
+  {
+    id: 'retired',
+    label: 'More',
+    icon: Layers,
+    // Left the sidebar in the Generate / Refine / Ship structure (2026-12-09); their useful parts live in the ten items
+    items: [
+      { id: 'activity', label: 'Activity', icon: Activity, description: 'Timeline of what changed in this workspace' },
+      { id: 'systems', label: 'Versions & import', icon: Database, description: 'Create, import, export and version systems' },
+      { id: 'analyses', label: 'Analysis history', icon: History, description: 'Reopen or delete previous analyses' },
+      { id: 'extracted', label: 'Extracted systems', icon: Layers, description: 'Design systems generated from analyses' },
+      { id: 'cg-builder', label: 'Component builder', icon: Component, description: 'Build a component visually from tokens' },
+      { id: 'cg-library', label: 'My components', icon: Library, description: 'Saved custom components' },
+      { id: 'cg-composition', label: 'Composition builder', icon: Boxes, description: 'Combine components into larger ones' },
+      { id: 'cg-export', label: 'Component code export', icon: FileOutput, description: 'React, CSS and HTML for custom components' },
+      { id: 'code-studio', label: 'Code Studio', icon: SquareCode, description: 'Generate, preview, check and export component code and tokens' },
+      { id: 'css', label: 'CSS variables', icon: FileCode2, description: 'Custom properties for every theme' },
+      { id: 'json', label: 'JSON export', icon: FileJson2, description: 'W3C design tokens and app format' },
+      { id: 'tailwind', label: 'Tailwind', icon: Wind, description: 'Tailwind v4 theme stylesheet' },
+      { id: 'code', label: 'Component code', icon: Code2, description: 'React component sources' },
+      { id: 'docs', label: 'Documentation export', icon: Sparkles, description: 'Markdown documentation export' },
+    ],
+  },
   {
     id: 'copilot',
     label: 'Copilot',
@@ -169,7 +146,6 @@ export const DISABLED_GROUPS: NavGroup[] = [
     items: [
       { id: 'figma-overview', label: 'Figma overview', icon: PenTool, description: 'Connection status and workflow' },
       { id: 'figma-import', label: 'Import tokens', icon: FileInput, description: 'Review and apply token JSON' },
-      { id: 'figma-export', label: 'Export tokens', icon: FileJson2, description: 'W3C, Tokens Studio, JSON and CSS' },
       { id: 'figma-variables', label: 'Variable mapping', icon: Variable, description: 'Tokens to Figma variables' },
       { id: 'figma-components', label: 'Component mapping', icon: ArrowLeftRight, description: 'Components to Figma definitions' },
       { id: 'figma-sync', label: 'Sync manager', icon: GitCompareArrows, description: 'Compare local with an imported snapshot' },

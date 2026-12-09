@@ -74,12 +74,12 @@ export default function ComponentsPage(props: { onNavigate: (id: RouteId) => voi
   return (
     <>
       <PageHeader
-        title="Build components"
+        title="Choose components"
         description="Pick the components your system needs. You’ll style them next."
         className="!mb-5"
       />
       <Tabs
-        ariaLabel="Build Components"
+        ariaLabel="Choose components"
         value={tab}
         onChange={setTab}
         className="mb-6"
