@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, Download, GitCompareArrows, ListChecks, Pencil, Wand2, X } from 'lucide-react'
-import type { RouteId } from '../../hooks/useHashRoute'
+import { Check, GitCompareArrows, ListChecks, Pencil, RefreshCw, X } from 'lucide-react'
 import { useDesignSystem } from '../../store/designSystemStore'
 import { CATEGORIES, DENSITIES, STYLES } from '../../engine/generator'
 import { Button, IconButton, PageHeader, Textarea } from '../../components/common'
@@ -8,7 +7,7 @@ import { formatRelative } from '../../utils/format'
 import { reviewQueue } from '../../codebase/importSystem'
 import { importedHref } from '../Components/imported/importedUi'
 
-export function OverviewHeader({ onNavigate, onReimport }: { onNavigate: (id: RouteId) => void; onReimport?: () => void }) {
+export function OverviewHeader({ onReimport }: { onReimport?: () => void }) {
   const { active, renameSystem, updateActive } = useDesignSystem()
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(active.name)
@@ -91,10 +90,8 @@ export function OverviewHeader({ onNavigate, onReimport }: { onNavigate: (id: Ro
               </Button>
             </>
           ) : (
-            <>
-              <Button icon={<Wand2 size={14} aria-hidden />} onClick={() => onNavigate('generate')}>Open generator</Button>
-              <Button variant="primary" icon={<Download size={14} aria-hidden />} onClick={() => onNavigate('css')}>Export</Button>
-            </>
+            // Opens this system's brief; applying it asks for confirmation before replacing anything
+            <Button icon={<RefreshCw size={14} aria-hidden />} onClick={() => { window.location.hash = `/generate?edit=${encodeURIComponent(active.id)}` }}>Regenerate from brief</Button>
           )
         }
       />

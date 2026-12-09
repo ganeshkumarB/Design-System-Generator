@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept: Style your components</title>
+<style>
+:root{
+  --canvas:#fafafa;--surface:#fff;--s2:#f7f7f8;--line:#ececee;--line2:#dcdcdf;
+  --ink:#111113;--ink2:#45454c;--ink3:#66666e;--ink4:#a0a0a8;--on-ink:#fff;
+  --a50:#f4f4fe;--a200:#d4d4fa;--a500:#7070e2;--a600:#5b5bd6;--a700:#4848bd;
+  --ok:#067647;--ok50:#ecfdf3;--warn:#b54708;
+  --stage:#f6f7f9;
+  /* the design system being styled (Minimal B2B SaaS) */
+  --p:#2563eb;--p-hover:#1d4ed8;--p-text:#fff;
+}
+:root[data-theme=dark]{
+  --canvas:#0f0f11;--surface:#161618;--s2:#1c1c1f;--line:#27272b;--line2:#34343a;
+  --ink:#ededf0;--ink2:#b4b4bc;--ink3:#8e8e98;--ink4:#80808a;--on-ink:#111113;
+  --a50:#1e1e38;--a200:#34346a;--a500:#8080ee;--a600:#6262dc;--a700:#b4b4fa;
+  --ok:#6ee7b7;--ok50:#0f2a22;--warn:#fcd34d;
+  --stage:#0d0e12;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--a600);outline-offset:2px;border-radius:6px}
+svg.i{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* document frame */
+.doc{max-width:1440px;margin:0 auto;padding:28px 32px 80px}
+.doc-h{display:flex;align-items:flex-start;gap:24px;margin-bottom:20px}
+.doc-h h1{font-size:13px;font-weight:600;color:var(--ink3);letter-spacing:.02em;text-transform:uppercase}
+.doc-h p{color:var(--ink2);font-size:13.5px;max-width:760px;margin-top:2px}
+.doc-h .tog{margin-left:auto}
+.notes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.notes div{border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:12.5px;color:var(--ink2);background:var(--surface)}
+.notes b{display:block;color:var(--ink);font-size:12.5px;font-weight:600;margin-bottom:2px}
+
+/* the app frame */
+.app{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.page{padding:28px 32px 32px}
+.ph{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.ph h2{font-size:24px;font-weight:650;letter-spacing:-.02em}
+.ph .sub{color:var(--ink3);font-size:13.5px;margin-top:2px}
+.ph .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.prog{display:flex;flex-direction:column;gap:6px;min-width:220px}
+.prog .t{font-size:12.5px;color:var(--ink2)}
+.prog .t b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .25s}
+.btn{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--ink);color:var(--on-ink)}
+.btn.primary:hover{opacity:.9}
+.btn.sec{border:1px solid var(--line2);background:var(--surface)}
+.btn.sec:hover{background:var(--s2)}
+.btn.ghost{color:var(--ink2);padding:0 8px}
+.btn.ghost:hover{background:var(--s2);color:var(--ink)}
+.btn.sm{height:30px;font-size:12.5px;padding:0 11px}
+
+.status{margin-top:16px;min-height:34px;display:flex;align-items:center}
+.status .msg{display:none;align-items:center;gap:10px;padding:7px 8px 7px 12px;border-radius:9px;background:var(--ok50);color:var(--ink);font-size:13px}
+.status .msg.on{display:inline-flex}
+.status .msg svg{color:var(--ok)}
+
+.body{display:grid;grid-template-columns:270px 1fr;gap:28px;margin-top:6px}
+
+/* left: the checklist */
+.rail{border-right:1px solid var(--line);padding-right:20px}
+.rail .rh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.seg{display:inline-flex;padding:2px;border-radius:8px;background:var(--s2);border:1px solid var(--line)}
+.seg button{height:26px;padding:0 10px;border-radius:6px;font-size:12.5px;color:var(--ink3);display:inline-flex;align-items:center;gap:5px}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.15)}
+.seg button span{font-variant-numeric:tabular-nums;color:var(--ink4)}
+.rail ul{list-style:none;display:flex;flex-direction:column;gap:1px}
+.item{width:100%;display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:8px;text-align:left}
+.item:hover{background:var(--s2)}
+.item[aria-current=true]{background:var(--a50)}
+.item .nm{font-size:13px;font-weight:500;flex:1;min-width:0}
+.item .st{font-size:11.5px;color:var(--ink3);display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .st.ok{color:var(--ok)}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px dashed var(--ink4);flex-shrink:0;display:grid;place-items:center}
+.dot.ok{border:0;background:var(--ok);color:var(--canvas)}
+.dot.ok svg{width:10px;height:10px;stroke-width:3.2}
+.dot.none{border-style:solid;border-color:var(--line2)}
+.rail .foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3);display:flex;justify-content:space-between;align-items:center}
+.rail .foot a{color:var(--ink2);text-decoration:none;font-weight:500}
+.rail .foot a:hover{color:var(--ink)}
+
+/* right: styles for one component */
+.ch{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ch h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ch .now{font-size:12.5px;color:var(--ink3)}
+.ch .now b{color:var(--ink2);font-weight:500}
+.ch .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.ch .right .lbl{font-size:12px;color:var(--ink3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;transition:border-color .15s, box-shadow .15s}
+.card.inuse{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.stage{height:132px;display:grid;place-items:center;background:var(--stage);border-bottom:1px solid var(--line);position:relative}
+.stage.light{--stage:#f6f7f9}
+.badge{position:absolute;top:10px;left:10px;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:99px;background:var(--ok);color:var(--canvas);font-size:11.5px;font-weight:600}
+.badge svg{width:11px;height:11px;stroke-width:3}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.cb h4{font-size:13.5px;font-weight:600}
+.cb p{font-size:12.5px;color:var(--ink3);margin-top:1px}
+.var{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.var .k{font-size:11.5px;color:var(--ink3)}
+.var .seg button{height:24px;font-size:12px;padding:0 8px}
+.acts{display:flex;align-items:center;gap:6px;margin-top:auto}
+.use{height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:500;background:var(--ink);color:var(--on-ink)}
+.use:hover{opacity:.9}
+.use[disabled]{background:transparent;color:var(--ok);padding:0 4px;cursor:default;opacity:1}
+.acts .btn.ghost{margin-left:auto;height:30px;font-size:12.5px}
+.empty{border:1px dashed var(--line2);border-radius:12px;padding:36px;text-align:center;color:var(--ink3);font-size:13px}
+.empty h4{color:var(--ink);font-size:14px;font-weight:600;margin-bottom:4px}
+.empty .acts{justify-content:center;margin-top:14px}
+.browse{margin-top:18px;font-size:12.5px;color:var(--ink3)}
+.browse a{color:var(--ink2);font-weight:500}
+
+/* system previews */
+.ds{font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:500;border:0;color:var(--p-text);background:var(--p);height:38px;padding:0 18px;display:inline-flex;align-items:center;gap:6px;cursor:default}
+.ds.neutral{background:#e8ebf0;color:#111827}.stage:not(.light) .ds.neutral{background:#272b33;color:#f3f4f6}
+.ds.outline{background:transparent;color:var(--p);box-shadow:inset 0 0 0 1.5px var(--p)}
+.r-pill{border-radius:99px}.r-0{border-radius:2px}.r-8{border-radius:8px}
+.ds.grad{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.ds.glow{box-shadow:0 6px 24px -4px rgb(37 99 235/.7)}
+.ds.glass{background:rgb(255 255 255/.08);color:#fff;box-shadow:inset 0 0 0 1px rgb(255 255 255/.25);backdrop-filter:blur(8px)}
+.stage.glassbg{background:radial-gradient(60% 80% at 20% 30%,#1e3a8a,transparent),radial-gradient(60% 80% at 80% 70%,#6d28d9aa,transparent),#0b1020}
+.lk{font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:500;color:var(--p)}
+.lk.u{text-decoration:underline;text-underline-offset:3px}
+.dd{font-family:Inter,system-ui,sans-serif;width:170px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;color:#111827;background:#fff;box-shadow:inset 0 0 0 1px #d1d5db}
+.stage:not(.light) .dd{background:#1a1d24;color:#e5e7eb;box-shadow:inset 0 0 0 1px #343a46}
+.dd.filled{box-shadow:none;background:#eef1f5}.stage:not(.light) .dd.filled{background:#232833}
+.ib{width:38px;height:38px;display:grid;place-items:center;background:var(--p);color:#fff;border-radius:8px}
+.ib.c{border-radius:99px}.ib.g{background:transparent;color:var(--p);box-shadow:inset 0 0 0 1.5px var(--p)}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-h">
+    <div>
+      <h1>Concept · Components step</h1>
+      <p>One job per screen: every component you chose either gets a style or knowingly uses the default. The list on the left is the to-do list, the right side shows styles for one component, and choosing a style takes one click without leaving the page.</p>
+    </div>
+    <div class="seg tog" role="group" aria-label="Concept theme">
+      <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>Outcome stated up front</b>“Pick a style for each component. Anything you skip uses the default,” with progress beside it.</div>
+    <div><b>One way to filter</b>Your components replace the category tabs and the selection chips, so there are no mismatched counts. “Browse all styles” stays as a link.</div>
+    <div><b>Choosing is recorded</b>“Use this style” applies the style in place and ticks the component off, with Undo. Customize is the secondary, deeper path.</div>
+    <div><b>Variants are labelled</b>“Starting variant” makes the chips a choice, not filter tags. “No styles yet” is explained where it happens.</div>
+  </div>
+
+  <div class="app" role="region" aria-label="Concept screen">
+    <div class="page">
+      <div class="ph">
+        <div>
+          <h2>Style your components</h2>
+          <p class="sub">Pick a style for each component you chose. Anything you skip uses the default style, built from your tokens.</p>
+        </div>
+        <div class="right">
+          <div class="prog" aria-live="polite">
+            <span class="t" id="progtext"></span>
+            <div class="bar"><span id="barfill" style="width:0"></span></div>
+          </div>
+          <button type="button" class="btn primary">Continue to Playground <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+
+      <div class="status"><span class="msg" id="msg" role="status"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span id="msgtext"></span><button type="button" class="btn ghost sm" id="undo">Undo</button><button type="button" class="btn sec sm" id="nextbtn" data-next-todo></button></span></div>
+
+      <div class="body">
+        <nav class="rail" aria-label="Your components">
+          <div class="rh">
+            <div class="seg" role="group" aria-label="Show">
+              <button type="button" data-filter="todo" aria-pressed="true">To style <span id="ntodo"></span></button>
+              <button type="button" data-filter="all" aria-pressed="false">All <span id="nall"></span></button>
+            </div>
+          </div>
+          <ul id="list"></ul>
+          <div class="foot"><span id="nostyles"></span><a href="#">Edit selection</a></div>
+        </nav>
+
+        <section aria-labelledby="ctitle">
+          <div class="ch">
+            <div>
+              <h3 id="ctitle"></h3>
+              <span class="now" id="cnow"></span>
+            </div>
+            <div class="right">
+              <span class="lbl">Preview</span>
+              <div class="seg" role="group" aria-label="Preview theme">
+                <button type="button" data-prev="light" aria-pressed="false">Light</button>
+                <button type="button" data-prev="dark" aria-pressed="true">Dark</button>
+              </div>
+            </div>
+          </div>
+          <div id="styles"></div>
+          <p class="browse">Looking for something else? <a href="#">Browse all 51 styles</a></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ck = '<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
+const plus = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>'
+const btn = (cls, v, t) => `<span class="ds ${cls} ${v === 'Neutral' ? 'neutral' : v === 'Outline' ? 'outline' : ''}">${t}</span>`
+const STYLES = {
+  Button: [
+    { id: 'pill', name: 'Rounded (pill)', d: 'Fully rounded ends for friendly, high-emphasis actions.', v: ['Primary', 'Neutral', 'Outline'], r: (v) => btn('r-pill', v, 'Get started') },
+    { id: 'rect', name: 'Rectangle', d: 'Square corners for dense, technical interfaces.', v: ['Primary', 'Neutral', 'Outline'], r: (v) => btn('r-0', v, 'Run query') },
+    { id: 'rr', name: 'Rounded rectangle', d: 'The system radius with six emphasis levels.', v: ['Primary', 'Neutral', 'Outline'], r: (v) => btn('r-8', v, 'Save changes') },
+    { id: 'grad', name: 'Gradient', d: 'Token-based gradient fill; every stop is a token.', v: ['Brand'], r: () => '<span class="ds r-8 grad">Upgrade plan</span>' },
+    { id: 'glow', name: 'Glow', d: 'Coloured halo from the fill token; stronger on hover.', v: ['Primary'], r: () => '<span class="ds r-8 glow">Launch</span>' },
+    { id: 'glass', name: 'Glass', d: 'Translucent fill with background blur.', v: ['Frosted'], r: () => '<span class="ds r-8 glass">Preview</span>', bg: 'glassbg' },
+  ],
+  'Icon Button': [
+    { id: 'sq', name: 'Square', d: 'Matches rounded-rectangle buttons.', v: ['Filled', 'Outline'], r: (v) => `<span class="ib ${v === 'Outline' ? 'g' : ''}">${plus}</span>` },
+    { id: 'circ', name: 'Circle', d: 'For floating and toolbar actions.', v: ['Filled', 'Outline'], r: (v) => `<span class="ib c ${v === 'Outline' ? 'g' : ''}">${plus}</span>` },
+  ],
+  Link: [
+    { id: 'under', name: 'Underlined', d: 'Always underlined, the most recognisable.', v: ['Default'], r: () => '<span class="lk u">Read the docs</span>' },
+    { id: 'quiet', name: 'Quiet', d: 'Underline on hover only, for dense UI.', v: ['Default'], r: () => '<span class="lk">View all invoices</span>' },
+    { id: 'arrow', name: 'With arrow', d: 'Leads somewhere: next page or detail.', v: ['Default'], r: () => '<span class="lk">Open report →</span>' },
+  ],
+  Dropdown: [
+    { id: 'out', name: 'Outlined', d: 'A bordered field that matches inputs.', v: ['Default'], r: () => '<span class="dd">All regions <span>▾</span></span>' },
+    { id: 'fill', name: 'Filled', d: 'Tinted fill, no border; quieter in toolbars.', v: ['Default'], r: () => '<span class="dd filled">Last 30 days <span>▾</span></span>' },
+  ],
+}
+const COMPONENTS = ['Button', 'Icon Button', 'Link', 'Dropdown', 'Switch', 'Button Group', 'Skip Link']
+const state = { current: 'Button', filter: 'todo', chosen: { Link: { style: 'Underlined', variant: 'Default' } }, prev: 'dark', last: null, variant: {} }
+
+const has = (c) => (STYLES[c] || []).length > 0
+function render() {
+  const total = COMPONENTS.filter(has).length
+  const done = COMPONENTS.filter((c) => state.chosen[c]).length
+  const noStyles = COMPONENTS.filter((c) => !has(c))
+  const left = total - done, settled = done + noStyles.length
+  document.getElementById('progtext').innerHTML = left === 0
+    ? `<b>All ${COMPONENTS.length} set</b> · ${done} styled, ${noStyles.length} on the default`
+    : `<b>${left}</b> left to style · ${done} styled · ${noStyles.length} on the default`
+  document.getElementById('barfill').style.width = `${(settled / COMPONENTS.length) * 100}%`
+  document.getElementById('ntodo').textContent = total - done
+  document.getElementById('nall').textContent = COMPONENTS.length
+  document.getElementById('nostyles').textContent = `${noStyles.length} have no styles yet`
+
+  const shown = COMPONENTS.filter((c) => state.filter === 'all' || (has(c) && !state.chosen[c]) || c === state.current)
+  document.getElementById('list').innerHTML = shown.map((c) => {
+    const ch = state.chosen[c]
+    const st = !has(c) ? 'Default · no styles yet' : ch ? `${ch.style} · ${ch.variant}` : `Default · ${STYLES[c].length} styles to choose from`
+    return `<li><button type="button" class="item" data-c="${c}" aria-current="${c === state.current}">
+      <span class="dot ${ch ? 'ok' : !has(c) ? 'none' : ''}">${ch ? ck : ''}</span>
+      <span class="nm">${c}<span class="st ${ch ? 'ok' : ''}">${st}</span></span></button></li>`
+  }).join('')
+
+  const c = state.current, ch = state.chosen[c]
+  document.getElementById('ctitle').textContent = c
+  document.getElementById('cnow').innerHTML = ch ? `Using <b>${ch.style}</b>, ${ch.variant}` : has(c) ? `Using the <b>default</b> style · ${STYLES[c].length} styles` : 'Using the <b>default</b> style'
+  const el = document.getElementById('styles')
+  if (!has(c)) {
+    el.innerHTML = `<div class="empty"><h4>No ready-made styles for ${c} yet</h4>It uses the default ${c.toLowerCase()}, built from your tokens, so it already matches the rest of the system.<div class="acts"><button type="button" class="btn sec sm">Customize the default</button><button type="button" class="btn ghost sm" data-next>Next component</button></div></div>`
+    return
+  }
+  el.innerHTML = `<div class="grid">${STYLES[c].map((s) => {
+    const inUse = ch && ch.style === s.name
+    const v = state.variant[c + s.id] || (inUse ? ch.variant : s.v[0])
+    return `<article class="card ${inUse ? 'inuse' : ''}">
+      <div class="stage ${state.prev === 'light' ? 'light' : ''} ${s.bg || ''}">${inUse ? `<span class="badge">${ck}In use</span>` : ''}${s.r(v)}</div>
+      <div class="cb">
+        <div><h4>${s.name}</h4><p>${s.d}</p></div>
+        ${s.v.length > 1 ? `<div class="var"><span class="k">Starting variant</span><div class="seg" role="radiogroup" aria-label="Starting variant for ${s.name}">${s.v.map((x) => `<button type="button" role="radio" aria-checked="${x === v}" aria-pressed="${x === v}" data-var="${c + s.id}" data-val="${x}">${x}</button>`).join('')}</div></div>` : ''}
+        <div class="acts">
+          ${inUse ? `<button type="button" class="use" disabled>${ck}In use</button>` : `<button type="button" class="use" data-use="${s.name}" data-v="${v}">Use this style</button>`}
+          <button type="button" class="btn ghost">Customize <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </div></article>`
+  }).join('')}</div>`
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return
+  if (t.dataset.c) { state.current = t.dataset.c; render() }
+  else if (t.dataset.filter) { state.filter = t.dataset.filter; document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b === t)); render() }
+  else if (t.dataset.prev) { state.prev = t.dataset.prev; document.querySelectorAll('[data-prev]').forEach((b) => b.setAttribute('aria-pressed', b === t)); render() }
+  else if (t.dataset.var) { state.variant[t.dataset.var] = t.dataset.val; render() }
+  else if (t.dataset.themeSet) { document.documentElement.dataset.theme = t.dataset.themeSet; document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', b === t)) }
+  else if (t.dataset.use) {
+    const c = state.current
+    state.last = { c, before: state.chosen[c] }
+    state.chosen[c] = { style: t.dataset.use, variant: t.dataset.v }
+    document.getElementById('msgtext').textContent = `${c} now uses ${t.dataset.use}, ${t.dataset.v}`
+    document.getElementById('msg').classList.add('on')
+    // offer the next component still to style; the user moves on when ready
+    const next = COMPONENTS.find((x) => has(x) && !state.chosen[x])
+    const nb = document.getElementById('nextbtn')
+    nb.hidden = !next; if (next) { nb.dataset.target = next; nb.textContent = `Next: ${next} →` }
+    render()
+  }
+  else if (t.id === 'undo' && state.last) {
+    const { c, before } = state.last
+    if (before) state.chosen[c] = before; else delete state.chosen[c]
+    state.current = c; state.last = null
+    document.getElementById('msg').classList.remove('on'); render()
+  }
+  else if (t.id === 'nextbtn') { state.current = t.dataset.target; document.getElementById('msg').classList.remove('on'); render() }
+  else if (t.hasAttribute('data-next')) { const i = COMPONENTS.indexOf(state.current); state.current = COMPONENTS[(i + 1) % COMPONENTS.length]; render() }
+})
+render()
+</script>
+</body>
+</html>

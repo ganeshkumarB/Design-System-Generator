@@ -6,6 +6,7 @@ import { semanticColor } from '../../engine/resolve'
 import { Button, Card, ColorSwatch, DsPreview, KeyValue } from '../../components/common'
 
 type Nav = (id: RouteId) => void
+type CardArgs = { onNavigate: Nav; className?: string }
 
 export function ViewLink({ to, onNavigate, label = 'View' }: { to: RouteId; onNavigate: Nav; label?: string }) {
   return <Button variant="ghost" size="xs" iconRight={<ArrowRight size={13} aria-hidden />} onClick={() => onNavigate(to)}>{label}</Button>
@@ -18,10 +19,10 @@ const SEMANTIC_SAMPLE: { name: string; label: string }[] = [
   { name: 'interactive.primary', label: 'Interactive' },
 ]
 
-export function ColorsCard({ onNavigate }: { onNavigate: Nav }) {
+export function ColorsCard({ onNavigate, className }: CardArgs) {
   const { active, activeTheme } = useDesignSystem()
   return (
-    <Card title="Colours" description={`${active.colors.length} families · 11 shades each`} actions={<ViewLink to="colors" onNavigate={onNavigate} />} className="col-span-12 lg:col-span-8">
+    <Card title="Colours" description={`${active.colors.length} families · 11 shades each`} actions={<ViewLink to="colors" onNavigate={onNavigate} />} className={className ?? 'col-span-12 lg:col-span-8'}>
       <ul className="flex flex-col gap-2">
         {active.colors.map((f) => (
           <li key={f.id} className="grid grid-cols-[88px_72px_1fr] items-center gap-3 text-[12.5px] sm:grid-cols-[112px_80px_1fr]">
@@ -54,11 +55,11 @@ export function ColorsCard({ onNavigate }: { onNavigate: Nav }) {
   )
 }
 
-export function TypographyCard({ onNavigate }: { onNavigate: Nav }) {
+export function TypographyCard({ onNavigate, className }: CardArgs) {
   const { active } = useDesignSystem()
   const t = active.typography
   return (
-    <Card title="Typography" description={`${t.styles.length} type styles`} actions={<ViewLink to="typography" onNavigate={onNavigate} />} className="col-span-12 md:col-span-6 lg:col-span-4">
+    <Card title="Typography" description={`${t.styles.length} type styles`} actions={<ViewLink to="typography" onNavigate={onNavigate} />} className={className ?? 'col-span-12 md:col-span-6 lg:col-span-4'}>
       <DsPreview ds={active} className="rounded-control border border-line px-4 py-3">
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
           <span className="ds-h2">Aa</span>
@@ -76,10 +77,10 @@ export function TypographyCard({ onNavigate }: { onNavigate: Nav }) {
   )
 }
 
-export function SpacingCard({ onNavigate }: { onNavigate: Nav }) {
+export function SpacingCard({ onNavigate, className }: CardArgs) {
   const { active } = useDesignSystem()
   return (
-    <Card title="Spacing & radius" description={`${active.spacing.length} spacing · ${active.radius.length} radius tokens`} actions={<ViewLink to="spacing" onNavigate={onNavigate} />} className="col-span-12 md:col-span-6 lg:col-span-4">
+    <Card title="Spacing & radius" description={`${active.spacing.length} spacing · ${active.radius.length} radius tokens`} actions={<ViewLink to="spacing" onNavigate={onNavigate} />} className={className ?? 'col-span-12 md:col-span-6 lg:col-span-4'}>
       <ul className="flex flex-col gap-1" aria-label="Spacing tokens">
         {active.spacing.map((s) => (
           <li key={s.id} className="grid grid-cols-[28px_1fr_40px] items-center gap-2 text-[11.5px]">
